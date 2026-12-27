@@ -38,7 +38,9 @@ export default class SpotlightExtension extends Extension {
         this._settings.disconnectObject(this);
         this._keybindingManager.disable();
         this._keybindingManager = null;
-        // Return the stolen widgets to the overview before destroying things so nothing leaks.
+        // Close synchronously before returning search widgets so disable() never
+        // dereferences cleared stealer state (e.g. Lock action with popup open).
+        this._popup._syncClose();
         this._popup.returnOverviewSearch();
         this._popup.destroy();
         this._popup = null;

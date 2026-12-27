@@ -108,6 +108,40 @@ export function buildShortcutPage(settings) {
     windowSwitcherRow.connect('notify::active', syncGroupByMonitorSensitivity);
     syncGroupByMonitorSensitivity();
 
+    const searchHistoryRow = new Adw.SwitchRow({
+        title: 'Search history (↑/↓)',
+        subtitle: 'Remember recent searches and recall them with Up/Down when empty',
+    });
+    settings.bind('search-history-enabled', searchHistoryRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(searchHistoryRow);
+
+    const clearHistoryRow = new Adw.ActionRow({
+        title: 'Clear search history',
+    });
+    const clearHistoryButton = new Gtk.Button({
+        label: 'Clear',
+        valign: Gtk.Align.CENTER,
+    });
+    const syncHistorySubtitle = () => {
+        const count = settings.get_strv('search-history').length;
+        clearHistoryRow.set_subtitle(
+            count === 0
+                ? 'History is empty'
+                : count === 1
+                    ? '1 saved query'
+                    : `${count} saved queries`,
+        );
+        clearHistoryButton.set_sensitive(count > 0);
+    };
+    clearHistoryButton.connect('clicked', () => {
+        settings.set_strv('search-history', []);
+        syncHistorySubtitle();
+    });
+    settings.connect('changed::search-history', syncHistorySubtitle);
+    clearHistoryRow.add_suffix(clearHistoryButton);
+    syncHistorySubtitle();
+    group.add(clearHistoryRow);
+
     return group;
 }
 

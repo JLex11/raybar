@@ -61,5 +61,15 @@
       <summary>Group windows by monitor</summary>
       <description>Group open windows by monitor when multiple monitors are connected.</description>
     </key>
+    <key name="search-history-enabled" type="b">
+      <default>true</default>
+      <summary>Search history</summary>
+      <description>Remember recent searches and recall them with Up/Down arrows when empty.</description>
+    </key>
+    <key name="search-history" type="as">
+      <default>[]</default>
+      <summary>Recent search queries</summary>
+      <description>Recent Spotlight search queries, newest first (up to 20 entries).</description>
+    </key>
   </schema>
 </schemalist>

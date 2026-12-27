@@ -88,6 +88,26 @@ export function buildShortcutPage(settings) {
     settings.bind('quick-keys-enabled', quickKeysRow, 'active', Gio.SettingsBindFlags.DEFAULT);
     group.add(quickKeysRow);
 
+    const windowSwitcherRow = new Adw.SwitchRow({
+        title: 'Window Switcher (. prefix)',
+        subtitle: 'List open windows with "." and expose them in normal searches',
+    });
+    settings.bind('window-switcher-enabled', windowSwitcherRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(windowSwitcherRow);
+
+    const groupByMonitorRow = new Adw.SwitchRow({
+        title: 'Group windows by monitor',
+        subtitle: 'Separate windows by monitor when multiple monitors are connected',
+    });
+    settings.bind('window-switcher-group-by-monitor', groupByMonitorRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(groupByMonitorRow);
+
+    const syncGroupByMonitorSensitivity = () => {
+        groupByMonitorRow.set_sensitive(windowSwitcherRow.get_active());
+    };
+    windowSwitcherRow.connect('notify::active', syncGroupByMonitorSensitivity);
+    syncGroupByMonitorSensitivity();
+
     return group;
 }
 

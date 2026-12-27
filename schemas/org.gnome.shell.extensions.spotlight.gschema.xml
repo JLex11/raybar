@@ -51,5 +51,15 @@
       <summary>Quick Keys (Alt+1-9)</summary>
       <description>Show numeric badges on visible search results and launch them with Alt+1 through Alt+9.</description>
     </key>
+    <key name="window-switcher-enabled" type="b">
+      <default>true</default>
+      <summary>Window Switcher (. prefix)</summary>
+      <description>Enable the . prefix window switcher and in-process open windows search provider.</description>
+    </key>
+    <key name="window-switcher-group-by-monitor" type="b">
+      <default>true</default>
+      <summary>Group windows by monitor</summary>
+      <description>Group open windows by monitor when multiple monitors are connected.</description>
+    </key>
   </schema>
 </schemalist>

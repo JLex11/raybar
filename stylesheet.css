@@ -13,28 +13,42 @@
 .spotlight-container {
   background-color: rgba(28, 28, 30, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 18px;
   padding: 6px 8px;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.50);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.56);
   color: #f5f5f7;
-  max-height: 540px;
+  max-height: 560px;
 }
 
 /* Light theme overrides applied when the container carries the theme-light class. */
 .spotlight-container.theme-light {
   background-color: rgba(246, 246, 248, 0.78);
   border: 1px solid rgba(0, 0, 0, 0.10);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+  border-top: 1px solid rgba(255, 255, 255, 0.70);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.20);
   color: #1d1d1f;
 }
 
-/* Search entry, make it blend into unified window with subtle bottom divider. */
+/* Header bar wrapping the search entry and optional active Mode Pill. */
+.spotlight-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 2px 4px 6px 4px;
+  spacing: 8px;
+}
+
+.spotlight-container.theme-light .spotlight-header {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* Search entry, make it blend into unified window. */
+.spotlight-header StEntry,
+.spotlight-header StEntry:focus,
 .spotlight-container > StEntry,
 .spotlight-container > StEntry:focus {
   background-color: transparent;
   color: #f5f5f7;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
   padding: 8px 10px;
   margin: 0;
@@ -44,29 +58,88 @@
   selection-background-color: #0a84ff;
 }
 
+.spotlight-container.theme-light .spotlight-header StEntry,
+.spotlight-container.theme-light .spotlight-header StEntry:focus,
 .spotlight-container.theme-light > StEntry,
 .spotlight-container.theme-light > StEntry:focus {
   color: #1d1d1f;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   caret-color: #000000;
   selection-background-color: rgba(0, 122, 255, 0.25);
 }
 
+.spotlight-header StEntry StLabel.hint-text,
 .spotlight-container > StEntry StLabel.hint-text {
   color: rgba(245, 245, 247, 0.35);
 }
 
+.spotlight-container.theme-light .spotlight-header StEntry StLabel.hint-text,
 .spotlight-container.theme-light > StEntry StLabel.hint-text {
   color: rgba(29, 29, 31, 0.35);
 }
 
+.spotlight-header StEntry StIcon,
 .spotlight-container > StEntry StIcon {
   icon-size: 18px;
   color: rgba(245, 245, 247, 0.55);
 }
 
+.spotlight-container.theme-light .spotlight-header StEntry StIcon,
 .spotlight-container.theme-light > StEntry StIcon {
   color: rgba(29, 29, 31, 0.55);
+}
+
+/* Header Mode Pill (Windows / Calc / Web prefix). */
+.spotlight-mode-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  margin-right: 4px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f5f5f7;
+}
+
+.spotlight-mode-pill.mode-windows {
+  background-color: rgba(10, 132, 255, 0.22);
+  border: 1px solid rgba(10, 132, 255, 0.40);
+  color: #64b5ff;
+}
+
+.spotlight-mode-pill.mode-calc {
+  background-color: rgba(48, 209, 88, 0.20);
+  border: 1px solid rgba(48, 209, 88, 0.38);
+  color: #5ee381;
+}
+
+.spotlight-mode-pill.mode-web {
+  background-color: rgba(191, 90, 242, 0.20);
+  border: 1px solid rgba(191, 90, 242, 0.38);
+  color: #d694ff;
+}
+
+.spotlight-container.theme-light .spotlight-mode-pill {
+  background-color: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  color: #1d1d1f;
+}
+
+.spotlight-container.theme-light .spotlight-mode-pill.mode-windows {
+  background-color: rgba(0, 122, 255, 0.14);
+  border: 1px solid rgba(0, 122, 255, 0.30);
+  color: #005ecb;
+}
+
+.spotlight-container.theme-light .spotlight-mode-pill.mode-calc {
+  background-color: rgba(40, 180, 75, 0.14);
+  border: 1px solid rgba(40, 180, 75, 0.30);
+  color: #1a7f37;
+}
+
+.spotlight-container.theme-light .spotlight-mode-pill.mode-web {
+  background-color: rgba(160, 60, 220, 0.14);
+  border: 1px solid rgba(160, 60, 220, 0.28);
+  color: #7c2ae8;
 }
 
 /* Search results area, transparent so it blends with container. */
@@ -233,20 +306,349 @@
   box-shadow: none;
 }
 
-/* Quick Keys numeric badges (Alt+1..9). */
-.spotlight-quick-key {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 6px;
-  margin-left: 8px;
-  background-color: rgba(255, 255, 255, 0.12);
-  color: rgba(245, 245, 247, 0.75);
+/* Raycast Neutral selection accent (pairs with Liquid Glass). */
+.spotlight-container.accent-raycast .list-search-result:selected,
+.spotlight-container.accent-raycast .overview-tile:selected,
+.spotlight-container.accent-raycast .list-search-result:focus,
+.spotlight-container.accent-raycast .overview-tile:focus,
+.spotlight-container.accent-raycast .search-provider-icon:focus,
+.spotlight-container.accent-raycast .list-search-provider-content:focus {
+  background-color: rgba(255, 255, 255, 0.13) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+  color: #ffffff;
 }
 
-.spotlight-container.theme-light .spotlight-quick-key {
+.spotlight-container.theme-light.accent-raycast .list-search-result:selected,
+.spotlight-container.theme-light.accent-raycast .overview-tile:selected,
+.spotlight-container.theme-light.accent-raycast .list-search-result:focus,
+.spotlight-container.theme-light.accent-raycast .overview-tile:focus,
+.spotlight-container.theme-light.accent-raycast .search-provider-icon:focus,
+.spotlight-container.theme-light.accent-raycast .list-search-provider-content:focus {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
+}
+
+.spotlight-container.theme-light.accent-raycast .list-search-result:selected StLabel,
+.spotlight-container.theme-light.accent-raycast .list-search-result:focus StLabel {
+  color: #1d1d1f;
+}
+
+/* Quick Keys numeric badges (Alt+1..9) & keycaps. */
+.spotlight-kbd-group {
+  spacing: 3px;
+}
+
+.spotlight-kbd,
+.spotlight-quick-key {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background-color: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(245, 245, 247, 0.78);
+}
+
+.spotlight-quick-key {
+  margin-left: 8px;
+}
+
+.spotlight-container.theme-light .spotlight-kbd,
+.spotlight-container.theme-light .spotlight-quick-key,
+.spotlight-action-panel.theme-light .spotlight-kbd {
+  background-color: rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  color: rgba(29, 29, 31, 0.72);
+}
+
+/* Raycast Neutral overrides for Window Switcher, Home View, and Action Panel. */
+.spotlight-container.accent-raycast .spotlight-window-row.selected,
+.spotlight-container.accent-raycast .spotlight-window-row.selected:hover,
+.spotlight-container.accent-raycast .spotlight-home-row.selected,
+.spotlight-container.accent-raycast .spotlight-home-row.selected:hover,
+.spotlight-action-panel.accent-raycast .spotlight-action-row.selected,
+.spotlight-action-panel.accent-raycast .spotlight-action-row.selected:hover {
+  background-color: rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+.spotlight-container.theme-light.accent-raycast .spotlight-window-row.selected,
+.spotlight-container.theme-light.accent-raycast .spotlight-window-row.selected:hover,
+.spotlight-container.theme-light.accent-raycast .spotlight-home-row.selected,
+.spotlight-container.theme-light.accent-raycast .spotlight-home-row.selected:hover,
+.spotlight-action-panel.theme-light.accent-raycast .spotlight-action-row.selected,
+.spotlight-action-panel.theme-light.accent-raycast .spotlight-action-row.selected:hover {
   background-color: rgba(0, 0, 0, 0.08);
-  color: rgba(29, 29, 31, 0.70);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
+}
+
+.spotlight-container.theme-light.accent-raycast .spotlight-window-row.selected .spotlight-window-title,
+.spotlight-container.theme-light.accent-raycast .spotlight-window-row.selected .spotlight-window-subtitle,
+.spotlight-container.theme-light.accent-raycast .spotlight-home-row.selected .spotlight-home-title,
+.spotlight-container.theme-light.accent-raycast .spotlight-home-row.selected .spotlight-home-subtitle,
+.spotlight-action-panel.theme-light.accent-raycast .spotlight-action-row.selected .spotlight-action-row-label {
+  color: #1d1d1f;
+}
+
+.spotlight-container.theme-light.accent-raycast .spotlight-window-row.selected .spotlight-quick-key,
+.spotlight-container.theme-light.accent-raycast .spotlight-home-row.selected .spotlight-quick-key {
+  background-color: rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  color: #1d1d1f;
+}
+
+/* Home View (empty state). */
+.spotlight-home-view {
+  padding: 6px 2px 4px 2px;
+  spacing: 2px;
+}
+
+.spotlight-home-section {
+  color: rgba(245, 245, 247, 0.48);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 8px 10px 3px 10px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.spotlight-home-section.first {
+  margin-top: 0;
+  border-top: none;
+  padding-top: 4px;
+}
+
+.spotlight-container.theme-light .spotlight-home-section {
+  color: rgba(29, 29, 31, 0.52);
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+}
+
+.spotlight-container.theme-light .spotlight-home-section.first {
+  border-top: none;
+}
+
+.spotlight-home-row {
+  border-radius: 10px;
+  padding: 6px 10px;
+  background-color: transparent;
+  color: #f5f5f7;
+}
+
+.spotlight-container.theme-light .spotlight-home-row {
+  color: #1d1d1f;
+}
+
+.spotlight-home-row:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.spotlight-container.theme-light .spotlight-home-row:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.spotlight-home-row.selected,
+.spotlight-home-row.selected:hover {
+  background-color: #0a84ff;
+  color: #ffffff;
+}
+
+.spotlight-home-icon {
+  color: rgba(245, 245, 247, 0.72);
+  margin-right: 10px;
+}
+
+.spotlight-container.theme-light .spotlight-home-icon {
+  color: rgba(29, 29, 31, 0.65);
+}
+
+.spotlight-home-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #f5f5f7;
+  margin-right: 8px;
+}
+
+.spotlight-container.theme-light .spotlight-home-title {
+  color: #1d1d1f;
+}
+
+.spotlight-home-subtitle {
+  font-size: 12px;
+  color: rgba(245, 245, 247, 0.45);
+}
+
+.spotlight-container.theme-light .spotlight-home-subtitle {
+  color: rgba(29, 29, 31, 0.45);
+}
+
+.spotlight-home-prefix {
+  margin-left: 8px;
+}
+
+.spotlight-home-row.selected .spotlight-home-title,
+.spotlight-home-row.selected .spotlight-home-subtitle,
+.spotlight-home-row.selected .spotlight-home-icon {
+  color: #ffffff;
+}
+
+/* Raycast-style contextual Action Bar footer. */
+.spotlight-action-bar {
+  margin-top: 6px;
+  padding: 7px 10px 3px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  spacing: 12px;
+}
+
+.spotlight-container.theme-light .spotlight-action-bar {
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.spotlight-action-left {
+  spacing: 6px;
+}
+
+.spotlight-action-status-icon {
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.spotlight-action-status {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(245, 245, 247, 0.62);
+}
+
+.spotlight-container.theme-light .spotlight-action-status-icon,
+.spotlight-container.theme-light .spotlight-action-status {
+  color: rgba(29, 29, 31, 0.58);
+}
+
+.spotlight-action-hints {
+  spacing: 10px;
+}
+
+.spotlight-action-hint {
+  spacing: 5px;
+}
+
+.spotlight-action-hint-label {
+  font-size: 11px;
+  color: rgba(245, 245, 247, 0.58);
+}
+
+.spotlight-container.theme-light .spotlight-action-hint-label {
+  color: rgba(29, 29, 31, 0.58);
+}
+
+.spotlight-action-btn {
+  border-radius: 7px;
+  padding: 2px 7px;
+  background-color: transparent;
+}
+
+.spotlight-action-btn:hover {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+.spotlight-container.theme-light .spotlight-action-btn:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.spotlight-action-btn-content {
+  spacing: 6px;
+}
+
+.spotlight-action-btn-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(245, 245, 247, 0.78);
+}
+
+.spotlight-container.theme-light .spotlight-action-btn-label {
+  color: rgba(29, 29, 31, 0.78);
+}
+
+/* Floating Ctrl+K Action Panel. */
+.spotlight-action-panel {
+  min-width: 248px;
+  margin-right: 12px;
+  margin-bottom: 44px;
+  padding: 6px;
+  border-radius: 12px;
+  background-color: rgba(34, 34, 38, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  spacing: 2px;
+}
+
+.spotlight-action-panel.theme-light {
+  background-color: rgba(248, 248, 250, 0.97);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.20);
+}
+
+.spotlight-action-panel-header {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: rgba(245, 245, 247, 0.45);
+  padding: 3px 8px 4px 8px;
+}
+
+.spotlight-action-panel.theme-light .spotlight-action-panel-header {
+  color: rgba(29, 29, 31, 0.48);
+}
+
+.spotlight-action-row {
+  border-radius: 8px;
+  padding: 6px 9px;
+  background-color: transparent;
+}
+
+.spotlight-action-row:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.spotlight-action-panel.theme-light .spotlight-action-row:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.spotlight-action-row.selected,
+.spotlight-action-row.selected:hover {
+  background-color: #0a84ff;
+}
+
+.spotlight-action-row-icon {
+  color: rgba(245, 245, 247, 0.78);
+  margin-right: 8px;
+}
+
+.spotlight-action-row-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #f5f5f7;
+  margin-right: 12px;
+}
+
+.spotlight-action-panel.theme-light .spotlight-action-row-icon,
+.spotlight-action-panel.theme-light .spotlight-action-row-label {
+  color: #1d1d1f;
+}
+
+.spotlight-action-row.destructive .spotlight-action-row-label,
+.spotlight-action-row.destructive .spotlight-action-row-icon {
+  color: #ff6961;
+}
+
+.spotlight-action-row.selected .spotlight-action-row-label,
+.spotlight-action-row.selected .spotlight-action-row-icon {
+  color: #ffffff;
 }
 
 /* Integrated `.` prefix Window Switcher. */

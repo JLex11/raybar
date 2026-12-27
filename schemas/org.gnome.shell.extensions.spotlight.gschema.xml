@@ -93,5 +93,20 @@
       <summary>Inline Calculator</summary>
       <description>Enable instant inline calculator with = prefix and automatic math detection.</description>
     </key>
+    <key name="accent-style" type="s">
+      <default>'raycast'</default>
+      <summary>Selection accent style</summary>
+      <description>Highlight style for selected results: raycast (neutral translucent) or macos (blue).</description>
+    </key>
+    <key name="show-action-bar" type="b">
+      <default>true</default>
+      <summary>Action bar footer</summary>
+      <description>Show the contextual Raycast-style Action Bar footer at the bottom of the popup.</description>
+    </key>
+    <key name="home-view-enabled" type="b">
+      <default>true</default>
+      <summary>Home view when empty</summary>
+      <description>Show quick modes and recent searches when the search input is empty.</description>
+    </key>
   </schema>
 </schemalist>

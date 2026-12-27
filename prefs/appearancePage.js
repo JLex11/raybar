@@ -17,6 +17,11 @@ const MONITOR_MODES = [
     { value: 'focused', label: 'Focused window monitor' },
 ];
 
+const ACCENT_STYLES = [
+    { value: 'raycast', label: 'Raycast Neutral' },
+    { value: 'macos', label: 'macOS Blue' },
+];
+
 export function buildAppearancePage(settings) {
     const group = new Adw.PreferencesGroup({
         title: 'Appearance',
@@ -44,6 +49,20 @@ export function buildAppearancePage(settings) {
     });
 
     group.add(themeRow);
+
+    const accentRow = new Adw.ComboRow({
+        title: 'Selection accent',
+        subtitle: 'Neutral translucent highlight (Raycast) or vibrant blue (macOS)',
+    });
+    const accentList = new Gtk.StringList();
+    for (const a of ACCENT_STYLES)
+        accentList.append(a.label);
+    accentRow.set_model(accentList);
+    accentRow.set_selected(optionValueToIndex(ACCENT_STYLES, settings.get_string('accent-style')));
+    accentRow.connect('notify::selected', () => {
+        settings.set_string('accent-style', optionIndexToValue(ACCENT_STYLES, accentRow.get_selected(), 'raycast'));
+    });
+    group.add(accentRow);
 
     const liquidGlassRow = new Adw.SwitchRow({
         title: 'Liquid Glass (Blur my Shell)',
@@ -118,6 +137,20 @@ export function buildAppearancePage(settings) {
     });
     settings.bind('compact-providers', compactProvidersRow, 'active', Gio.SettingsBindFlags.DEFAULT);
     group.add(compactProvidersRow);
+
+    const actionBarRow = new Adw.SwitchRow({
+        title: 'Action bar footer',
+        subtitle: 'Show contextual status and keycap hints at the bottom',
+    });
+    settings.bind('show-action-bar', actionBarRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(actionBarRow);
+
+    const homeViewRow = new Adw.SwitchRow({
+        title: 'Home view when empty',
+        subtitle: 'Show quick modes and recent searches before typing',
+    });
+    settings.bind('home-view-enabled', homeViewRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(homeViewRow);
 
     return group;
 }

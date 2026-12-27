@@ -1,7 +1,5 @@
 /* Spotlight stylesheet */
-/* Reuses the GNOME Overview search widgets, styled to fit our popup. */
-/* Dark mode: background rgba(28,28,30,0.85), text #f5f5f7, selection rgba(255,255,255,0.12) */
-/* Light mode: background rgba(255,255,255,0.88), text #1d1d1f, selection rgba(0,122,255,0.12) */
+/* Reuses the GNOME Overview search widgets, styled for a compact macOS look. */
 /* Global reset, kill inherited focus outlines or borders from parent theme. */
 .spotlight-container,
 .spotlight-container * {
@@ -10,53 +8,91 @@
   box-shadow: none;
   -st-icon-style: requested;
 }
-/* Container, single unified window, dark default. */
+
+/* Container, single unified frosted-glass window, dark default. */
 .spotlight-container {
-  background-color: rgba(28, 28, 30, 0.85);
-  border-radius: 36px;
-  padding: 10px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  background-color: rgba(28, 28, 30, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  padding: 6px 8px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.50);
   color: #f5f5f7;
   max-height: 540px;
 }
+
 /* Light theme overrides applied when the container carries the theme-light class. */
 .spotlight-container.theme-light {
-  background-color: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  background-color: rgba(246, 246, 248, 0.78);
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
   color: #1d1d1f;
 }
-/* Search entry, make it blend into unified window, dark default. */
+
+/* Search entry, make it blend into unified window with subtle bottom divider. */
 .spotlight-container > StEntry,
 .spotlight-container > StEntry:focus {
   background-color: transparent;
   color: #f5f5f7;
   border: none;
-  border-radius: 14px;
-  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin: 0;
   font-size: 18px;
   font-weight: 400;
   caret-color: #ffffff;
   selection-background-color: #0a84ff;
 }
+
 .spotlight-container.theme-light > StEntry,
 .spotlight-container.theme-light > StEntry:focus {
   color: #1d1d1f;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   caret-color: #000000;
-  selection-background-color: rgba(0, 122, 255, 0.2);
+  selection-background-color: rgba(0, 122, 255, 0.25);
 }
+
 .spotlight-container > StEntry StLabel.hint-text {
   color: rgba(245, 245, 247, 0.35);
 }
+
 .spotlight-container.theme-light > StEntry StLabel.hint-text {
   color: rgba(29, 29, 31, 0.35);
 }
+
+.spotlight-container > StEntry StIcon {
+  icon-size: 18px;
+  color: rgba(245, 245, 247, 0.55);
+}
+
+.spotlight-container.theme-light > StEntry StIcon {
+  color: rgba(29, 29, 31, 0.55);
+}
+
 /* Search results area, transparent so it blends with container. */
 .spotlight-container .search-section-content {
   background-color: transparent !important;
   border-radius: 12px;
   padding: 2px;
 }
-/* Individual result rows, dark by default. */
+
+.spotlight-container .search-section-separator {
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.08);
+  margin: 4px 8px;
+}
+
+.spotlight-container.theme-light .search-section-separator {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.spotlight-container .search-section-separator.spotlight-last-separator {
+  height: 0;
+  margin: 0;
+  background-color: transparent;
+}
+
+/* Individual result rows (default GNOME sizes, no compact overrides). */
 .spotlight-container .list-search-result,
 .spotlight-container .overview-tile,
 .spotlight-container .search-provider-icon,
@@ -65,59 +101,16 @@
   color: #f5f5f7;
   border-radius: 12px;
 }
-.spotlight-container.theme-light .list-search-result,
-.spotlight-container.theme-light .overview-tile,
-.spotlight-container.theme-light .search-provider-icon,
-.spotlight-container.theme-light .list-search-provider-content {
-  color: #1d1d1f;
+
+.spotlight-container .list-search-result-description {
+  color: rgba(245, 245, 247, 0.55);
 }
-/* Selected and hover state, dark by default. */
-.spotlight-container .list-search-result:selected,
-.spotlight-container .overview-tile:selected,
-.spotlight-container .list-search-result:hover,
-.spotlight-container .overview-tile:hover,
-.spotlight-container .search-provider-icon:hover,
-.spotlight-container .list-search-provider-content:hover,
-.spotlight-container .list-search-result:focus,
-.spotlight-container .overview-tile:focus,
-.spotlight-container .search-provider-icon:focus,
-.spotlight-container .list-search-provider-content:focus {
-  background-color: rgba(255, 255, 255, 0.12) !important;
-  color: #ffffff;
+
+.spotlight-container.theme-light .list-search-result-description {
+  color: rgba(29, 29, 31, 0.55);
 }
-.spotlight-container.theme-light .list-search-result:selected,
-.spotlight-container.theme-light .overview-tile:selected,
-.spotlight-container.theme-light .list-search-result:hover,
-.spotlight-container.theme-light .overview-tile:hover,
-.spotlight-container.theme-light .search-provider-icon:hover,
-.spotlight-container.theme-light .list-search-provider-content:hover,
-.spotlight-container.theme-light .list-search-result:focus,
-.spotlight-container.theme-light .overview-tile:focus,
-.spotlight-container.theme-light .search-provider-icon:focus,
-.spotlight-container.theme-light .list-search-provider-content:focus {
-  background-color: rgba(0, 122, 255, 0.12) !important;
-  color: #000000;
-}
-/* Result text colors, dark by default. */
-.spotlight-container .list-search-result,
-.spotlight-container .list-search-result StLabel {
-  color: #f5f5f7;
-}
-.spotlight-container.theme-light .list-search-result,
-.spotlight-container.theme-light .list-search-result StLabel {
-  color: #1d1d1f;
-}
-.spotlight-container .list-search-result:selected StLabel,
-.spotlight-container .list-search-result:hover StLabel,
-.spotlight-container .list-search-result:focus StLabel {
-  color: #ffffff;
-}
-.spotlight-container.theme-light .list-search-result:selected StLabel,
-.spotlight-container.theme-light .list-search-result:hover StLabel,
-.spotlight-container.theme-light .list-search-result:focus StLabel {
-  color: #000000;
-}
-/* Provider section headers, dark by default. */
+
+/* Provider section headers. */
 .spotlight-container .search-provider-icon {
   color: #98989d;
   font-size: 10px;
@@ -126,6 +119,108 @@
   letter-spacing: 1px;
   padding: 6px 12px 2px 12px;
 }
+
 .spotlight-container.theme-light .search-provider-icon {
   color: #6e6e73;
+}
+
+.spotlight-container.theme-light .list-search-result,
+.spotlight-container.theme-light .overview-tile,
+.spotlight-container.theme-light .list-search-provider-content {
+  color: #1d1d1f;
+}
+
+/* Hover state. */
+.spotlight-container .list-search-result:hover,
+.spotlight-container .overview-tile:hover,
+.spotlight-container .search-provider-icon:hover,
+.spotlight-container .list-search-provider-content:hover {
+  background-color: rgba(255, 255, 255, 0.10) !important;
+  color: #ffffff;
+}
+
+.spotlight-container.theme-light .list-search-result:hover,
+.spotlight-container.theme-light .overview-tile:hover,
+.spotlight-container.theme-light .search-provider-icon:hover,
+.spotlight-container.theme-light .list-search-provider-content:hover {
+  background-color: rgba(0, 0, 0, 0.06) !important;
+  color: #000000;
+}
+
+/* Selected and focus state (macOS blue). */
+.spotlight-container .list-search-result:selected,
+.spotlight-container .overview-tile:selected,
+.spotlight-container .list-search-result:focus,
+.spotlight-container .overview-tile:focus,
+.spotlight-container .search-provider-icon:focus,
+.spotlight-container .list-search-provider-content:focus {
+  background-color: rgba(10, 132, 255, 0.85) !important;
+  color: #ffffff;
+}
+
+.spotlight-container.theme-light .list-search-result:selected,
+.spotlight-container.theme-light .overview-tile:selected,
+.spotlight-container.theme-light .list-search-result:focus,
+.spotlight-container.theme-light .overview-tile:focus,
+.spotlight-container.theme-light .search-provider-icon:focus,
+.spotlight-container.theme-light .list-search-provider-content:focus {
+  background-color: rgba(0, 122, 255, 0.88) !important;
+  color: #ffffff;
+}
+
+/* Result text colors. */
+.spotlight-container .list-search-result,
+.spotlight-container .list-search-result StLabel {
+  color: #f5f5f7;
+}
+
+.spotlight-container.theme-light .list-search-result,
+.spotlight-container.theme-light .list-search-result StLabel {
+  color: #1d1d1f;
+}
+
+.spotlight-container .list-search-result:hover StLabel {
+  color: #ffffff;
+}
+
+.spotlight-container.theme-light .list-search-result:hover StLabel {
+  color: #000000;
+}
+
+.spotlight-container .list-search-result:selected StLabel,
+.spotlight-container .list-search-result:focus StLabel,
+.spotlight-container.theme-light .list-search-result:selected StLabel,
+.spotlight-container.theme-light .list-search-result:focus StLabel {
+  color: #ffffff;
+}
+
+/* Compact category column: show only category icons to give full width to results. */
+.spotlight-container.compact-providers .search-provider-icon {
+  width: 38px;
+  padding: 4px;
+}
+
+.spotlight-container.compact-providers .search-provider-icon StLabel {
+  width: 0;
+  font-size: 0px;
+}
+
+/* Slim macOS-style scrollbar. */
+.spotlight-container StScrollBar {
+  padding: 2px;
+}
+
+.spotlight-container StScrollBar StBin#trough {
+  background-color: transparent;
+}
+
+.spotlight-container StScrollBar StButton#vhandle {
+  background-color: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  min-width: 4px;
+  width: 4px;
+}
+
+.spotlight-container.theme-light StScrollBar StButton#vhandle {
+  background-color: rgba(0, 0, 0, 0.22);
 }

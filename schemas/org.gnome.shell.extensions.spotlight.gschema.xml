@@ -13,5 +13,33 @@
       <summary>Theme preference</summary>
       <description>Color theme for Spotlight. Values: default (follows system), dark, light.</description>
     </key>
+    <key name="blur-enabled" type="b">
+      <default>true</default>
+      <summary>Background blur</summary>
+      <description>Enable native GNOME background blur behind the Spotlight popup.</description>
+    </key>
+    <key name="blur-radius" type="i">
+      <default>36</default>
+      <range min="0" max="80"/>
+      <summary>Blur radius</summary>
+      <description>Background blur radius in pixels.</description>
+    </key>
+    <key name="background-opacity" type="i">
+      <default>72</default>
+      <range min="20" max="100"/>
+      <summary>Background opacity</summary>
+      <description>Popup background opacity percentage.</description>
+    </key>
+    <key name="popup-width" type="i">
+      <default>640</default>
+      <range min="480" max="900"/>
+      <summary>Popup width</summary>
+      <description>Width of the Spotlight popup in logical pixels.</description>
+    </key>
+    <key name="compact-providers" type="b">
+      <default>false</default>
+      <summary>Compact category column</summary>
+      <description>Show only category icons on the left to maximize result width.</description>
+    </key>
   </schema>
 </schemalist>

@@ -152,6 +152,13 @@ export function buildAppearancePage(settings) {
     settings.bind('home-view-enabled', homeViewRow, 'active', Gio.SettingsBindFlags.DEFAULT);
     group.add(homeViewRow);
 
+    const unifiedResultsRow = new Adw.SwitchRow({
+        title: 'Unified Raycast results list',
+        subtitle: 'Render all providers in one list ranked by usage (frecency)',
+    });
+    settings.bind('unified-results-enabled', unifiedResultsRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(unifiedResultsRow);
+
     return group;
 }
 

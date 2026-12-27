@@ -108,5 +108,25 @@
       <summary>Home view when empty</summary>
       <description>Show quick modes and recent searches when the search input is empty.</description>
     </key>
+    <key name="unified-results-enabled" type="b">
+      <default>true</default>
+      <summary>Unified Raycast results list</summary>
+      <description>Render all search providers in a single unified list with frecency ranking.</description>
+    </key>
+    <key name="frecency-scores" type="s">
+      <default>'{}'</default>
+      <summary>Frecency scores</summary>
+      <description>JSON map of item usage counts and timestamps for ranking.</description>
+    </key>
+    <key name="projects-dir" type="s">
+      <default>'~/Proyectos'</default>
+      <summary>Projects directory</summary>
+      <description>Directory scanned by the "p " project launcher.</description>
+    </key>
+    <key name="projects-editor" type="s">
+      <default>'auto'</default>
+      <summary>Projects editor</summary>
+      <description>Editor used to open projects: auto, antigravity, code, zed, or xdg-open.</description>
+    </key>
   </schema>
 </schemalist>

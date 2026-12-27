@@ -1,56 +1,39 @@
 #!/usr/bin/env bash
-# Requires bash and will not run correctly under sh, zsh or fish.
-# Downloads and installs the latest Spotlight release from GitHub.
-# Usage: ./scripts/install.sh
-#    or: curl -sL https://raw.githubusercontent.com/itsnin/spotlight/main/scripts/install.sh | sh
-set -e
+set -euo pipefail
 
-# Re-exec with bash if invoked through sh or another shell.
-if [ -z "$BASH_VERSION" ]; then
-    SCRIPT_URL="https://raw.githubusercontent.com/itsnin/spotlight/main/scripts/install.sh"
-    if [ -f "$0" ]; then
-        exec bash "$0" "$@"
-    else
-        curl -sL "$SCRIPT_URL" | bash
-        exit $?
-    fi
-fi
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+EXT_DIR="${HOME}/.local/share/gnome-shell/extensions/spotlight@nin"
 
-# Configuration.
-REPO_OWNER="itsnin"
-REPO_NAME="spotlight"
-UUID="spotlight@nin"
-ASSET_NAME="${UUID}.zip"
-API_URL="https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest"
+cd "$REPO_DIR"
 
-echo "Fetching latest release from GitHub..."
+echo "==> Running unit tests"
+node scripts/test.mjs
 
-# Get the download URL for the extension zip file.
-# Prefer jq when available, fall back to grep and sed otherwise.
-if command -v jq >/dev/null 2>&1; then
-    DOWNLOAD_URL=$(curl -sL "$API_URL" | jq -r ".assets[] | select(.name==\"${ASSET_NAME}\") | .browser_download_url")
-else
-    DOWNLOAD_URL=$(curl -sL "$API_URL" | grep -o "\"browser_download_url\": \"[^\"]*${ASSET_NAME}\"" | cut -d'"' -f4)
-fi
+echo "==> Checking JS syntax"
+mapfile -t JS_FILES < <(find extension.js prefs.js lib prefs -type f -name '*.js' | sort)
+for f in "${JS_FILES[@]}"; do
+    node --check "$f"
+done
+echo "OK: ${#JS_FILES[@]} JS files"
 
-if [ -z "$DOWNLOAD_URL" ]; then
-    echo "ERROR: Could not find ${ASSET_NAME} in the latest release"
-    echo "Check releases at https://github.com/${REPO_OWNER}/${REPO_NAME}/releases"
-    exit 1
-fi
+echo "==> Validating GSettings schema"
+glib-compile-schemas --strict --dry-run schemas/
 
-echo "Downloading: ${DOWNLOAD_URL}"
+echo "==> Checking stylesheet braces"
+python3 -c '
+s = open("stylesheet.css").read()
+o, c = s.count("{"), s.count("}")
+assert o == c, f"Unbalanced CSS braces: {o} vs {c}"
+print(f"OK: {o}/{c} braces")
+'
 
-# Download the release zip into a temporary file.
-TEMP_ZIP=$(mktemp /tmp/spotlight.XXXXXX.zip)
-curl -sL --fail "$DOWNLOAD_URL" -o "$TEMP_ZIP"
+echo "==> Syncing to ${EXT_DIR}"
+mkdir -p "$EXT_DIR" "$EXT_DIR/schemas"
+cp extension.js prefs.js stylesheet.css "$EXT_DIR/"
+cp -a lib prefs "$EXT_DIR/"
+cp schemas/*.xml "$EXT_DIR/schemas/"
 
-echo "Installing extension..."
-gnome-extensions install --force "$TEMP_ZIP"
-rm -f "$TEMP_ZIP"
+echo "==> Compiling live GSettings schema"
+glib-compile-schemas --strict "$EXT_DIR/schemas/"
 
-echo ""
-echo "Extension installed successfully!"
-echo ""
-echo "On Wayland, log out and back in before enabling."
-echo "Then run: gnome-extensions enable ${UUID}"
+echo "==> Done! (Log out and back in on Wayland to reload ES modules.)"

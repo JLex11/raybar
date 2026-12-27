@@ -144,10 +144,35 @@ export function buildShortcutPage(settings) {
 
     const calculatorRow = new Adw.SwitchRow({
         title: 'Inline Calculator (= / auto)',
-        subtitle: 'Instant math and conversions with "=" prefix or automatic detection',
+        subtitle: 'Instant math, conversions, and dev utils (uuid, base64, chmod, colors)',
     });
     settings.bind('calculator-enabled', calculatorRow, 'active', Gio.SettingsBindFlags.DEFAULT);
     group.add(calculatorRow);
+
+    const editorOptions = [
+        {value: 'auto', label: 'Auto-detect (Antigravity / VS Code / Zed)'},
+        {value: 'antigravity', label: 'Antigravity'},
+        {value: 'code', label: 'VS Code'},
+        {value: 'zed', label: 'Zed'},
+        {value: 'xdg-open', label: 'System Default'},
+    ];
+    const editorRow = new Adw.ComboRow({
+        title: 'Projects editor (p prefix)',
+        subtitle: 'App used when opening repositories from ~/Proyectos',
+    });
+    const editorList = new Gtk.StringList();
+    for (const opt of editorOptions)
+        editorList.append(opt.label);
+    editorRow.set_model(editorList);
+    const currentEditor = settings.get_string('projects-editor');
+    const editorIdx = Math.max(0, editorOptions.findIndex(o => o.value === currentEditor));
+    editorRow.set_selected(editorIdx);
+    editorRow.connect('notify::selected', () => {
+        const chosen = editorOptions[editorRow.get_selected()];
+        if (chosen)
+            settings.set_string('projects-editor', chosen.value);
+    });
+    group.add(editorRow);
 
     return group;
 }

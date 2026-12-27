@@ -357,3 +357,77 @@
 .spotlight-container.theme-light .spotlight-window-empty {
   color: rgba(29, 29, 31, 0.50);
 }
+
+/* Inline Calculator card (`=` prefix and auto-detected math). */
+.spotlight-calc-card {
+  margin: 6px 2px 4px 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: rgba(10, 132, 255, 0.22);
+  border: 1px solid rgba(10, 132, 255, 0.42);
+  color: #f5f5f7;
+}
+
+.spotlight-calc-card:hover {
+  background-color: rgba(10, 132, 255, 0.30);
+}
+
+.spotlight-container.theme-light .spotlight-calc-card {
+  background-color: rgba(0, 122, 255, 0.14);
+  border: 1px solid rgba(0, 122, 255, 0.30);
+  color: #1d1d1f;
+}
+
+.spotlight-container.theme-light .spotlight-calc-card:hover {
+  background-color: rgba(0, 122, 255, 0.22);
+}
+
+.spotlight-calc-card.spotlight-calc-empty {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.spotlight-container.theme-light .spotlight-calc-card.spotlight-calc-empty {
+  background-color: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.spotlight-calc-icon {
+  margin-right: 12px;
+  color: #64b5ff;
+}
+
+.spotlight-container.theme-light .spotlight-calc-icon {
+  color: #007aff;
+}
+
+.spotlight-calc-expr {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.85);
+}
+
+.spotlight-container.theme-light .spotlight-calc-expr {
+  color: rgba(29, 29, 31, 0.85);
+}
+
+.spotlight-calc-hint {
+  font-size: 11px;
+  color: rgba(245, 245, 247, 0.55);
+  margin-top: 2px;
+}
+
+.spotlight-container.theme-light .spotlight-calc-hint {
+  color: rgba(29, 29, 31, 0.55);
+}
+
+.spotlight-calc-result {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-left: 16px;
+}
+
+.spotlight-container.theme-light .spotlight-calc-result {
+  color: #0a58ca;
+}

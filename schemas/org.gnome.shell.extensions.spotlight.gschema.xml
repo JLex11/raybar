@@ -88,5 +88,10 @@
       <summary>Corner radius</summary>
       <description>Popup border radius in logical pixels (shared with Blur my Shell Liquid Glass and native blur).</description>
     </key>
+    <key name="calculator-enabled" type="b">
+      <default>true</default>
+      <summary>Inline Calculator</summary>
+      <description>Enable instant inline calculator with = prefix and automatic math detection.</description>
+    </key>
   </schema>
 </schemalist>

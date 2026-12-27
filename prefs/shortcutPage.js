@@ -142,6 +142,13 @@ export function buildShortcutPage(settings) {
     syncHistorySubtitle();
     group.add(clearHistoryRow);
 
+    const calculatorRow = new Adw.SwitchRow({
+        title: 'Inline Calculator (= / auto)',
+        subtitle: 'Instant math and conversions with "=" prefix or automatic detection',
+    });
+    settings.bind('calculator-enabled', calculatorRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(calculatorRow);
+
     return group;
 }
 

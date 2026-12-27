@@ -41,5 +41,15 @@
       <summary>Compact category column</summary>
       <description>Show only category icons on the left to maximize result width.</description>
     </key>
+    <key name="liquid-glass-enabled" type="b">
+      <default>false</default>
+      <summary>Liquid Glass (Blur my Shell)</summary>
+      <description>Use Blur my Shell's popup glass pipeline (bms-popup-blur-target) instead of native blur.</description>
+    </key>
+    <key name="quick-keys-enabled" type="b">
+      <default>true</default>
+      <summary>Quick Keys (Alt+1-9)</summary>
+      <description>Show numeric badges on visible search results and launch them with Alt+1 through Alt+9.</description>
+    </key>
   </schema>
 </schemalist>

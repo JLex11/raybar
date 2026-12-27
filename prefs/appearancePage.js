@@ -39,6 +39,13 @@ export function buildAppearancePage(settings) {
 
     group.add(themeRow);
 
+    const liquidGlassRow = new Adw.SwitchRow({
+        title: 'Liquid Glass (Blur my Shell)',
+        subtitle: "Use Blur my Shell's popup glass pipeline instead of native blur",
+    });
+    settings.bind('liquid-glass-enabled', liquidGlassRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(liquidGlassRow);
+
     const blurRow = new Adw.SwitchRow({
         title: 'Background blur',
         subtitle: 'Apply native GNOME blur behind the popup',
@@ -57,6 +64,15 @@ export function buildAppearancePage(settings) {
     opacityRow.set_subtitle('Window translucency percentage');
     settings.bind('background-opacity', opacityRow, 'value', Gio.SettingsBindFlags.DEFAULT);
     group.add(opacityRow);
+
+    const syncNativeBlurSensitivity = () => {
+        const enabled = !liquidGlassRow.get_active();
+        blurRow.set_sensitive(enabled);
+        blurRadiusRow.set_sensitive(enabled);
+        opacityRow.set_sensitive(enabled);
+    };
+    liquidGlassRow.connect('notify::active', syncNativeBlurSensitivity);
+    syncNativeBlurSensitivity();
 
     const widthRow = Adw.SpinRow.new_with_range(480, 900, 20);
     widthRow.set_title('Popup width (px)');

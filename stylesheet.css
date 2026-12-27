@@ -224,3 +224,27 @@
 .spotlight-container.theme-light StScrollBar StButton#vhandle {
   background-color: rgba(0, 0, 0, 0.22);
 }
+
+/* Liquid Glass mode: delegate background blur/refraction to Blur my Shell. */
+.spotlight-container.spotlight-liquid-glass,
+.spotlight-container.spotlight-liquid-glass.theme-light {
+  background-color: transparent !important;
+  border: none;
+  box-shadow: none;
+}
+
+/* Quick Keys numeric badges (Alt+1..9). */
+.spotlight-quick-key {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 6px;
+  margin-left: 8px;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: rgba(245, 245, 247, 0.75);
+}
+
+.spotlight-container.theme-light .spotlight-quick-key {
+  background-color: rgba(0, 0, 0, 0.08);
+  color: rgba(29, 29, 31, 0.70);
+}

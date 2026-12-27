@@ -4,6 +4,7 @@
 import Gtk from 'gi://Gtk';
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
+import Gio from 'gi://Gio';
 
 export function buildShortcutPage(settings) {
     const group = new Adw.PreferencesGroup({
@@ -79,6 +80,13 @@ export function buildShortcutPage(settings) {
     });
     resetRow.add_suffix(resetButton);
     group.add(resetRow);
+
+    const quickKeysRow = new Adw.SwitchRow({
+        title: 'Quick Keys (Alt+1–9)',
+        subtitle: 'Show result numbers and launch with Alt+1 through Alt+9',
+    });
+    settings.bind('quick-keys-enabled', quickKeysRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(quickKeysRow);
 
     return group;
 }

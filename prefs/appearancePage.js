@@ -11,6 +11,12 @@ const THEMES = [
     { value: 'light', label: 'Light', subtitle: 'Always use light appearance' },
 ];
 
+const MONITOR_MODES = [
+    { value: 'cursor', label: 'Monitor with cursor' },
+    { value: 'primary', label: 'Primary monitor' },
+    { value: 'focused', label: 'Focused window monitor' },
+];
+
 export function buildAppearancePage(settings) {
     const group = new Adw.PreferencesGroup({
         title: 'Appearance',
@@ -80,6 +86,32 @@ export function buildAppearancePage(settings) {
     settings.bind('popup-width', widthRow, 'value', Gio.SettingsBindFlags.DEFAULT);
     group.add(widthRow);
 
+    const cornerRadiusRow = Adw.SpinRow.new_with_range(0, 40, 2);
+    cornerRadiusRow.set_title('Corner radius (px)');
+    cornerRadiusRow.set_subtitle('Border radius shared with Blur my Shell Liquid Glass and native blur');
+    settings.bind('corner-radius', cornerRadiusRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+    group.add(cornerRadiusRow);
+
+    const monitorRow = new Adw.ComboRow({
+        title: 'Target monitor',
+        subtitle: 'Which monitor Spotlight opens on',
+    });
+    const monitorList = new Gtk.StringList();
+    for (const m of MONITOR_MODES)
+        monitorList.append(m.label);
+    monitorRow.set_model(monitorList);
+    monitorRow.set_selected(optionValueToIndex(MONITOR_MODES, settings.get_string('target-monitor')));
+    monitorRow.connect('notify::selected', () => {
+        settings.set_string('target-monitor', optionIndexToValue(MONITOR_MODES, monitorRow.get_selected(), 'cursor'));
+    });
+    group.add(monitorRow);
+
+    const verticalPosRow = Adw.SpinRow.new_with_range(10, 50, 2);
+    verticalPosRow.set_title('Vertical position (%)');
+    verticalPosRow.set_subtitle('Distance from the top of the monitor (default 22%)');
+    settings.bind('vertical-position', verticalPosRow, 'value', Gio.SettingsBindFlags.DEFAULT);
+    group.add(verticalPosRow);
+
     const compactProvidersRow = new Adw.SwitchRow({
         title: 'Compact category column',
         subtitle: 'Show only category icons on the left to maximize result width',
@@ -102,4 +134,18 @@ function themeIndexToValue(idx) {
     if (idx >= 0 && idx < THEMES.length)
         return THEMES[idx].value;
     return 'default';
+}
+
+function optionValueToIndex(options, value) {
+    for (let i = 0; i < options.length; i++) {
+        if (options[i].value === value)
+            return i;
+    }
+    return 0;
+}
+
+function optionIndexToValue(options, idx, fallback) {
+    if (idx >= 0 && idx < options.length)
+        return options[idx].value;
+    return fallback;
 }

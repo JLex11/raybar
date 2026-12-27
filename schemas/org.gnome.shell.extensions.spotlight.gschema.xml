@@ -71,5 +71,22 @@
       <summary>Recent search queries</summary>
       <description>Recent Spotlight search queries, newest first (up to 20 entries).</description>
     </key>
+    <key name="target-monitor" type="s">
+      <default>'cursor'</default>
+      <summary>Target monitor</summary>
+      <description>Monitor where Spotlight opens: cursor, primary, or focused.</description>
+    </key>
+    <key name="vertical-position" type="i">
+      <default>22</default>
+      <range min="10" max="50"/>
+      <summary>Vertical position</summary>
+      <description>Vertical anchor percentage from the top of the monitor.</description>
+    </key>
+    <key name="corner-radius" type="i">
+      <default>18</default>
+      <range min="0" max="40"/>
+      <summary>Corner radius</summary>
+      <description>Popup border radius in logical pixels (shared with Blur my Shell Liquid Glass and native blur).</description>
+    </key>
   </schema>
 </schemalist>

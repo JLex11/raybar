@@ -174,6 +174,49 @@ export function buildShortcutPage(settings) {
     });
     group.add(editorRow);
 
+    const aiRow = new Adw.SwitchRow({
+        title: 'AI Assistant (? prefix)',
+        subtitle: 'Chat inline with local CLIs (agy, opencode, codex)',
+    });
+    settings.bind('ai-enabled', aiRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(aiRow);
+
+    const aiProviderOptions = [
+        {value: 'agy', label: 'Antigravity (agy)'},
+        {value: 'opencode', label: 'OpenCode (opencode)'},
+        {value: 'codex', label: 'Codex (codex)'},
+    ];
+    const aiProviderRow = new Adw.ComboRow({
+        title: 'Default AI CLI',
+        subtitle: 'Override per query with ?agy, ?oc, or ?cx',
+    });
+    const aiProviderList = new Gtk.StringList();
+    for (const opt of aiProviderOptions)
+        aiProviderList.append(opt.label);
+    aiProviderRow.set_model(aiProviderList);
+    const currentAiProvider = settings.get_string('ai-default-provider');
+    const aiIdx = Math.max(0, aiProviderOptions.findIndex(o => o.value === currentAiProvider));
+    aiProviderRow.set_selected(aiIdx);
+    aiProviderRow.connect('notify::selected', () => {
+        const chosen = aiProviderOptions[aiProviderRow.get_selected()];
+        if (chosen)
+            settings.set_string('ai-default-provider', chosen.value);
+    });
+    const syncAiSensitivity = () => {
+        const active = aiRow.get_active();
+        aiProviderRow.set_sensitive(active);
+        aiFastModeRow.set_sensitive(active);
+    };
+    const aiFastModeRow = new Adw.SwitchRow({
+        title: 'AI Fast Mode (low reasoning)',
+        subtitle: 'Use lower reasoning effort for faster inline responses',
+    });
+    settings.bind('ai-fast-mode', aiFastModeRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    aiRow.connect('notify::active', syncAiSensitivity);
+    syncAiSensitivity();
+    group.add(aiProviderRow);
+    group.add(aiFastModeRow);
+
     return group;
 }
 

@@ -4,6 +4,19 @@ import assert from 'node:assert/strict';
 import {evaluateExpression} from '../lib/calculator/evaluator.js';
 import {SearchHistoryManager} from '../lib/popup/behavior/searchHistory.js';
 import {FrecencyStore} from '../lib/core/frecency.js';
+import {escapePango, inlineMarkdownToPango, parseMarkdownBlocks} from '../lib/ai/markdown.js';
+import {
+    buildAgyPersistentCommand,
+    buildProviderCommand,
+    detectAuthPrompt,
+    extractAuthUrl,
+    formatAgyStreamInput,
+    matchAiPrefixTrigger,
+    parseAiQuery,
+    parseModelListOutput,
+    parseProviderLine,
+} from '../lib/ai/providers.js';
+import {ChatHistoryStore, MAX_CHATS} from '../lib/ai/chatStore.js';
 
 function testEvaluator() {
     assert.equal(evaluateExpression('2 + 3 * 4').formatted, '14');
@@ -93,7 +106,230 @@ function testFrecency() {
     console.log('OK: frecency');
 }
 
+function testAiMarkdown() {
+    assert.equal(escapePango('a < b & c > d'), 'a &lt; b &amp; c &gt; d');
+    assert.equal(
+        inlineMarkdownToPango('Hello **bold**, *italic*, ~~old~~, [site](https://example.com) and `a < **b**`'),
+        'Hello <b>bold</b>, <i>italic</i>, <s>old</s>, <u>site</u> and <tt><span alpha="90%">a &lt; **b**</span></tt>',
+    );
+
+    const sample = [
+        '# Title',
+        '',
+        'Intro **text** line',
+        'second line',
+        '',
+        '- item 1',
+        '- item 2',
+        '',
+        '1. first',
+        '2. second',
+        '',
+        '> quoted line',
+        '',
+        '---',
+        '',
+        '| Col A | Col B |',
+        '| --- | --- |',
+        '| 1 | 2 |',
+        '',
+        '```js',
+        'const x = 1;',
+    ].join('\n');
+
+    const blocks = parseMarkdownBlocks(sample);
+    assert.equal(blocks[0].type, 'heading');
+    assert.equal(blocks[0].level, 1);
+    assert.equal(blocks[0].text, 'Title');
+    assert.equal(blocks[1].type, 'paragraph');
+    assert.equal(blocks[1].text, 'Intro **text** line\nsecond line');
+    assert.equal(blocks[2].type, 'list');
+    assert.equal(blocks[2].ordered, false);
+    assert.equal(blocks[2].items.length, 2);
+    assert.equal(blocks[3].type, 'list');
+    assert.equal(blocks[3].ordered, true);
+    assert.equal(blocks[4].type, 'quote');
+    assert.equal(blocks[4].text, 'quoted line');
+    assert.equal(blocks[5].type, 'hr');
+    assert.equal(blocks[6].type, 'table');
+    assert.deepEqual(blocks[6].headers, ['Col A', 'Col B']);
+    assert.deepEqual(blocks[6].rows, [['1', '2']]);
+    // Unclosed fence while streaming must still parse as code block
+    assert.equal(blocks[7].type, 'code');
+    assert.equal(blocks[7].lang, 'js');
+    assert.equal(blocks[7].code, 'const x = 1;');
+
+    console.log('OK: ai markdown');
+}
+
+function testAiProviders() {
+    assert.deepEqual(parseAiQuery('hello', 'agy'), {isAi: false});
+    assert.deepEqual(parseAiQuery('? explain git', 'agy'), {
+        isAi: true,
+        providerId: 'agy',
+        explicitProvider: false,
+        prompt: 'explain git',
+    });
+    assert.deepEqual(parseAiQuery('?oc refactor', 'agy'), {
+        isAi: true,
+        providerId: 'opencode',
+        explicitProvider: true,
+        prompt: 'refactor',
+    });
+    assert.deepEqual(parseAiQuery('?cx ', 'agy'), {
+        isAi: true,
+        providerId: 'codex',
+        explicitProvider: true,
+        prompt: '',
+    });
+    assert.deepEqual(matchAiPrefixTrigger('? ', 'agy'), {providerId: 'agy', remainder: ''});
+    assert.deepEqual(matchAiPrefixTrigger('?agy hi', 'codex'), {providerId: 'agy', remainder: 'hi'});
+    assert.deepEqual(matchAiPrefixTrigger('?opencode test', 'agy'), {providerId: 'opencode', remainder: 'test'});
+    assert.deepEqual(matchAiPrefixTrigger('?codex ', 'agy'), {providerId: 'codex', remainder: ''});
+    assert.equal(matchAiPrefixTrigger('?oc', 'agy'), null);
+    assert.equal(matchAiPrefixTrigger('?', 'agy'), null);
+
+    assert.deepEqual(
+        buildProviderCommand('agy', {binaryPath: '/usr/bin/agy', prompt: 'hi', sessionId: 'c1'}),
+        ['/usr/bin/agy', '-p', 'hi', '--output-format', 'stream-json', '--effort', 'low', '--disable-slash-commands', '--conversation', 'c1'],
+    );
+    assert.deepEqual(
+        buildProviderCommand('agy', {binaryPath: '/usr/bin/agy', prompt: 'hi', model: 'gemini-helium-low', fastMode: false}),
+        ['/usr/bin/agy', '-p', 'hi', '--output-format', 'stream-json', '--model', 'gemini-helium-low'],
+    );
+    assert.deepEqual(
+        buildAgyPersistentCommand({binaryPath: '/usr/bin/agy', model: 'gemini-4-neon-low', fastMode: true}),
+        ['/usr/bin/agy', '-p=', '--input-format', 'stream-json', '--output-format', 'stream-json', '--effort', 'low', '--disable-slash-commands', '--model', 'gemini-4-neon-low'],
+    );
+    assert.deepEqual(
+        JSON.parse(formatAgyStreamInput('hello')),
+        {event: 'user', message: {content: 'hello'}},
+    );
+    assert.deepEqual(
+        buildProviderCommand('opencode', {binaryPath: 'opencode', prompt: 'hi', sessionId: null, model: 'opencode-go/deepseek-v4.1-flash'}),
+        ['opencode', 'run', '--format', 'json', '--archived', '--model', 'opencode-go/deepseek-v4.1-flash', '--', 'hi'],
+    );
+    assert.deepEqual(
+        buildProviderCommand('codex', {binaryPath: 'codex', prompt: 'hi', sessionId: null}),
+        ['codex', 'exec', '--json', '--skip-git-repo-check', '-s', 'read-only', '-c', 'model_reasoning_effort="low"', '--', 'hi'],
+    );
+    assert.deepEqual(
+        buildProviderCommand('codex', {binaryPath: 'codex', prompt: '-rf', sessionId: 't1', fastMode: false, model: 'gpt-6.1-terra'}),
+        ['codex', 'exec', 'resume', 't1', '--json', '--skip-git-repo-check', '-m', 'gpt-6.1-terra', '--', '-rf'],
+    );
+    assert.deepEqual(
+        parseModelListOutput('agy', 'Fetching available models...\ngemini-4-neon-low\tGemini Neon (Low)\n'),
+        [{id: 'gemini-4-neon-low', label: 'Gemini Neon (Low)'}],
+    );
+    assert.deepEqual(
+        parseModelListOutput('opencode', 'info line\nopenai/gpt-6-sol-fast\nopencode-go/hy4-flash\n'),
+        [
+            {id: 'openai/gpt-6-sol-fast', label: 'openai/gpt-6-sol-fast'},
+            {id: 'opencode-go/hy4-flash', label: 'opencode-go/hy4-flash'},
+        ],
+    );
+    assert.deepEqual(
+        parseModelListOutput('codex', JSON.stringify({models: [{slug: 'gpt-6.3-astra', display_name: 'GPT-6.3-Astra'}]})),
+        [{id: 'gpt-6.3-astra', label: 'GPT-6.3-Astra'}],
+    );
+
+    assert.equal(parseProviderLine('agy', 'warning: something'), null);
+    assert.deepEqual(
+        parseProviderLine('agy', JSON.stringify({event: 'init', conversation_id: 'abc'})),
+        {sessionId: 'abc'},
+    );
+    assert.deepEqual(
+        parseProviderLine('agy', JSON.stringify({
+            event: 'step_update',
+            step_update: {conversation_id: 'abc', step_type: 'agent_response', text_delta: 'ok'},
+        })),
+        {sessionId: 'abc', delta: 'ok'},
+    );
+    assert.deepEqual(
+        parseProviderLine('opencode', JSON.stringify({
+            type: 'text',
+            sessionID: 'ses_1',
+            part: {type: 'text', text: 'hello'},
+        })),
+        {sessionId: 'ses_1', delta: 'hello'},
+    );
+    assert.deepEqual(
+        parseProviderLine('codex', JSON.stringify({type: 'thread.started', thread_id: 'thr_1'})),
+        {sessionId: 'thr_1'},
+    );
+    assert.deepEqual(
+        parseProviderLine('codex', JSON.stringify({
+            type: 'item.completed',
+            item: {type: 'agent_message', text: 'final answer'},
+        })),
+        {fullText: 'final answer'},
+    );
+
+    assert.equal(detectAuthPrompt('Authentication required. Please visit the URL to log in:'), 'Authentication required. Press Ctrl+K → Continue in Terminal to sign in.');
+    assert.equal(detectAuthPrompt('Or, paste the authorization code here and press Enter:'), 'Authentication required. Press Ctrl+K → Continue in Terminal to sign in.');
+    assert.equal(detectAuthPrompt('Please run codex login first'), 'Authentication required. Press Ctrl+K → Continue in Terminal to sign in.');
+    assert.equal(detectAuthPrompt('{"event":"init"}'), null);
+    assert.equal(detectAuthPrompt('Normal output line'), null);
+    assert.equal(
+        extractAuthUrl('  Visit https://accounts.google.com/o/oauth2/auth?client_id=abc&state=1).'),
+        'https://accounts.google.com/o/oauth2/auth?client_id=abc&state=1',
+    );
+    assert.equal(extractAuthUrl('No link here'), null);
+
+    console.log('OK: ai providers');
+}
+
+function testAiChatStore() {
+    let persisted = [{
+        id: 'old-stream',
+        providerId: 'agy',
+        sessionId: 's0',
+        title: 'Interrupted',
+        messages: [{role: 'user', text: 'q'}, {role: 'assistant', text: 'partial'}],
+        status: 'streaming',
+        updatedAt: 100,
+    }];
+    const store = new ChatHistoryStore({
+        loadFn: () => persisted,
+        saveFn: chats => { persisted = JSON.parse(JSON.stringify(chats)); },
+    });
+
+    assert.equal(store.get('old-stream').status, 'done');
+
+    const chat = store.createChat('agy', 'First question', 200);
+    store.setAuthState(chat.id, {required: true, url: 'https://example.com/auth', submitted: false});
+    assert.equal(store.get(chat.id).auth.url, 'https://example.com/auth');
+    assert.equal(store.get(chat.id).statusText, 'Waiting for sign-in…');
+    store.setSessionId(chat.id, 'conv-1');
+    store.appendAssistantDelta(chat.id, 'Hel');
+    assert.equal(store.get(chat.id).auth, null);
+    store.appendAssistantDelta(chat.id, 'lo');
+    assert.equal(store.get(chat.id).messages[1].text, 'Hello');
+    store.finishTurn(chat.id);
+    assert.equal(store.get(chat.id).status, 'done');
+
+    store.appendUserTurn(chat.id, 'Follow up', 300);
+    store.setAssistantText(chat.id, 'Updated full answer');
+    store.finishTurn(chat.id);
+    assert.equal(store.get(chat.id).messages.length, 4);
+    assert.equal(store.get(chat.id).messages[3].text, 'Updated full answer');
+
+    for (let i = 0; i < MAX_CHATS + 5; i++)
+        store.createChat('codex', `Prompt ${i}`, 1000 + i);
+    assert.equal(store.list().length, MAX_CHATS);
+
+    store.deleteChat(chat.id);
+    assert.equal(store.get(chat.id), null);
+    store.clearAll();
+    assert.equal(store.list().length, 0);
+
+    console.log('OK: ai chatStore');
+}
+
 testEvaluator();
 testSearchHistory();
 testFrecency();
+testAiMarkdown();
+testAiProviders();
+testAiChatStore();
 console.log('ALL TESTS PASSED');

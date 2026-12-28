@@ -30,7 +30,7 @@ print(f"OK: {o}/{c} braces")
 echo "==> Syncing to ${EXT_DIR}"
 mkdir -p "$EXT_DIR" "$EXT_DIR/schemas"
 cp extension.js prefs.js stylesheet.css "$EXT_DIR/"
-cp -a lib prefs "$EXT_DIR/"
+cp -a lib prefs icons "$EXT_DIR/"
 cp schemas/*.xml "$EXT_DIR/schemas/"
 
 echo "==> Compiling live GSettings schema"

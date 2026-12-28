@@ -128,5 +128,25 @@
       <summary>Projects editor</summary>
       <description>Editor used to open projects: auto, antigravity, code, zed, or xdg-open.</description>
     </key>
+    <key name="ai-enabled" type="b">
+      <default>true</default>
+      <summary>AI Assistant (? prefix)</summary>
+      <description>Enable inline AI assistant powered by local CLIs (agy, opencode, codex).</description>
+    </key>
+    <key name="ai-default-provider" type="s">
+      <default>'agy'</default>
+      <summary>Default AI CLI</summary>
+      <description>Default local AI CLI provider used for ? queries: agy, opencode, or codex.</description>
+    </key>
+    <key name="ai-fast-mode" type="b">
+      <default>true</default>
+      <summary>AI Fast Mode</summary>
+      <description>Use low reasoning effort and skip slash command expansion for faster inline answers.</description>
+    </key>
+    <key name="ai-models" type="s">
+      <default>'{}'</default>
+      <summary>Selected AI models</summary>
+      <description>JSON map of provider ID to selected model ID.</description>
+    </key>
   </schema>
 </schemalist>

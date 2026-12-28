@@ -8,7 +8,7 @@ import {KeybindingManager} from './lib/core/keybinding.js';
 export default class SpotlightExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
-        this._popup = new SpotlightPopup(this._settings);
+        this._popup = new SpotlightPopup(this._settings, this.path);
         // Steal the overview search widgets permanently. The overview search stays gone
         // for as long as Spotlight is loaded, which is the whole point of the extension.
         this._popup.stealOverviewSearch();

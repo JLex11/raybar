@@ -16,7 +16,7 @@ import {
     parseModelListOutput,
     parseProviderLine,
 } from '../lib/ai/providers.js';
-import {ChatHistoryStore, MAX_CHATS} from '../lib/ai/chatStore.js';
+import {ChatHistoryStore, MAX_CHATS, MAX_MESSAGES_PER_CHAT} from '../lib/ai/chatStore.js';
 
 function testEvaluator() {
     assert.equal(evaluateExpression('2 + 3 * 4').formatted, '14');
@@ -318,8 +318,15 @@ function testAiChatStore() {
         store.createChat('codex', `Prompt ${i}`, 1000 + i);
     assert.equal(store.list().length, MAX_CHATS);
 
-    store.deleteChat(chat.id);
-    assert.equal(store.get(chat.id), null);
+    const longChat = store.createChat('agy', 'Start', 2000);
+    for (let i = 0; i < MAX_MESSAGES_PER_CHAT; i++) {
+        store.appendUserTurn(longChat.id, `Turn ${i}`, 2001 + i);
+        store.finishTurn(longChat.id);
+    }
+    assert.equal(store.get(longChat.id).messages.length, MAX_MESSAGES_PER_CHAT);
+
+    store.deleteChat(longChat.id);
+    assert.equal(store.get(longChat.id), null);
     store.clearAll();
     assert.equal(store.list().length, 0);
 

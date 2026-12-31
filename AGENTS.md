@@ -81,6 +81,7 @@ Each skill keeps a concise index in `SKILL.md` and loads deeper `references/` fi
 | [`code-review-checklist`](.agent/skills/code-review-checklist/SKILL.md) | Reviewing diffs, pull requests, or final changes before reporting completion. |
 | [`testing-and-linting`](.agent/skills/testing-and-linting/SKILL.md) | Running automated checks, validating schemas/CI rules, debugging in Looking Glass/nested Wayland, or running manual tests. |
 | [`writing-tone`](.agent/skills/writing-tone/SKILL.md) | Writing or updating docs, skills, code comments, or commit messages. |
+| [`gnome-extension-release`](.agent/skills/gnome-extension-release/SKILL.md) | Bumping `version-name`, running local install builds, or packaging EGO release archives. |
 
 The `.agent/skills/` directory is the source of truth for the available skills.
 

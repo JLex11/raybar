@@ -26,3 +26,4 @@ Read only the reference relevant to the task:
 - [Overview search and thumbnails](./references/overview-search.md) — borrowing and restoring Overview search widgets, type-to-search interception, thumbnail scaling, and wallpaper backgrounds.
 - [Popup close defense](./references/popup-close-defense.md) — three-layer close defense for mouse, keyboard, and external window activation.
 - [GNOME 51 porting notes](./references/gnome-51-porting.md) — `SearchEntry`, Clutter event controllers, removed APIs, and `PopupMenu` changes.
+- [Clipboard worker and build pipeline](./references/clipboard-worker.md) — TypeScript/Bun worker build, GJS subprocess/IPC safety, and test commands.

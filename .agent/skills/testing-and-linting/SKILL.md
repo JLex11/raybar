@@ -50,3 +50,4 @@ The GitHub Actions workflow in `.github/workflows/ci.yml` runs these plus metada
 ## References
 
 - [Manual Wayland test checklist](./references/manual-test-checklist.md) — runtime checks to run on a live GNOME Shell Wayland session.
+- [GNOME Shell and GIR API inspection](./references/api-inspection.md) — inspecting installed Shell JS, GIR signatures, and theme CSS directly.

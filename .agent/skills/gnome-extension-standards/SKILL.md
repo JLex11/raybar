@@ -30,3 +30,4 @@ Read only the reference relevant to the code being changed:
 - [Preferences and GSettings](./references/prefs-and-gsettings.md) — `ExtensionPreferences`, widget binding, canonical accelerators, schema conventions, and `color-scheme` tracking.
 - [St styling and metadata](./references/styling-and-metadata.md) — `stylesheet.css` rules, `-st-icon-style`, glass transparency, and `metadata.json` contract.
 - [EGO review and security boundaries](./references/ego-and-security.md) — hard rejections, module-scope state ban, input/path/subprocess safety, and GSettings boundaries.
+- [Clutter and St performance](./references/clutter-performance.md) — main-loop discipline, avoiding layout/restyle churn, stage ownership, and event hygiene.

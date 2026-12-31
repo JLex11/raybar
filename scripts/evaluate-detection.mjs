@@ -5,7 +5,10 @@ import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {createInterface} from 'node:readline';
-import {examples} from './detection-fixtures.mjs';
+import {examples as fixtures} from './detection-fixtures.mjs';
+import {examples as extraCases} from './detection-extra.mjs';
+
+const examples = [...fixtures, ...extraCases];
 
 const [oldDir, newDir, ...extra] = process.argv.slice(2);
 if (!oldDir || !newDir || extra.length) {

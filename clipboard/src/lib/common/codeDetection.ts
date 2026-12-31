@@ -63,15 +63,34 @@ export function detectCode(text: string, highlighter?: Required<Detector> | null
 
 /** A catalog-only probe returns undefined when aliases or scoring require the full engine. */
 export function probeCode(text: string, highlighter?: Detector | null): Language | null | undefined {
+	return inspectSample(text, highlighter?.getLanguage, (sample, language) => {
+		for (const [id, pattern] of syntax) {
+			if (pattern.test(sample)) return language(id);
+		}
+
+		// A language score alone also matches ordinary prose and contact lists.
+		if (!highlighter || !/(?:[{};]|=>|\b\w+\(|^\s*[\w.]+\s*=)/m.test(sample)) return null;
+		if (!highlighter.highlightAuto) return undefined;
+		const result = highlighter.highlightAuto(sample);
+		return result.language && result.relevance >= 5 ? language(result.language) : null;
+	}, !!highlighter && !highlighter.highlightAuto);
+}
+
+export function inspectSample(
+	text: string,
+	lookup: Detector['getLanguage'] | undefined,
+	classify: (sample: string, language: (id: string) => Language) => Language | null | undefined,
+	deferAliases = false,
+): Language | null | undefined {
 	const sample = text.slice(0, 10000).trim();
-	const language = (id: string): Language => ({ id, name: highlighter?.getLanguage(id)?.name ?? names[id] ?? id });
-	const fence = sample.match(/^(`{3,}|~{3,})([\w+-]*)[^\S\r\n]*\r?\n([\s\S]*?)\r?\n\1\s*$/);
+	const language = (id: string): Language => ({ id, name: lookup?.(id)?.name ?? names[id] ?? id });
+	const fence = sample.match(/^(`{3,}|~{3,})([\w+#-]*)[^\S\r\n]*\r?\n([\s\S]*?)\r?\n\1\s*$/);
 	if (fence) {
 		const id = fence[2]!.toLowerCase();
 		if (['text', 'plaintext', 'txt'].includes(id)) return null;
-		if (id && (highlighter?.getLanguage(id) || names[id])) return language(id);
-		if (id && highlighter && !highlighter.highlightAuto) return undefined;
-		return probeCode(fence[3]!, highlighter);
+		if (id && (lookup?.(id) || Object.hasOwn(names, id))) return language(id);
+		if (id && deferAliases) return undefined;
+		return inspectSample(fence[3]!, lookup, classify, deferAliases);
 	}
 
 	if (sample.split('\n').some((line) => splitTerminalPrompt(line)?.[1].trim())) {
@@ -87,13 +106,5 @@ export function probeCode(text: string, highlighter?: Detector | null): Language
 		}
 	}
 
-	for (const [id, pattern] of syntax) {
-		if (pattern.test(sample)) return language(id);
-	}
-
-	// A language score alone also matches ordinary prose and contact lists.
-	if (!highlighter || !/(?:[{};]|=>|\b\w+\(|^\s*[\w.]+\s*=)/m.test(sample)) return null;
-	if (!highlighter.highlightAuto) return undefined;
-	const result = highlighter.highlightAuto(sample);
-	return result.language && result.relevance >= 5 ? language(result.language) : null;
+	return classify(sample, language);
 }

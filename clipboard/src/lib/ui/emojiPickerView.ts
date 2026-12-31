@@ -90,6 +90,7 @@ export class EmojiPickerView extends St.BoxLayout {
 
 	private _items: EmojiResultItem[] = [];
 	private _cellButtons: St.Button[] = [];
+	private _tabCell = 0;
 	private _gridColumns = 0;
 	private _querySeq: number = 0;
 	private _categoryTotal: number | null = null;
@@ -156,6 +157,7 @@ export class EmojiPickerView extends St.BoxLayout {
 			style_class: 'emoji-grid-content',
 			orientation: Clutter.Orientation.VERTICAL,
 			x_expand: true,
+			y_align: Clutter.ActorAlign.START,
 		});
 		this._scrollView.child = this._gridBox;
 		this._scrollView.vadjustment.connect('notify::value', () => this.fillViewport());
@@ -261,9 +263,23 @@ export class EmojiPickerView extends St.BoxLayout {
 	public focusFirst(): boolean {
 		const first = this._cellButtons[0];
 		if (!first) return false;
+		first.can_focus = true;
 		first.grab_key_focus();
 		this.scrollToCell(first);
 		return true;
+	}
+
+	public cycleCategory(direction: 1 | -1): void {
+		const categories = this._mode === 'emoji' ? this._emojiCategories : this._kaomojiCategories;
+		const index = categories.findIndex(category => category.id === this._category);
+		this.selectCategory(categories[(index + direction + categories.length) % categories.length]!);
+	}
+
+	private selectCategory(category: CategoryDef) {
+		this._category = category.id;
+		this.syncCategoryButtons();
+		this.onCategory?.(category.tooltip);
+		this.refresh();
 	}
 
 	public async activateFirst(): Promise<void> {
@@ -291,21 +307,31 @@ export class EmojiPickerView extends St.BoxLayout {
 				accessible_name: cat.tooltip,
 				child: new St.Icon({ gicon: outlineIcon(this.ext, cat.icon), icon_size: 18 }),
 				x_expand: true,
-				can_focus: true,
+				can_focus: cat.id === this._category,
 				toggle_mode: true,
 				checked: cat.id === this._category,
 			});
-			btn.connect('clicked', () => {
-				this._category = cat.id;
-				this.syncCategoryButtons();
-				this.onCategory?.(cat.tooltip);
-				this.refresh();
-			});
+			btn.connect('clicked', () => this.selectCategory(cat));
 			const describe = () => { this.onStatus?.(cat.tooltip); };
 			btn.connect('notify::hover', () => {
 				if (btn.hover) describe();
 			});
 			btn.connect('key-focus-in', describe);
+			btn.connect('key-press-event', (_button, event: Clutter.Event) => {
+				const key = event.get_key_symbol();
+				const index = categories.indexOf(cat);
+				let next = -1;
+				if (key === Clutter.KEY_Left || key === Clutter.KEY_KP_Left) next = (index + categories.length - 1) % categories.length;
+				else if (key === Clutter.KEY_Right || key === Clutter.KEY_KP_Right) next = (index + 1) % categories.length;
+				else if (key === Clutter.KEY_Home) next = 0;
+				else if (key === Clutter.KEY_End) next = categories.length - 1;
+				if (next < 0 || event.has_control_modifier() || event.has_shift_modifier()) return Clutter.EVENT_PROPAGATE;
+				btn.can_focus = false;
+				const target = bar.get_child_at_index(next) as St.Button;
+				target.can_focus = true;
+				target.grab_key_focus();
+				return Clutter.EVENT_STOP;
+			});
 			bar.add_child(btn);
 		}
 		return bar;
@@ -317,6 +343,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		for (let i = 0; i < children.length && i < categories.length; i++) {
 			const btn = children[i] as St.Button;
 			btn.checked = categories[i]!.id === this._category;
+			btn.can_focus = btn.checked;
 		}
 	}
 
@@ -375,6 +402,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		for (let row = INITIAL_EMOJI_ROWS; row * this._gridColumns < this._cellButtons.length; row++)
 			this._gridBox.get_child_at_index(row)!.destroy_all_children();
 		this._cellButtons.length = Math.min(this._cellButtons.length, retained);
+		this.resetTabCell();
 	}
 
 	public releaseGrid(): void {
@@ -394,7 +422,14 @@ export class EmojiPickerView extends St.BoxLayout {
 		this.clearCopiedTimers();
 		this._gridColumns = 0;
 		this._cellButtons = [];
+		this._tabCell = 0;
 		this._gridBox.destroy_all_children();
+	}
+
+	private resetTabCell(): void {
+		if (this._cellButtons[this._tabCell]) return;
+		this._tabCell = 0;
+		if (this._cellButtons[0]) this._cellButtons[0].can_focus = true;
 	}
 
 	private renderMessage(message: string): void {
@@ -444,6 +479,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		while (this._gridBox.get_n_children() > Math.ceil(kept / cols))
 			this._gridBox.get_last_child()!.destroy();
 		this._cellButtons.length = kept;
+		this.resetTabCell();
 		for (let i = 0; i < kept; i++) {
 			const btn = this._cellButtons[i]!;
 			const glyph = this._items[i]!.char;
@@ -495,7 +531,7 @@ export class EmojiPickerView extends St.BoxLayout {
 			const btn = new St.Button({
 				style_class: isEmoji ? 'emoji-cell' : 'kaomoji-cell',
 				label: item.char,
-				can_focus: true,
+				can_focus: idx === 0,
 				x_expand: true,
 				button_mask: ButtonMask.PRIMARY | ButtonMask.SECONDARY,
 			});
@@ -504,6 +540,10 @@ export class EmojiPickerView extends St.BoxLayout {
 				if (btn.hover) this.describeCell(idx);
 			});
 			btn.connect('key-focus-in', () => {
+				const previous = this._cellButtons[this._tabCell];
+				if (previous && previous !== btn) previous.can_focus = false;
+				this._tabCell = idx;
+				btn.can_focus = true;
 				this.describeCell(idx);
 				this.scrollToCell(btn);
 			});
@@ -583,6 +623,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		if (target >= 0 && target < count) {
 			this.fillRow(Math.floor(target / cols));
 			const next = this._cellButtons[target]!;
+			next.can_focus = true;
 			next.grab_key_focus();
 			this.scrollToCell(next);
 			return Clutter.EVENT_STOP;

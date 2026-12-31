@@ -6,7 +6,7 @@ import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.j
 import type ClipboardService from '../../../service.js';
 import { registerClass } from '../../common/gjs.js';
 import { loadIcon } from '../../common/icons.js';
-import { label, reveal } from './historyPreview.js';
+import { keyChips, label, reveal } from './historyPreview.js';
 
 export interface HistoryAction {
 	name: string;
@@ -29,6 +29,8 @@ export class HistoryActions extends St.Widget {
 	private readonly empty = label(_('No matching actions'), 'history-muted');
 	private rows: St.Button[] = [];
 	private index = 0;
+	private previousFocus: Clutter.Actor | null = null;
+	private limit = 0;
 
 	constructor(private ext: ClipboardService, private restore: () => void) {
 		super({ layout_manager: new Clutter.BinLayout(), visible: false, x_expand: true, y_expand: true });
@@ -47,13 +49,14 @@ export class HistoryActions extends St.Widget {
 
 	open(actions: HistoryAction[], height: number) {
 		this.list.destroy_all_children();
-		this.menu.height = Math.min(326, height - 70, 64 + actions.length * 35);
+		this.previousFocus = global.stage.get_key_focus();
+		this.limit = height;
 		this.search.text = '';
 		for (const action of actions) {
 			const box = new St.BoxLayout({ style_class: 'history-inline', x_expand: true });
 			box.add_child(new St.Icon({ gicon: loadIcon(this.ext, action.icon), icon_size: 16 }));
 			box.add_child(label(action.name, '', true));
-			if (action.key) box.add_child(label(action.key, 'history-key'));
+			if (action.key) box.add_child(keyChips(action.key));
 			const row = new St.Button({ style_class: 'history-action', child: box, accessible_name: action.name });
 			if (action.separator) row.add_style_class_name('separated');
 			if (action.danger) row.add_style_class_name('destructive');
@@ -78,6 +81,10 @@ export class HistoryActions extends St.Widget {
 		});
 		this.index = 0;
 		this.empty.visible = !this.rows.length;
+		const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+		const rows = Math.max(1, Math.min(7, this.rows.length));
+		const gap = this.rows.some(row => row.has_style_class_name('separated')) ? 8 : 0;
+		this.menu.height = Math.min(this.limit - 70 * scale, (60 + rows * 34 + gap) * scale);
 		this.rows[0]?.add_style_pseudo_class('selected');
 		this.scroll.vadjustment.value = 0;
 	}
@@ -99,6 +106,10 @@ export class HistoryActions extends St.Widget {
 		this.hide();
 		this.rows = [];
 		this.list.destroy_all_children();
-		if (restore) this.restore();
+		const focus = this.previousFocus;
+		this.previousFocus = null;
+		if (!restore) return;
+		if (focus?.mapped) focus.grab_key_focus();
+		else this.restore();
 	}
 }

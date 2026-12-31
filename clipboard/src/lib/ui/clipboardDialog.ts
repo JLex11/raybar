@@ -121,6 +121,7 @@ class ClipboardDialogHeader extends St.Widget {
 	readonly filters = new St.Button({ style_class: 'spotlight-filter', can_focus: true, toggle_mode: true });
 	readonly toolbar = new St.BoxLayout({ style_class: 'spotlight-action-bar picker-toolbar', visible: false });
 	readonly status = new St.Label({ style_class: 'spotlight-action-status', x_expand: true, y_align: Clutter.ActorAlign.CENTER });
+	readonly pickerHints = new St.BoxLayout({ style_class: 'spotlight-action-hint' });
 
 	public readonly searchEntry: SearchEntry;
 
@@ -214,7 +215,7 @@ class ClipboardDialogHeader extends St.Widget {
 		this._contentBox.add_child(this._section);
 		this.filters.connect('notify::checked', () => this.updateChips());
 		this.toolbar.add_child(this.status);
-		const hints = new St.BoxLayout({ style_class: 'spotlight-action-hint' });
+		const hints = this.pickerHints;
 		hints.add_child(new St.Label({ text: _('Copy'), style_class: 'spotlight-action-hint-label', y_align: Clutter.ActorAlign.CENTER }));
 		for (const text of ['Shift', '↵'])
 			hints.add_child(new St.Label({ text, style_class: 'spotlight-kbd', y_align: Clutter.ActorAlign.CENTER }));
@@ -391,7 +392,9 @@ export class ClipboardDialog extends Clutter.Actor {
 	private readonly _historyBar = new St.BoxLayout({ style_class: 'spotlight-action-bar history-bar', visible: false });
 	private readonly _status = label(_('Clipboard'), 'history-muted', true);
 	private readonly _actions: HistoryActions;
+	private _pendingPinKey = 0;
 	private readonly _expandButton = button(_('Expand'), '', () => this.togglePreview(), 'Ctrl P');
+	private readonly _pasteButton = button(_('Paste'), '', () => this._current?.activatePrimary(false, false), '↵');
 	private _current: ClipboardItem | null = null;
 	private _visual: St.Bin | null = null;
 	private _expanded = false;
@@ -577,7 +580,7 @@ export class ClipboardDialog extends Clutter.Actor {
 		this._dialog.add_child(this._historyBar);
 		this._historyBar.add_child(button(_('Modes'), outlineIcon(ext, 'clipboard-list'), () => this.showActions(true)));
 		this._historyBar.add_child(this._status);
-		this._historyBar.add_child(button(_('Paste'), '', () => this._current?.activatePrimary(false, false), '↵'));
+		this._historyBar.add_child(this._pasteButton);
 		this._historyBar.add_child(this._expandButton);
 		this._historyBar.add_child(button(_('Actions'), '', () => this.showActions(), 'Ctrl K'));
 		this._actions = new HistoryActions(ext, () => this.restoreFocus());
@@ -728,6 +731,7 @@ export class ClipboardDialog extends Clutter.Actor {
 		this.clearSelection(false);
 		this._quickCycling = false;
 		this._cycleModifiers = 0;
+		this._pendingPinKey = 0;
 		this._closing = true;
 		this.opened = false;
 		this._clipboardItemMenu.close();
@@ -947,7 +951,7 @@ export class ClipboardDialog extends Clutter.Actor {
 		this._header.toolbar.visible = !!this._launcher && !history;
 		this._historyBar.visible = this._heading.visible = history;
 		this._bodyContainer.orientation = history ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
-		this._card.visible = history;
+		this._card.visible = history && !!this._current;
 		this.layoutPreview();
 		if (history && (!this._current || !this._current.visible)) {
 			this.selectPreview(this._scrollView.firstResult);
@@ -958,7 +962,7 @@ export class ClipboardDialog extends Clutter.Actor {
 	private layoutPreview() {
 		this._list.visible = this._mode === 'clipboard' && !this._expanded;
 		this._header.visible = !this._expanded;
-		this._expandButton.visible = !this._expanded;
+		this._expandButton.visible = !this._expanded && !!this._current;
 		this._card.style_class = this._expanded ? 'history-expanded' : 'history-card';
 		this._card.x_expand = this._expanded;
 		this._card.width = this._launcher && !this._expanded ? Math.round(this._launcher.width * 0.51) : -1;
@@ -988,11 +992,13 @@ export class ClipboardDialog extends Clutter.Actor {
 	private drawPreview() {
 		this._visual = null;
 		this._card.destroy_all_children();
+		this._card.visible = !!this._launcher && this._mode === 'clipboard' && !!this._current;
+		this._pasteButton.visible = !!this._current;
+		this._expandButton.visible = !!this._current && !this._expanded;
 		this._status.text = _('Clipboard');
 		if (this._current)
 			this._visual = renderPreview(this.ext, this._card, this._current, this._expanded,
 				() => this.togglePreview(), this._status, () => this.drawPreview());
-		else if (this._launcher) this._card.add_child(label(_('No results'), 'history-muted'));
 	}
 
 	private restoreFocus() {
@@ -1011,14 +1017,64 @@ export class ClipboardDialog extends Clutter.Actor {
 	}
 
 	private historyKey(event: Clutter.Event) {
-		if (!this._launcher || this._mode !== 'clipboard' || event.type() !== Clutter.EventType.KEY_PRESS)
+		if (!this._launcher) return Clutter.EVENT_PROPAGATE;
+		const type = event.type();
+		if (type !== Clutter.EventType.KEY_PRESS && type !== Clutter.EventType.KEY_RELEASE)
 			return Clutter.EVENT_PROPAGATE;
 		const key = event.get_key_symbol();
+		if (type === Clutter.EventType.KEY_RELEASE) {
+			const pending = this._pendingPinKey;
+			this._pendingPinKey = 0;
+			if (!pending || key !== pending || this._mode !== 'clipboard' || this._actions.visible || this._quickCycling)
+				return Clutter.EVENT_PROPAGATE;
+			this._header.searchEntry.pinned = !this._header.searchEntry.pinned;
+			return Clutter.EVENT_STOP;
+		}
+		// Alt by itself filters pinned items. A second key reserves it for the chord.
+		this._pendingPinKey = 0;
+		if (!this._actions.visible && this._mode === 'clipboard' && !this._quickCycling &&
+			(key === Clutter.KEY_Alt_L || key === Clutter.KEY_Alt_R || key === Clutter.KEY_ISO_Level3_Shift) &&
+			this.ext.shortcutsManager?.getShortcutForKeyBinding(key, event.get_state()) === Shortcut.TogglePinnedSearch) {
+			this._pendingPinKey = key;
+			return Clutter.EVENT_STOP;
+		}
 		const actions = event.has_control_modifier() && key === Clutter.KEY_k;
 		if (this._actions.visible) {
 			if (key === Clutter.KEY_Escape || actions) this._actions.dismiss();
-			else return this._actions.key(key);
-		} else if (actions) this.showActions();
+			else if (key === Clutter.KEY_Tab || key === Clutter.KEY_ISO_Left_Tab || key === Clutter.KEY_KP_Tab)
+				this._actions.key(event.has_shift_modifier() || key === Clutter.KEY_ISO_Left_Tab ? Clutter.KEY_Up : Clutter.KEY_Down);
+			else if (!event.has_control_modifier() && this._actions.key(key)) return Clutter.EVENT_STOP;
+			else return Clutter.EVENT_PROPAGATE;
+			return Clutter.EVENT_STOP;
+		}
+		const hasAlt = (event.get_state() & Clutter.ModifierType.MOD1_MASK) !== 0;
+		const plainModifier = !event.has_control_modifier() && !(event.get_state() & Clutter.ModifierType.SUPER_MASK);
+		if (plainModifier && !hasAlt && event.has_shift_modifier()) {
+			const left = key === Clutter.KEY_Left || key === Clutter.KEY_KP_Left;
+			const right = key === Clutter.KEY_Right || key === Clutter.KEY_KP_Right;
+			const entry = this._header.searchEntry;
+			if ((left || right) && !(entry.clutter_text.has_key_focus() && entry.text.length)) {
+				this.cycleMode(right ? 1 : -1);
+				return Clutter.EVENT_STOP;
+			}
+		}
+		if (plainModifier && hasAlt && !event.has_shift_modifier()) {
+			const mode = key === Clutter.KEY_1 || key === Clutter.KEY_KP_1 ? 'clipboard' :
+				key === Clutter.KEY_2 || key === Clutter.KEY_KP_2 ? 'emoji' :
+				key === Clutter.KEY_3 || key === Clutter.KEY_KP_3 ? 'kaomoji' : null;
+			if (mode) {
+				this.setMode(mode);
+				this._header.searchEntry.grab_key_focus();
+				return Clutter.EVENT_STOP;
+			}
+		}
+		if (this._mode !== 'clipboard' && event.has_control_modifier() &&
+			(key === Clutter.KEY_Tab || key === Clutter.KEY_ISO_Left_Tab || key === Clutter.KEY_KP_Tab)) {
+			this._emojiPickerView?.cycleCategory(event.has_shift_modifier() || key === Clutter.KEY_ISO_Left_Tab ? -1 : 1);
+			return Clutter.EVENT_STOP;
+		}
+		if (this._mode !== 'clipboard') return Clutter.EVENT_PROPAGATE;
+		if (actions) this.showActions();
 		else if (event.has_control_modifier() && key === Clutter.KEY_p) {
 			if (this._header.searchEntry.clutter_text.has_key_focus())
 				this._scrollView.activateFirst(true).catch(error => this.ext.logger.error(error));
@@ -1051,7 +1107,7 @@ export class ClipboardDialog extends Clutter.Actor {
 					clipboard?.copyEntry(entry).catch(error => this.ext.logger.error(error));
 					this.close();
 				} },
-				{ name: this._expanded ? _('Back') : _('Expand'), icon: 'view-fullscreen-symbolic',
+				{ name: this._expanded ? _('Back') : _('Expand'), icon: this._expanded ? 'view-restore-symbolic' : 'view-fullscreen-symbolic',
 					key: 'Ctrl P', run: () => this.togglePreview() });
 			if (entry.type === ItemType.Color) {
 				for (const [format, value] of Object.entries(colors(entry.content) ?? {})) {
@@ -1075,8 +1131,6 @@ export class ClipboardDialog extends Clutter.Actor {
 						Gio.SubprocessFlags.NONE);
 					this.close();
 				} });
-			if (item.canDelete) actions.push({ name: _('Remove from history'), icon: Icon.Delete,
-				separator: true, danger: true, run: () => item.delete() });
 			if (entry.type === ItemType.Text || entry.type === ItemType.Code || entry.type === ItemType.Image)
 				actions.push({ name: _('Full preview…'), icon: Icon.Show, run: () => menu.preview(entry) });
 			actions.push({ name: _('More actions…'), icon: Icon.ViewMore, run: () => {
@@ -1085,6 +1139,8 @@ export class ClipboardDialog extends Clutter.Actor {
 				menu.entry = entry;
 				menu.open(BoxPointer.PopupAnimation.SLIDE);
 			} });
+			if (item.canDelete) actions.push({ name: _('Remove from history'), icon: Icon.Delete,
+				separator: true, danger: true, run: () => item.delete() });
 		}
 		if (modes || !item) actions.push(
 			{ name: _('Emojis'), icon: 'face-smile-symbolic', separator: true, run: () => this.setMode('emoji') },
@@ -1119,6 +1175,7 @@ export class ClipboardDialog extends Clutter.Actor {
 		picker.connect('results-changed', (_src, matched: number, total: number) => {
 			if (this._mode !== 'clipboard') {
 				this._header.searchEntry.setResultCount(matched, total);
+				this._header.pickerHints.visible = matched > 0;
 			}
 		});
 
@@ -1194,6 +1251,7 @@ export class ClipboardDialog extends Clutter.Actor {
 		this.clearSelection(false);
 		const picker = this.prepareEmojiPicker();
 		picker.visible = true;
+		if (prevMode !== mode) this._header.pickerHints.visible = false;
 		const query = prevMode === mode ? this._header.searchEntry.text : '';
 		picker.setMode(mode, query, !this.opened);
 		if (prevMode !== mode) {
@@ -1272,20 +1330,6 @@ export class ClipboardDialog extends Clutter.Actor {
 		if (event.type() !== Clutter.EventType.KEY_PRESS) return Clutter.EVENT_PROPAGATE;
 
 		const key = event.get_key_symbol();
-		const hasAlt = (event.get_state() & Clutter.ModifierType.MOD1_MASK) !== 0;
-		const isLeft = key === Clutter.KEY_Left || key === Clutter.KEY_KP_Left;
-		const isRight = key === Clutter.KEY_Right || key === Clutter.KEY_KP_Right;
-		if (
-			(isLeft || isRight) &&
-			event.has_shift_modifier() &&
-			!event.has_control_modifier() &&
-			!hasAlt &&
-			this._header.searchEntry.text.length === 0
-		) {
-			this.cycleMode(isRight ? 1 : -1);
-			return Clutter.EVENT_STOP;
-		}
-
 		if (this._mode !== 'clipboard' && (key === Clutter.KEY_Down || key === Clutter.KEY_KP_Down)) {
 			if (this._emojiPickerView?.focusFirst()) {
 				return Clutter.EVENT_STOP;
@@ -1310,6 +1354,7 @@ export class ClipboardDialog extends Clutter.Actor {
 
 	override vfunc_key_press_event(event: Clutter.Event): boolean {
 		const key = event.get_key_symbol();
+		if (this._actions.visible) return Clutter.EVENT_PROPAGATE;
 
 		// Clear selection or close on escape
 		if (key === Clutter.KEY_Escape) {
@@ -1321,37 +1366,9 @@ export class ClipboardDialog extends Clutter.Actor {
 			return Clutter.EVENT_STOP;
 		}
 
-		// Switch mode: Alt + 1 / 2 / 3 or Shift + Left / Right
-		const hasAlt = (event.get_state() & Clutter.ModifierType.MOD1_MASK) !== 0;
-		if (event.has_shift_modifier() && !event.has_control_modifier() && !hasAlt) {
-			const isLeft = key === Clutter.KEY_Left || key === Clutter.KEY_KP_Left;
-			const isRight = key === Clutter.KEY_Right || key === Clutter.KEY_KP_Right;
-			const typingInSearch =
-				this._header.searchEntry.clutter_text.has_key_focus() && this._header.searchEntry.text.length > 0;
-			if ((isLeft || isRight) && !typingInSearch) {
-				this.cycleMode(isRight ? 1 : -1);
-				return Clutter.EVENT_STOP;
-			}
-		}
-
-		if (hasAlt && !event.has_control_modifier()) {
-			if (key === Clutter.KEY_1 || key === Clutter.KEY_KP_1) {
-				this.setMode('clipboard');
-				return Clutter.EVENT_STOP;
-			}
-			if (key === Clutter.KEY_2 || key === Clutter.KEY_KP_2) {
-				this.setMode('emoji');
-				return Clutter.EVENT_STOP;
-			}
-			if (key === Clutter.KEY_3 || key === Clutter.KEY_KP_3) {
-				this.setMode('kaomoji');
-				return Clutter.EVENT_STOP;
-			}
-		}
-
 		// Select item: ctrl + 0..9
 		const isNum = key >= Clutter.KEY_0 && key <= Clutter.KEY_9;
-		if (event.has_control_modifier() && (isNum || (key >= Clutter.KEY_KP_0 && key <= Clutter.KEY_KP_9))) {
+		if (this._mode === 'clipboard' && event.has_control_modifier() && !event.has_shift_modifier() && (isNum || (key >= Clutter.KEY_KP_0 && key <= Clutter.KEY_KP_9))) {
 			const i = isNum ? key - Clutter.KEY_1 : key - Clutter.KEY_KP_1;
 			this._scrollView.selectItem((i + 10) % 10);
 
@@ -1381,43 +1398,45 @@ export class ClipboardDialog extends Clutter.Actor {
 			return this._header.searchEntry.clutter_text.event(event, false);
 		}
 
-		// Toggle pinned search
-		if (
-			this.ext.shortcutsManager?.getShortcutForKeyBinding(key, event.get_state()) === Shortcut.TogglePinnedSearch
-		) {
-			this._header.searchEntry.pinned = !this._header.searchEntry.pinned;
-			return Clutter.EVENT_STOP;
-		}
+		if (this._mode === 'clipboard') {
+			// Toggle pinned search
+			if (
+				this.ext.shortcutsManager?.getShortcutForKeyBinding(key, event.get_state()) === Shortcut.TogglePinnedSearch
+			) {
+				this._header.searchEntry.pinned = !this._header.searchEntry.pinned;
+				return Clutter.EVENT_STOP;
+			}
 
-		// Select tag: ctrl + shift + 0..9
-		const code = event.get_key_code();
-		if (event.has_control_modifier() && event.has_shift_modifier() && code >= 10 && code <= 19) {
-			this._header.searchEntry.selectTag(code - 10);
-			return Clutter.EVENT_STOP;
-		}
+			// Select tag: ctrl + shift + 0..9
+			const code = event.get_key_code();
+			if (event.has_control_modifier() && event.has_shift_modifier() && code >= 10 && code <= 19) {
+				this._header.searchEntry.selectTag(code - 10);
+				return Clutter.EVENT_STOP;
+			}
 
-		// Next tag: ctrl + `
-		if (event.has_control_modifier() && key === Clutter.KEY_grave) {
-			this._header.searchEntry.nextTag();
-			return Clutter.EVENT_STOP;
-		}
+			// Next tag: ctrl + `
+			if (event.has_control_modifier() && key === Clutter.KEY_grave) {
+				this._header.searchEntry.nextTag();
+				return Clutter.EVENT_STOP;
+			}
 
-		// Previous tag: ctrl + shift + `
-		if (event.has_control_modifier() && key === Clutter.KEY_asciitilde) {
-			this._header.searchEntry.prevTag();
-			return Clutter.EVENT_STOP;
-		}
+			// Previous tag: ctrl + shift + `
+			if (event.has_control_modifier() && key === Clutter.KEY_asciitilde) {
+				this._header.searchEntry.prevTag();
+				return Clutter.EVENT_STOP;
+			}
 
-		// Next type: ctrl + tab
-		if (event.has_control_modifier() && key === Clutter.KEY_Tab) {
-			this._header.searchEntry.nextType();
-			return Clutter.EVENT_STOP;
-		}
+			// Next type: ctrl + tab
+			if (event.has_control_modifier() && key === Clutter.KEY_Tab) {
+				this._header.searchEntry.nextType();
+				return Clutter.EVENT_STOP;
+			}
 
-		// Previous type: ctrl + shift + tab
-		if (event.has_control_modifier() && key === Clutter.KEY_ISO_Left_Tab) {
-			this._header.searchEntry.prevType();
-			return Clutter.EVENT_STOP;
+			// Previous type: ctrl + shift + tab
+			if (event.has_control_modifier() && key === Clutter.KEY_ISO_Left_Tab) {
+				this._header.searchEntry.prevType();
+				return Clutter.EVENT_STOP;
+			}
 		}
 
 		// Navigate

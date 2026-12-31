@@ -418,7 +418,8 @@ export class SearchEntry extends St.Entry {
 			}),
 		});
 		this._clearButton.connect('clicked', () => {
-			this.clearFilters();
+			if (this._pickerMode) this.text = '';
+			else this.clearFilters();
 			this.clutter_text.grab_key_focus();
 		});
 		right.add_child(this._clearButton);
@@ -639,21 +640,25 @@ export class SearchEntry extends St.Entry {
 	private _keyPressEvent(event: Clutter.Event) {
 		const key = event.get_key_symbol();
 
+		if (event.has_shift_modifier() || event.has_control_modifier()) return Clutter.EVENT_PROPAGATE;
+
 		// Navigate focus to type button: left + left & cursor at start
 		const cursor = this.clutter_text.get_cursor_position();
 		const start = cursor === 0 || (this.text.length === 0 && cursor === -1);
-		if ((key === Clutter.KEY_Left || key === Clutter.KEY_KP_Left) && start) {
+		if ((key === Clutter.KEY_Left || key === Clutter.KEY_KP_Left) && start && !this._pickerMode) {
 			this.primary_icon!.first_child!.grab_key_focus();
 			return Clutter.EVENT_STOP;
 		}
 
 		// Navigate focus to right controls: right + right & cursor at end
 		const end = cursor === this.text.length || cursor === -1;
-		if ((key === Clutter.KEY_Right || key === Clutter.KEY_KP_Right) && end) {
+		if ((key === Clutter.KEY_Right || key === Clutter.KEY_KP_Right) && end && (this._clearButton.visible || !this._pickerMode)) {
 			const target = this._clearButton.visible ? this._clearButton : this.secondary_icon!.last_child!;
 			target.grab_key_focus();
 			return Clutter.EVENT_STOP;
 		}
+
+		if (this._pickerMode) return Clutter.EVENT_PROPAGATE;
 
 		// Toggle pinned search
 		if (
@@ -713,6 +718,7 @@ export class SearchEntry extends St.Entry {
 	}
 
 	override vfunc_scroll_event(event: Clutter.Event): boolean {
+		if (this._pickerMode) return Clutter.EVENT_PROPAGATE;
 		const direction = event.get_scroll_direction();
 		const swap = this.ext.settings.get_boolean('swap-scroll-shortcut');
 		if (direction === Clutter.ScrollDirection.UP || direction === Clutter.ScrollDirection.LEFT) {

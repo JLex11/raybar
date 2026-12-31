@@ -38,11 +38,18 @@ export function label(text: string, style_class = '', expand = false) {
 	return new St.Label({ text, style_class, x_expand: expand, y_align: Clutter.ActorAlign.CENTER });
 }
 
+export function keyChips(key: string) {
+	const box = new St.BoxLayout({ style_class: 'spotlight-kbd-group', y_align: Clutter.ActorAlign.CENTER });
+	for (const part of key.trim().split(/\s+/))
+		box.add_child(label(part, 'spotlight-kbd'));
+	return box;
+}
+
 export function button(name: string, icon: Gio.Icon | '', run: () => void, key = '') {
 	const box = new St.BoxLayout({ style_class: 'history-inline' });
 	if (icon) box.add_child(new St.Icon({ gicon: icon, icon_size: 16 }));
 	if (key || !icon) box.add_child(label(name, '', true));
-	if (key) box.add_child(label(key, 'history-key'));
+	if (key) box.add_child(keyChips(key));
 	const action = new St.Button({ child: box, accessible_name: name, can_focus: true, style_class: 'history-button' });
 	action.connect('clicked', run);
 	return action;
@@ -94,11 +101,13 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 		settings.connectObject('changed', refresh, head);
 	};
 	panel.add_child(head);
-	if (expanded) head.add_child(button(_('Back'), outlineIcon(ext, 'arrow-left'), toggle));
+	if (expanded) head.add_child(button(_('Back'), Gio.ThemedIcon.new('view-restore-symbolic'), toggle));
 	else head.add_child(typeIcon(ext, type));
-	const showCaption = !expanded && (entry.title || !['Text', 'Group', 'Files', 'Color'].includes(type));
+	const contentTitle = (type === ItemType.Text || type === ItemType.Code) &&
+		(!entry.title || content.trim() === entry.title.trim());
+	const showCaption = !expanded && !contentTitle && (entry.title || !['Text', 'Group', 'Files', 'Color'].includes(type));
 	const description = expanded || showCaption ? summary(entry) : '';
-	const title = label(expanded ? description : name, expanded ? 'history-title' : 'history-muted', true);
+	const title = label(expanded && !contentTitle ? description : name, expanded ? 'history-title' : 'history-muted', true);
 	head.add_child(title);
 	head.add_child(expanded ? button(_('Back'), '', toggle, 'Esc') :
 		button(_('Expand'), outlineIcon(ext, 'expand'), toggle));

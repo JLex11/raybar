@@ -28,6 +28,7 @@ export class StatusItem extends St.BoxLayout {
 	private readonly _noResultsIcon: Gio.Icon;
 	private readonly _icon: St.Icon;
 	private readonly _text: St.Label;
+	private readonly _description: St.Label;
 
 	constructor(ext: ClipboardService) {
 		super({
@@ -68,11 +69,18 @@ export class StatusItem extends St.BoxLayout {
 			text: _('Clipboard is Empty'),
 			x_align: Clutter.ActorAlign.CENTER,
 			x_expand: true,
-			y_expand: true,
 		});
 		this._text.clutter_text.line_wrap = true;
 		box.add_child(this._text);
 
+		this._description = new St.Label({
+			style_class: 'status-item-description',
+			text: _('Copy something to see it here'),
+			x_align: Clutter.ActorAlign.CENTER,
+			x_expand: true,
+		});
+		this._description.clutter_text.line_wrap = true;
+		box.add_child(this._description);
 	}
 
 	get state(): State {
@@ -90,9 +98,11 @@ export class StatusItem extends St.BoxLayout {
 		if (this.state === State.Empty) {
 			this._icon.gicon = this._emptyIcon;
 			this._text.text = _('Clipboard is Empty');
+			this._description.text = _('Copy something to see it here');
 		} else {
 			this._icon.gicon = this._noResultsIcon;
-			this._text.text = _('No Items Found');
+			this._text.text = _('No matching items');
+			this._description.text = _('Try a different search or filter');
 		}
 	}
 }

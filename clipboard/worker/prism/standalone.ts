@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { classify, resolve } from './codeDetection.js';
+import { resolve } from './codeDetection.js';
+import { languages } from './prism.js';
 import type { Candidate } from './probe.js';
 import { evidence, highlightKnown } from './preview.js';
 import { escapeMarkup } from '../themeMap.js';
@@ -19,15 +20,21 @@ function rank(sample: string, choices: Candidate[]) {
 	return winner;
 }
 
-export function detectLanguage(code: string) {
+export async function detectLanguage(code: string) {
+	const { classify } = await import('./scorer.js');
+	const result = classify(code);
+	if (result !== undefined) return result;
+	await import('./prism-extra.js');
 	return classify(code, rank) ?? null;
 }
 
-export function highlightCode(code: string, language: string | null, light: boolean) {
+export async function highlightCode(code: string, language: string | null, light: boolean) {
+	if (language && Object.hasOwn(languages, language))
+		return highlightKnown(code, language, light);
 	const explicit = language && resolve(language);
-	const detected = explicit ? null : detectLanguage(code);
+	const detected = explicit ? null : await detectLanguage(code);
 	const id = explicit ? explicit.id : detected && resolve(detected.id)?.id;
 	if (!id || id === 'plaintext') return { markup: escapeMarkup(code), language: null };
-	const { markup } = highlightKnown(code, id, light);
+	const { markup } = await highlightKnown(code, id, light);
 	return { markup, language: detected };
 }

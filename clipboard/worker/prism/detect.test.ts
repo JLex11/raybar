@@ -2,6 +2,17 @@ import { expect, test } from 'bun:test';
 import hljs from 'highlight.js/lib/common';
 import { classify, resolve } from './probe.js';
 import { candidates } from './detect.js';
+import { fastProbe } from './fast.js';
+
+test('fast classifications agree with the scorer and defer other samples', () => {
+	for (const code of ['hola mundo', 'const count = 3;', 'SELECT id FROM notes;',
+		'def answer():\n    return 42', 'def greet(name):\n    return name', 'def ready():\n    return True',
+		'def empty():\n    return None', 'def greet():\n    return "hello"',
+		'```py\nprint(1)\n```', '$ echo hello', '{"a": 1}']) {
+		expect(fastProbe(code)).toEqual(classify(code));
+	}
+	expect(fastProbe('def greet(name):\n    return name.upper()')).toBeUndefined();
+});
 
 test('stored aliases still select the same grammar', () => {
 	for (const id of hljs.listLanguages()) {

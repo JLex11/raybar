@@ -44,7 +44,7 @@ async function dispatch({ op, params }) {
 			return { languages: availableLanguages };
 		case 'hljs.detect': {
 			const { probeCode } = await import('./codeDetection.js');
-			const language = probeCode(params.code, catalog);
+			const language = await probeCode(params.code, catalog);
 			if (language !== undefined) return { language };
 			const { detectLanguage } = await import('./highlight.js');
 			return { language: await detectLanguage(params.code) };

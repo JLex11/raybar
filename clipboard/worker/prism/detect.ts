@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { fastCandidate } from './fast.js';
+
 type Rule = [string, [RegExp, number][]];
 
 // Specific constructs carry more weight than syntax shared by several languages.
@@ -283,16 +285,10 @@ const rules: Rule[] = [
 ];
 
 export function candidates(code: string): { language: string; score: number }[] {
+	const fast = fastCandidate(code);
+	if (fast) return fast;
 	// Long blank runs otherwise cause multiline patterns to rescan every suffix.
 	const sample = code.slice(0, 10000).trim().replace(/\s{16,}/g, gap => gap.includes('\n') ? '\n' : ' ');
-	if (!sample) return [];
-	if (/^[\p{L} ,.!?]+$/u.test(sample) &&
-		!/^(?:sudo|git|npm|pnpm|yarn|apt|dnf|import|from|select|delete|create|alter|insert|use|imports|dim|end|go|package|pub|data|sealed|guard|namespace|public|private|typedef)\s/i.test(sample))
-		return [];
-	if (/^(?:const|let|var)\s+[\w$]+\s*=\s*(?:\d+|true|false|null|['"][^'"\n]*['"])\s*;?$/.test(sample))
-		return [{language: 'javascript', score: 5}];
-	if (/^select\s+[^;\n]+\s+from\s+[\w."`]+(?:\s+[^;\n]+)?;$/i.test(sample))
-		return [{language: 'sql', score: 6}];
 	const scores: { language: string; score: number }[] = [];
 	for (const [language, signals] of rules) {
 		const score = signals.reduce(

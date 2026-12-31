@@ -81,9 +81,13 @@ function render(code: string, id: string, light: boolean) {
 		`<span ${attributes(type, light)}>`);
 }
 
-export function highlightKnown(code: string, language: string, light: boolean) {
+export async function highlightKnown(code: string, language: string, light: boolean) {
+	const grammar = languages[language];
+	if ((!Object.hasOwn(components, grammar) && grammar !== 'plaintext') ||
+		(grammar === 'javascript' && /[`<]/.test(code)))
+		await import('./prism-extra.js');
 	return cachedHighlight(code, language, light, () => {
-		const id = prepare(languages[language], code);
+		const id = prepare(grammar, code);
 		const cmdColor = light ? Colors.blue_6 : Colors.blue_1;
 		let markup: string;
 		if (language === 'shell') {

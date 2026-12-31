@@ -6,3 +6,11 @@ Spotlight integration and modifications, December 2026.
 Translation credits are retained in resources/po. The bundled QR encoder
 retains Project Nayuki's MIT license. GNOME Shell Sass sources carry their
 own COPYING file. The build includes the highlight.js license with the worker.
+Emoji data is distributed with the emojibase-data and Unicode licenses.
+
+The clipboard service starts a separate GJS process for SQLite queries,
+regular expressions, image headers and syntax highlighting. These synchronous
+operations would otherwise block the compositor during input and animation.
+The process receives JSON on stdin, returns JSON on stdout and closes SQLite
+on EOF. It exits after 30 idle seconds with the panel closed, except while
+requests are pending or a database exists only in memory.

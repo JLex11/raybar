@@ -2,6 +2,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
 const [path] = ARGV;
+globalThis._ = text => text;
 if (GLib.getenv('GIO_USE_VFS') !== 'local')
     throw new Error('Run with GIO_USE_VFS=local to isolate file metadata');
 const temp = Gio.File.new_for_path(GLib.dir_make_tmp('spotlight-storage-XXXXXX'));
@@ -18,8 +19,8 @@ const image = settings.get_child('image-item');
 image.set_boolean('show-image-info', true);
 check(image.get_boolean('show-image-info'), 'Image setting readback failed');
 const root = Gio.File.new_for_path(path).get_child('clipboard/lib').get_uri();
-const {BunWorkerClient} = await import(root + '/misc/bunWorker.js');
-const {BunSqliteDatabase} = await import(root + '/database/bunSqlite.js');
+const {WorkerClient} = await import(root + '/misc/workerClient.js');
+const {WorkerSqliteDatabase} = await import(root + '/database/workerSqlite.js');
 const {MemoryDatabase} = await import(root + '/database/memory.js');
 const {JsonDatabase} = await import(root + '/database/json.js');
 const {ClipboardEntryTracker} = await import(root + '/database/entryTracker.js');
@@ -30,12 +31,9 @@ const host = {
     settings,
     uuid: 'spotlight@nin',
     logger: console,
-    fallbackToLocalHljs() {
-        throw new Error('Unexpected worker fallback');
-    },
 };
-const worker = new BunWorkerClient(host);
-host.bunWorker = worker;
+const worker = new WorkerClient(host);
+host.workerClient = worker;
 const images = temp.get_child(host.uuid).get_child('images');
 const managed = images.get_child('sample.png');
 
@@ -100,11 +98,11 @@ async function exerciseRetention(backend, create) {
 try {
     await exercise(() => new MemoryDatabase(), false);
     await exercise(() => new JsonDatabase(host, temp.get_child('test.json')), true);
-    await exercise(() => new BunSqliteDatabase(host, worker, temp.get_child('test.db')), true);
+    await exercise(() => new WorkerSqliteDatabase(host, worker, temp.get_child('test.db')), true);
     check(!worker.canSearchDatabase, 'Closed SQLite database remains searchable');
     await exerciseRetention('json', file => new JsonDatabase(host, file));
-    await exerciseRetention('sqlite', file => new BunSqliteDatabase(host, worker, file));
-    const recovery = new BunSqliteDatabase(host, worker, temp.get_child('recovery.db'));
+    await exerciseRetention('sqlite', file => new WorkerSqliteDatabase(host, worker, file));
+    const recovery = new WorkerSqliteDatabase(host, worker, temp.get_child('recovery.db'));
     await recovery.init();
     await recovery.entries();
     check(worker.canSearchDatabase, 'Open SQLite database is not searchable');
@@ -153,11 +151,23 @@ try {
     worker.suspendIfIdle();
     await worker.request('db.close', {});
     check(!worker._process, 'Closing a suspended database restarted the worker');
-    if (GLib.getenv('TEST_GDA')) {
-        const {default: Gda} = await import('gi://Gda?version=' + GLib.getenv('TEST_GDA'));
-        const {GdaDatabase} = await import(root + '/database/gda.js');
-        await exercise(() => new GdaDatabase(host, Gda, temp.get_child('gda.db')), true);
-    }
+    const existing = temp.get_child('recovery.db');
+    const before = existing.load_contents(null)[1];
+    settings.set_string('database-location', existing.get_path());
+    settings.set_string('database-backend', 'sqlite');
+    let warned = false;
+    const unavailable = new ClipboardEntryTracker({
+        ...host, workerClient: {isAvailable: false},
+        logger: {log() {}, error() {}},
+        notificationManager: {warning() { warned = true; }},
+    });
+    await unavailable.init();
+    await unavailable.insert('Text', 'temporary');
+    await unavailable.destroy();
+    const after = existing.load_contents(null)[1];
+    check(warned && settings.get_string('database-backend') === 'sqlite', 'Missing provider went unnoticed');
+    check(before.length === after.length && before.every((b, i) => after[i] === b), 'Changed unavailable database');
+    check(!temp.get_child('recovery.json').query_exists(null), 'Created a shadow history');
     settings.set_string('database-location', temp.get_child('tracker.json').get_path());
     settings.set_string('database-backend', 'json');
     const tracker = new ClipboardEntryTracker(host);

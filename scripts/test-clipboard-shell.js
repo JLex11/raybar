@@ -52,7 +52,7 @@ export async function run() {
     config.close(null);
     extension._settings.set_boolean('clipboard-enabled', true);
     await waitFor(() => extension._clipboard?.clipboardDialog, 'Clipboard unavailable');
-    const {clipboardDialog: dialog, bunWorker, settings} = extension._clipboard;
+    const {clipboardDialog: dialog, workerClient, settings} = extension._clipboard;
     extension._settings.set_boolean('clipboard-enabled', true);
     await sleep(50);
     if (extension._clipboard?.clipboardDialog !== dialog)
@@ -64,7 +64,7 @@ export async function run() {
     await waitFor(() => popup._prefs.homeViewEnabled, 'Explicit home layout ignored');
     extension._settings.reset('home-view-enabled');
     await waitFor(() => !popup._prefs.homeViewEnabled, 'Default compact layout not restored');
-    const entries = async () => (await bunWorker.request('db.entries', {})).entries;
+    const entries = async () => (await workerClient.request('db.entries', {})).entries;
     await extension._clipboard.ready;
     if (settings.get_string('database-backend') !== 'sqlite')
         throw new Error('SQLite unavailable');
@@ -499,7 +499,7 @@ export async function run() {
         popup._quickModes.get_first_child().emit('clicked', 1);
         const picker = dialog._emojiPickerView;
         await waitFor(() => picker._items[0]?.kind === 'emoji', 'Emoji results missing');
-        const expected = (await bunWorker.queryEmojis({
+        const expected = (await workerClient.queryEmojis({
             mode: 'emoji', category: 'recent', query: 'perro', skinTone: 0, limit: 1,
         })).items[0].char;
         dialog._header.searchEntry.text = 'perro';
@@ -558,7 +558,7 @@ time.sleep(1)
     extension._settings.set_boolean('clipboard-enabled', true);
     await waitFor(() => extension._clipboard?.clipboardDialog, 'Service did not restart');
     await extension._clipboard.ready;
-    await waitFor(async () => (await extension._clipboard.bunWorker.request('db.entries', {})).entries.length >= 2,
+    await waitFor(async () => (await extension._clipboard.workerClient.request('db.entries', {})).entries.length >= 2,
         'History did not survive restart');
     const service = extension._clipboard;
     service.settings.set_string('database-backend', 'json');

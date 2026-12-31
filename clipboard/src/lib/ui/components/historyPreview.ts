@@ -258,7 +258,7 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			} else {
 				const unicode = info('Unicode', points);
 				unicode.get_parent()!.visible = characterSettings.get_boolean('show-unicode');
-				if (emoji && ext.bunWorker?.isAvailable) ext.bunWorker.queryEmojis({
+				if (emoji && ext.workerClient?.isAvailable) ext.workerClient.queryEmojis({
 					mode: 'emoji', category: 'all', skinTone: 0, query: content.trim(), limit: 1,
 				}).then(({ items }) => {
 					const match = items[0];

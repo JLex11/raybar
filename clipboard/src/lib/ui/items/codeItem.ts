@@ -40,11 +40,11 @@ export class CodeItem extends ClipboardItem {
 			if (language && !current && this.entry.content === content)
 				this.entry.metadata = { ...this.entry.metadata, language };
 		};
-		if (this.ext.bunWorker?.isAvailable) {
-			this._detection = this.ext.bunWorker.detectLanguage(content.slice(0, 10000))
+		if (this.ext.workerClient?.isAvailable) {
+			this._detection = this.ext.workerClient.detectLanguage(content.slice(0, 10000))
 				.then(store).catch(() => store(null));
 		} else {
-			store(detectCode(content, this.ext.hljs));
+			store(detectCode(content));
 		}
 	}
 

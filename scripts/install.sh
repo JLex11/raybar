@@ -12,11 +12,11 @@ node scripts/test.mjs
 build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
 bash scripts/build-clipboard.sh "$build_dir"
-node scripts/test-worker.mjs "$build_dir/worker/spotlight-worker.aot"
+node scripts/test-worker.mjs "$build_dir/worker/worker.js"
 GIO_USE_VFS=local gjs -m scripts/test-storage.mjs "$build_dir"
 
 echo "==> Checking JS syntax"
-mapfile -t JS_FILES < <(find extension.js prefs.js lib prefs "$build_dir/clipboard" -type f -name '*.js' | sort)
+mapfile -t JS_FILES < <(find extension.js prefs.js lib prefs scripts/import-clipboard.js "$build_dir/clipboard" "$build_dir/worker" -type f -name '*.js' | sort)
 for f in "${JS_FILES[@]}"; do
     node --check "$f"
 done
@@ -35,9 +35,12 @@ print(f"OK: {o}/{c} braces")
 
 echo "==> Syncing to ${EXT_DIR}"
 mkdir -p "$EXT_DIR" "$EXT_DIR/schemas"
-cp extension.js prefs.js metadata.json stylesheet.css "$EXT_DIR/"
+cp LICENSE extension.js prefs.js metadata.json stylesheet.css "$EXT_DIR/"
 cp -a "$build_dir/worker" "$build_dir/clipboard" "$build_dir/locale" "$EXT_DIR/"
-rm -f -- "$EXT_DIR/worker/spotlight-ocr.aot"
+rm -f -- "$EXT_DIR"/worker/{spotlight-ocr.aot,spotlight-worker.aot,spotlight-worker} \
+    "$EXT_DIR/clipboard/import-clipboard.py" "$EXT_DIR"/clipboard/lib/misc/bunWorker{,Protocol}.js \
+    "$EXT_DIR"/clipboard/lib/database/{bunSqlite,gda}.js \
+    "$EXT_DIR/clipboard/lib/preferences/dependencies/dependenciesSettings.js"
 cp scripts/import-clipboard.js "$EXT_DIR/clipboard/"
 cp -a lib prefs icons "$EXT_DIR/"
 cp schemas/*.xml "$EXT_DIR/schemas/"

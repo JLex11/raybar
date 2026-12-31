@@ -139,11 +139,7 @@ class FileExclusionsPage extends Adw.NavigationPage {
 	}
 }
 
-@registerClass({
-	Properties: {
-		hljs: GObject.ParamSpec.boolean('hljs', null, null, GObject.ParamFlags.READWRITE, false),
-	},
-})
+@registerClass()
 export class FileItemCustomization extends Adw.ExpanderRow {
 	constructor(prefs: Preferences, window: Adw.PreferencesWindow) {
 		super({
@@ -213,8 +209,5 @@ export class FileItemCustomization extends Adw.ExpanderRow {
 
 		makeResettable(filePreviewVisibility, settings, 'file-preview-visibility');
 		makeResettable(backgroundSize, settings, 'background-size');
-
-		this.bind_property('hljs', syntaxHighlighting, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
-		this.bind_property('hljs', showLineNumbers, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
 	}
 }

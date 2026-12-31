@@ -837,10 +837,10 @@ export class PreviewDialog extends ModalDialog.ModalDialog {
 		this._label.clutter_text.use_markup = false;
 		this._label.text = text;
 
-		if (this._entry.type === ItemType.Code && text.length <= HIGHLIGHT_LIMIT && this.ext.bunWorker?.isAvailable) {
+		if (this._entry.type === ItemType.Code && text.length <= HIGHLIGHT_LIMIT && this.ext.workerClient?.isAvailable) {
 			const meta = this._entry.metadata as Partial<CodeMetadata> | null;
 			const languageId = meta?.language?.id ?? null;
-			this.ext.bunWorker
+			this.ext.workerClient
 				.highlight(text, languageId, light)
 				.then(({ markup }) => {
 					if (this._destroyed || seq !== this._highlightSeq || !this._label) return;

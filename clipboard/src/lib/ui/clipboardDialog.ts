@@ -17,7 +17,7 @@ import { registerClass } from '../common/gjs.js';
 import { Icon, loadIcon, outlineIcon } from '../common/icons.js';
 import { OpenClipboardDialogBehavior, Settings } from '../common/settings.js';
 import { ClipboardEntry } from '../database/database.js';
-import type { PickerMode } from '../misc/bunWorkerProtocol.js';
+import type { PickerMode } from '../misc/workerProtocol.js';
 import { VERSION } from '../misc/compatibility.js';
 import { Shortcut } from '../misc/shortcuts.js';
 import { ClipboardScrollView } from './clipboardScrollView.js';
@@ -682,7 +682,7 @@ export class ClipboardDialog extends Clutter.Actor {
 			onComplete: () => {
 				if (!this.opened || this._mode !== 'clipboard') return;
 				// History already has its first rows. Warm the worker for searches after the reveal.
-				this.ext.bunWorker.start();
+				this.ext.workerClient.start();
 				if (this._emojiPickerView) return;
 				this._pickerPrepareIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
 					this._pickerPrepareIdleId = 0;
@@ -1087,7 +1087,7 @@ export class ClipboardDialog extends Clutter.Actor {
 		picker.connect(
 			'item-picked',
 			(_src: unknown, char: string, baseChar: string, kind: string, keepOpen: boolean) => {
-				this.ext.bunWorker?.recordEmojiUsage(baseChar, kind as PickerMode).catch(() => {});
+				this.ext.workerClient?.recordEmojiUsage(baseChar, kind as PickerMode).catch(() => {});
 				if (keepOpen) {
 					this.ext.clipboardManager?.copyText(char);
 				} else {

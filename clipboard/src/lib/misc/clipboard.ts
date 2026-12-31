@@ -623,17 +623,17 @@ export class ClipboardManager extends GObject.Object {
 
 			// Code
 			const slice = trimmed.slice(0, 10000);
-			if (this.ext.bunWorker?.isAvailable) {
+			if (this.ext.workerClient?.isAvailable) {
 				try {
-					const language = await this.ext.bunWorker.detectLanguage(slice);
+					const language = await this.ext.workerClient.detectLanguage(slice);
 					if (language) {
 						return [ItemType.Code, content.text, { language }];
 					}
 				} catch (err) {
-					this.ext.logger.error('Bun worker language detection failed', err);
+					this.ext.logger.error('clipboard worker language detection failed', err);
 				}
 			} else {
-				const language = detectCode(trimmed, this.ext.hljs);
+				const language = detectCode(trimmed);
 				if (language) {
 					return [ItemType.Code, content.text, { language }];
 				}

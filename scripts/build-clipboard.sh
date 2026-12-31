@@ -11,10 +11,7 @@ bun install --frozen-lockfile --ignore-scripts
 node_modules/.bin/tsc --outDir "$output/clipboard"
 cp NOTICE "$output/clipboard/"
 cp saveImage.js "$output/clipboard/"
-mkdir -p "$output/worker"
-bun build --compile --aot --no-compile-runtime --no-compile-function-source \
-    --outfile="$output/worker/spotlight-worker.aot" worker/worker.ts
-cp node_modules/highlight.js/LICENSE "$output/worker/highlight.js.LICENSE"
+bash ../scripts/build-worker.sh "$output/worker"
 
 mkdir -p "$output/css"
 export PATH="$PWD/node_modules/.bin:$PATH"

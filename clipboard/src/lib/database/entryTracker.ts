@@ -1,14 +1,12 @@
 import GLib from 'gi://GLib';
-import type Gda from 'gi://Gda';
 import Gio from 'gi://Gio';
 
 import type { ClipboardHost } from '../common/host.js';
 import { ItemType, getDefaultDatabaseFile, getImagePreviewPath, getImagesPath } from '../common/constants.js';
 import { ClipboardHistory, DatabaseBackend } from '../common/settings.js';
 import { getLinkImagePath } from '../misc/link.js';
-import { BunSqliteDatabase } from './bunSqlite.js';
+import { WorkerSqliteDatabase } from './workerSqlite.js';
 import { ClipboardEntry, Database, GroupSubItem, Metadata } from './database.js';
-import { GdaDatabase } from './gda.js';
 import { JsonDatabase } from './json.js';
 import { MemoryDatabase } from './memory.js';
 
@@ -133,62 +131,28 @@ export class ClipboardEntryTracker {
 		return location ? Gio.File.new_for_path(location) : getDefaultDatabaseFile(this.ext, DatabaseBackend.Default);
 	}
 
-	private async initSqlite(file: Gio.File | null, showError: boolean): Promise<ClipboardEntry[] | null> {
-		if (this.ext.bunWorker?.isAvailable) {
-			try {
-				this.ext.logger.log(`Using ${file === null ? 'in-memory ' : ''}SQLite worker database`);
-				this._database = new BunSqliteDatabase(this.ext, this.ext.bunWorker, file);
-				await this._database.init();
-				this.throwIfDestroyed();
-				return await this._database.entries();
-			} catch (err) {
-				this.throwIfDestroyed();
-				this.ext.logger.error('Failed to initialize SQLite worker, falling back to Gda', err);
-				this.ext.bunWorker?.disableAndFallback();
-				this._database = undefined;
-			}
-		}
-
+	private async initSqlite(file: Gio.File, showError: boolean): Promise<ClipboardEntry[] | null> {
 		try {
-			// Check if DEBUG_SPOTLIGHT_CLIPBOARD_GDA_VERSION is set
-			const environment = GLib.get_environ();
-			const gdaVersion = GLib.environ_getenv(environment, 'DEBUG_SPOTLIGHT_CLIPBOARD_GDA_VERSION');
-			if (gdaVersion) {
-				imports.package.require({ Gda: gdaVersion });
-			}
-		} catch (err) {
-			this.ext.logger.warn(err);
-		}
-
-		let gda: typeof Gda;
-		try {
-			gda = (await import('gi://Gda')).default;
-		} catch {
-			this.throwIfDestroyed();
-			this.ext.logger.error(`Failed to load Gda`);
-
-			if (showError && !this.ext.settings.get_boolean('disable-gda-warning')) {
-				this.ext.notificationManager?.warning(
-					_('Failed to load Gda'),
-					_('Clipboard history will be disabled'),
-					[_('Disable Warning'), () => this.ext.settings.set_boolean('disable-gda-warning', true)],
-				);
-			}
-			return null;
-		}
-		this.throwIfDestroyed();
-
-		try {
-			this.ext.logger.log(`Using ${file === null ? 'in-memory ' : ''}Gda ${gda.__version__} database`);
-			this._database = new GdaDatabase(this.ext, gda, file);
+			if (!this.ext.workerClient.isAvailable) throw new Error('Clipboard worker unavailable');
+			this._database = new WorkerSqliteDatabase(this.ext, this.ext.workerClient, file);
 			await this._database.init();
 			this.throwIfDestroyed();
 			return await this._database.entries();
-		} catch (e) {
+		} catch (error) {
 			this.throwIfDestroyed();
-			this.ext.logger.error('Failed to load Gda');
-			this.ext.notificationManager?.warning(_('Failed to load Gda'), _('Clipboard history will be disabled'));
-
+			this._database = undefined;
+			this.ext.logger.error('SQLite worker unavailable', error);
+			if (showError || file.query_exists(null)) {
+				if (!this.ext.settings.get_boolean('disable-gda-warning')) {
+					this.ext.notificationManager?.warning(
+						_('Could not open SQLite history'),
+						_('New items will stay in memory for this session. Check the database and the SQLite provider for libgda.'),
+						[_('Disable Warning'), () => this.ext.settings.set_boolean('disable-gda-warning', true)],
+					);
+				}
+				// Keep the selected database intact until its provider is available again.
+				return this.initMemory();
+			}
 			return null;
 		}
 	}

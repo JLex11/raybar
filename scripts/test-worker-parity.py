@@ -13,9 +13,9 @@ def run(command, requests):
     return [json.loads(line) for line in result.stdout.splitlines()]
 
 
-def compare(aot, native, images):
-    bun = ['bun', '--aot-program-file', aot]
-    languages = run(bun, [])[0]['languages']
+def compare(script, native, images):
+    gjs = ['gjs', '-m', script]
+    languages = run(gjs, [])[0]['languages']
     requests = [('db.init', {'path': None})]
     for kind, content, metadata in [
         ('Text', 'Informe mensual 🐶\nSegundo informe', None),
@@ -55,7 +55,7 @@ def compare(aot, native, images):
         requests.append(('hljs.detect', dict(code=sample)))
     requests.extend(('img.info', {'path': str(Path(image).resolve())}) for image in images)
     requests.append(('db.close', {}))
-    expected = run(bun, requests)
+    expected = run(gjs, requests)
     actual = run([native], requests)
     if len(actual) != len(requests) + 1 or len(expected) != len(actual):
         raise AssertionError('Missing response')

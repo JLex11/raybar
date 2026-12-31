@@ -1,5 +1,4 @@
 import Adw from 'gi://Adw';
-import GObject from 'gi://GObject';
 
 import { gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
@@ -12,11 +11,7 @@ import { ImageItemCustomization } from './items/imageItemCustomization.js';
 import { LinkItemCustomization } from './items/linkItemCustomization.js';
 import { TextItemCustomization } from './items/textItemCustomization.js';
 
-@registerClass({
-	Properties: {
-		hljs: GObject.ParamSpec.boolean('hljs', null, null, GObject.ParamFlags.READWRITE, false),
-	},
-})
+@registerClass()
 export class ItemsCustomization extends Adw.PreferencesGroup {
 	constructor(
 		prefs: Preferences,
@@ -34,8 +29,5 @@ export class ItemsCustomization extends Adw.PreferencesGroup {
 		this.add(file);
 		this.add(new LinkItemCustomization(prefs, window));
 		this.add(new CharacterItemCustomization(prefs));
-
-		this.bind_property('hljs', code, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
-		this.bind_property('hljs', file, 'hljs', GObject.BindingFlags.SYNC_CREATE);
 	}
 }

@@ -92,7 +92,7 @@ class ImportTest(unittest.TestCase):
             operations = [("db.init", {"path": str(folder / "clipboard.db")}), *requests, ("db.close", {})]
             payload = "".join(json.dumps(dict(id=i, op=op, params=params)) + "\n"
                               for i, (op, params) in enumerate(operations, 1))
-            command = [program] if Path(program).name == "spotlight-worker" else ["bun", "--aot-program-file", program]
+            command = [program] if Path(program).name == "spotlight-worker" else ["gjs", "-m", program]
             output = subprocess.check_output(command, env=self.env,
                                              input=payload, text=True, timeout=15)
             responses = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
@@ -140,6 +140,80 @@ class ImportTest(unittest.TestCase):
             self.assertFalse(migrated.execute("SELECT name FROM sqlite_master WHERE name LIKE '%ocr%'").fetchall())
             migrated.execute("DELETE FROM clipboard WHERE type='Image'")
             self.assertEqual(migrated.execute("PRAGMA integrity_check").fetchone(), ("ok",))
+
+    @unittest.skipUnless(os.getenv("TEST_WORKER"), "requires compiled worker")
+    def test_worker_legacy_wal_and_backup(self):
+        worker = os.environ["TEST_WORKER"]
+        command = [worker] if Path(worker).name == "spotlight-worker" else ["gjs", "-m", worker]
+        path = self.root / "legacy.db"
+        payload = json.dumps({"id": 1, "op": "db.init", "params": {"path": str(path)}}) + "\n"
+        with sqlite3.connect(path) as source:
+            source.execute("PRAGMA journal_mode=WAL")
+            source.executescript("""
+                CREATE TABLE clipboard_version(id INTEGER PRIMARY KEY, version INTEGER);
+                INSERT INTO clipboard_version VALUES(1, 2);
+                CREATE TABLE clipboard(id INTEGER PRIMARY KEY, type TEXT NOT NULL, content TEXT NOT NULL,
+                    pinned BOOLEAN NOT NULL, tag TEXT, datetime TIMESTAMP NOT NULL, metadata TEXT, title TEXT,
+                    UNIQUE(type, content));
+                CREATE TRIGGER block_version BEFORE UPDATE ON clipboard_version BEGIN SELECT RAISE(ABORT, 'blocked'); END;
+            """)
+            source.execute("INSERT INTO clipboard VALUES(1, 'Text', ?, 0, NULL, '2026-01-01', NULL, NULL)",
+                           (r"one\\two",))
+            source.commit()
+            def initialize():
+                output = subprocess.check_output(command, input=payload, env=self.env, text=True, timeout=15)
+                return json.loads(output.splitlines()[1])
+            self.assertFalse(initialize()["ok"])
+            self.assertEqual(source.execute("SELECT version FROM clipboard_version").fetchone(), (2,))
+            self.assertEqual(source.execute("SELECT content FROM clipboard").fetchone(), (r"one\\two",))
+            self.assertIsNone(source.execute("SELECT name FROM sqlite_master WHERE name='clipboard_fts'").fetchone())
+            with sqlite3.connect(str(path) + ".bak-gda") as backup:
+                self.assertEqual(backup.execute("SELECT content FROM clipboard").fetchone(), (r"one\\two",))
+            source.execute("DROP TRIGGER block_version")
+            source.commit()
+            result = initialize()
+            self.assertTrue(result["ok"], result)
+            self.assertEqual(result["result"]["entries"][0]["content"], r"one\two")
+            self.assertEqual(source.execute("SELECT version FROM clipboard_version").fetchone(), (7,))
+            self.assertIsNotNone(source.execute("SELECT name FROM sqlite_master WHERE name='emoji_usage'").fetchone())
+            self.assertEqual(source.execute("SELECT COUNT(*) FROM clipboard_fts WHERE clipboard_fts MATCH 'one'").fetchone(), (1,))
+
+    @unittest.skipUnless(os.getenv("TEST_WORKER"), "requires compiled worker")
+    def test_worker_existing_backup_and_future_version(self):
+        worker = os.environ["TEST_WORKER"]
+        command = [worker] if Path(worker).name == "spotlight-worker" else ["gjs", "-m", worker]
+        def initialize(path):
+            payload = json.dumps({"id": 1, "op": "db.init", "params": {"path": str(path)}}) + "\n"
+            output = subprocess.check_output(command, input=payload, env=self.env, text=True, timeout=15)
+            return json.loads(output.splitlines()[1])
+        path = self.root / "already-backed.db"
+        with sqlite3.connect(path) as db:
+            db.executescript("""
+                CREATE TABLE clipboard_version(id INTEGER PRIMARY KEY, version INTEGER);
+                INSERT INTO clipboard_version VALUES(1, 2);
+                CREATE TABLE clipboard(id INTEGER PRIMARY KEY, type TEXT NOT NULL, content TEXT NOT NULL,
+                    pinned BOOLEAN NOT NULL, tag TEXT, datetime TIMESTAMP NOT NULL, metadata TEXT, title TEXT,
+                    UNIQUE(type, content));
+            """)
+            db.execute("INSERT INTO clipboard VALUES(1, 'Text', ?, 0, NULL, '2026-01-01', NULL, NULL)",
+                       (r"one\\two",))
+        Path(str(path) + ".bak-gda").write_bytes(b"original backup")
+        result = initialize(path)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["result"]["entries"][0]["content"], r"one\\two")
+        with sqlite3.connect(path) as db:
+            self.assertEqual(db.execute("SELECT version FROM clipboard_version").fetchone(), (7,))
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM clipboard_fts WHERE clipboard_fts MATCH 'one'").fetchone(), (1,))
+            self.assertIsNotNone(db.execute("SELECT name FROM sqlite_master WHERE name='emoji_usage'").fetchone())
+        future = self.root / "future.db"
+        with sqlite3.connect(future) as db:
+            db.executescript("CREATE TABLE clipboard_version(id INTEGER PRIMARY KEY, version INTEGER); INSERT INTO clipboard_version VALUES(1, 8);")
+        before = future.read_bytes()
+        result = initialize(future)
+        self.assertFalse(result["ok"])
+        self.assertIn("Unsupported database version", result["error"])
+        self.assertEqual(future.read_bytes(), before)
+        self.assertFalse(Path(str(future) + ".bak-gda").exists())
 
     def test_json_group(self):
         entry = {"type": "Image", "content": (self.old / "images/test.png").as_uri()}

@@ -3,16 +3,12 @@ import Gio from 'gi://Gio';
 
 import { ConsoleLike, Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import type { HLJSApi } from 'highlight.js';
-import type { LanguageFn } from 'highlight.js';
-
-import { getDataPath, getHljsLanguages, getHljsPath } from './lib/common/constants.js';
 import { DbusService } from './lib/common/dbus.js';
 import { ClipboardHistory, ClipboardSettings, migrateSettings } from './lib/common/settings.js';
 import { SoundManager, tryCreateSoundManager } from './lib/common/sound.js';
 import { ClipboardEntry } from './lib/database/database.js';
 import { ClipboardEntryTracker } from './lib/database/entryTracker.js';
-import { BunWorkerClient } from './lib/misc/bunWorker.js';
+import { WorkerClient } from './lib/misc/workerClient.js';
 import { ClipboardManager } from './lib/misc/clipboard.js';
 import { MediaProbe } from './lib/misc/mediaProbe.js';
 import { NotificationManager } from './lib/misc/notifications.js';
@@ -26,12 +22,7 @@ export default class ClipboardService extends Extension {
 	public logger!: ConsoleLike;
 
 	public mediaProbe!: MediaProbe;
-	public bunWorker!: BunWorkerClient;
-
-	public hljs: HLJSApi | null | undefined;
-	private hljsMonitor: Gio.FileMonitor | undefined;
-	private hljsLanguages: Map<string, boolean> | undefined;
-	private hljsCallbacks: (() => void)[] | undefined;
+	public workerClient!: WorkerClient;
 
 	public themeManager: ThemeManager | undefined;
 
@@ -62,12 +53,7 @@ export default class ClipboardService extends Extension {
 
 		// Workers
 		this.mediaProbe = new MediaProbe(this);
-		this.bunWorker = new BunWorkerClient(this);
-
-		// Highlight.js fallback when Bun AOT worker is unavailable
-		if (!this.bunWorker.isAvailable || !this.bunWorker.start()) {
-			this.initHljs().catch(error);
-		}
+		this.workerClient = new WorkerClient(this);
 
 		// Theme
 		this.themeManager = new ThemeManager(this);
@@ -77,7 +63,7 @@ export default class ClipboardService extends Extension {
 		this.clipboardDialog.connectObject(
 			'notify::opened',
 			async () => {
-				this.bunWorker.setPanelOpen(!!this.clipboardDialog?.opened);
+				this.workerClient.setPanelOpen(!!this.clipboardDialog?.opened);
 				// Update the history when the dialog is closed and an update was scheduled while the dialog was open
 				if (!this.clipboardDialog?.opened && this.updateHistory) {
 					await this.entryTracker?.deleteOldest();
@@ -218,106 +204,6 @@ export default class ClipboardService extends Extension {
 		);
 	}
 
-	public fallbackToLocalHljs(): void {
-		if (!this.hljs) {
-			this.initHljs().catch(this.logger.error.bind(this.logger));
-		}
-	}
-
-	private async initHljs() {
-		if (this.hljs) return;
-
-		const hljsPath = getHljsPath(this);
-		try {
-			const hljs = (await import(hljsPath.get_uri())) as { default: HLJSApi };
-			this.hljs = hljs.default;
-
-			// Disable file monitor
-			this.hljsMonitor?.cancel();
-			this.hljsMonitor = undefined;
-
-			// Initialize extra languages
-			await this.loadHljsLanguages();
-
-			// Notify dependents
-			this.hljsCallbacks?.forEach((fn) => fn());
-			this.hljsCallbacks = undefined;
-		} catch {
-			this.hljs = null;
-
-			// Automatically load highlight.js
-			if (!this.hljsMonitor) {
-				this.hljsMonitor = hljsPath.monitor(Gio.FileMonitorFlags.NONE, null);
-				this.hljsMonitor.connectObject(
-					'changed',
-					async (_monitor: unknown, _file: unknown, _otherFile: unknown, eventType: Gio.FileMonitorEvent) => {
-						if (eventType === Gio.FileMonitorEvent.CHANGES_DONE_HINT) {
-							await this.initHljs();
-						}
-					},
-					this,
-				);
-			}
-		}
-	}
-
-	private async loadHljsLanguages() {
-		this.hljsLanguages ??= new Map<string, boolean>();
-
-		if (!this.hljsMonitor) {
-			const path = getDataPath(this).get_child('languages');
-			this.hljsMonitor = path.monitor_directory(Gio.FileMonitorFlags.NONE, null);
-			this.hljsMonitor.connectObject(
-				'changed',
-				async (_monitor: unknown, _file: unknown, _otherFile: unknown, eventType: Gio.FileMonitorEvent) => {
-					if (
-						eventType === Gio.FileMonitorEvent.CHANGES_DONE_HINT ||
-						eventType === Gio.FileMonitorEvent.DELETED
-					) {
-						await this.loadHljsLanguages();
-					}
-				},
-				this,
-			);
-		}
-
-		const languages = getHljsLanguages(this);
-		await Promise.all(
-			languages.map(async ([name, _language, _hash, path]) => {
-				const enabled = this.hljsLanguages?.get(name) ?? false;
-
-				if (!path.query_exists(null)) {
-					if (enabled) {
-						this.hljs?.unregisterLanguage(name);
-						this.hljsLanguages?.set(name, false);
-					}
-					return;
-				}
-
-				if (enabled) return;
-
-				try {
-					const language = (await import(path.get_uri())) as { default: LanguageFn };
-					this.hljs?.registerLanguage(name, language.default);
-					this.hljsLanguages?.set(name, true);
-				} catch {
-					this.logger.error(`Failed to register language "${name}"`);
-				}
-			}),
-		);
-	}
-
-	public connectHljsInit(fn: () => void) {
-		if (this.hljs != null) return;
-
-		this.hljsCallbacks ??= [];
-		this.hljsCallbacks.push(fn);
-		return () => {
-			const index = this.hljsCallbacks?.indexOf(fn) ?? -1;
-			if (index >= 0) this.hljsCallbacks!.splice(index, 1);
-		};
-	}
-
 	private async initEntryTracker() {
 		const entryTracker = this.entryTracker;
 		if (!entryTracker || !entryTracker.shouldInit) return;
@@ -363,14 +249,6 @@ export default class ClipboardService extends Extension {
 		this.clipboardDialog = undefined;
 		this.indicator = undefined;
 
-		// Highlight.js
-		this.hljs = undefined;
-		this.hljsMonitor?.disconnectObject(this);
-		this.hljsMonitor?.cancel();
-		this.hljsMonitor = undefined;
-		this.hljsLanguages = undefined;
-		this.hljsCallbacks = undefined;
-
 		// Theme
 		this.themeManager?.destroy();
 		this.themeManager = undefined;
@@ -392,8 +270,8 @@ export default class ClipboardService extends Extension {
 
 		// Database
 		const error = this.logger?.error.bind(this.logger) ?? console.error;
-		const worker = this.bunWorker;
-		this.bunWorker = undefined!;
+		const worker = this.workerClient;
+		this.workerClient = undefined!;
 		const tracker = this.entryTracker;
 		this.entryTracker = undefined;
 		if (tracker) {

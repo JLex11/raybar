@@ -14,11 +14,13 @@ unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS
 export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
 bash scripts/install.sh
 runtime="$HOME/.local/share/gnome-shell/extensions/spotlight@nin"
-export TEST_WORKER="$runtime/worker/spotlight-worker.aot"
+export TEST_WORKER="$runtime/worker/worker.js"
 if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
     cargo build --manifest-path clipboard/native/Cargo.toml --locked --release --target-dir clipboard/native/target
-    export TEST_SOURCE_WORKER="$work/source.aot"
-    mv "$TEST_WORKER" "$TEST_SOURCE_WORKER"
+    mv "$runtime/worker" "$work/source"
+    export TEST_SOURCE_WORKER="$work/source/worker.js"
+    mkdir "$runtime/worker"
+    cp "$work/source/"*.LICENSE "$runtime/worker/"
     export TEST_WORKER="$runtime/worker/spotlight-worker"
     install -m 755 clipboard/native/target/release/spotlight-worker "$TEST_WORKER"
     node scripts/test-worker.mjs "$TEST_WORKER"

@@ -8,7 +8,7 @@ import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.j
 import type ClipboardService from '../../service.js';
 import { registerClass } from '../common/gjs.js';
 import { outlineIcon } from '../common/icons.js';
-import type { EmojiResultItem, PickerMode } from '../misc/bunWorkerProtocol.js';
+import type { EmojiResultItem, PickerMode } from '../misc/workerProtocol.js';
 import { ButtonMask } from '../misc/compatibility.js';
 
 const INITIAL_EMOJI_ROWS = 8;
@@ -222,7 +222,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		this._query = query;
 		if (this._mode === mode && !browse) {
 			// Recents and searches depend on usage. Only fixed categories can resume unchanged.
-			if (!query && this._categoryTotal !== null && this.ext.bunWorker?.isAvailable) {
+			if (!query && this._categoryTotal !== null && this.ext.workerClient?.isAvailable) {
 				this._scrollView.vadjustment.value = 0;
 				this.describeCell(0);
 				this.emit('results-changed', this._items.length, this._categoryTotal);
@@ -323,15 +323,15 @@ export class EmojiPickerView extends St.BoxLayout {
 		const seq = ++this._querySeq;
 		this._categoryTotal = null;
 
-		if (!this.ext.bunWorker?.isAvailable) {
+		if (!this.ext.workerClient?.isAvailable) {
 			this._items = [];
-			this.renderMessage(_('Emoji picker requires the Bun worker.'));
+			this.renderMessage(_('Emoji picker requires the clipboard worker.'));
 			this.emit('results-changed', 0, 0);
 			return;
 		}
 
 		const limit = this._query.trim().length > 0 ? 120 : this._mode === 'emoji' ? 240 : 120;
-		this._pendingQuery = this.ext.bunWorker
+		this._pendingQuery = this.ext.workerClient
 			.queryEmojis({
 				mode: this._mode,
 				category: this._category,

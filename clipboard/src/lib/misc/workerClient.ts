@@ -3,7 +3,7 @@ import Gio from 'gi://Gio';
 
 import type { ClipboardHost } from '../common/host.js';
 import type { Language } from '../database/database.js';
-import type { PickerMode, WorkerOp, WorkerRequestMap, WorkerResponse } from './bunWorkerProtocol.js';
+import type { PickerMode, WorkerOp, WorkerRequestMap, WorkerResponse } from './workerProtocol.js';
 
 Gio._promisify(Gio.DataInputStream.prototype, 'read_line_async');
 Gio._promisify(Gio.OutputStream.prototype, 'write_all_async');
@@ -14,27 +14,14 @@ interface PendingRequest {
 	timeoutId: number;
 }
 
-function resolveBunPath(): string | null {
-	const fromPath = GLib.find_program_in_path('bun');
-	if (fromPath) return fromPath;
-
-	const homeBun = GLib.build_filenamev([GLib.get_home_dir(), '.bun', 'bin', 'bun']);
-	if (GLib.file_test(homeBun, GLib.FileTest.IS_EXECUTABLE)) return homeBun;
-
-	return null;
-}
-
 function resolveWorker(ext: ClipboardHost): string[] | null {
-	const aotPath = GLib.build_filenamev([ext.path, 'worker', 'spotlight-worker.aot']);
-	if (GLib.file_test(aotPath, GLib.FileTest.IS_REGULAR)) {
-		const bun = resolveBunPath();
-		return bun ? [bun, '--aot-program-file', aotPath] : null;
-	}
+	const script = GLib.build_filenamev([ext.path, 'worker', 'worker.js']);
+	if (GLib.file_test(script, GLib.FileTest.IS_REGULAR)) return ['gjs', '-m', script];
 	const native = GLib.build_filenamev([ext.path, 'worker', 'spotlight-worker']);
 	return GLib.file_test(native, GLib.FileTest.IS_EXECUTABLE) ? [native] : null;
 }
 
-export class BunWorkerClient {
+export class WorkerClient {
 	private readonly _command: string[] | null;
 	private readonly _encoder = new TextEncoder();
 	private readonly _decoder = new TextDecoder();
@@ -133,28 +120,27 @@ export class BunWorkerClient {
 			this.readNextStderrLine();
 			return true;
 		} catch (err) {
-			this.ext.logger.error('Failed to spawn Bun worker', err);
-			this.disableAndFallback();
+			this.ext.logger.error('Failed to spawn clipboard worker', err);
+			this.disable();
 			return false;
 		}
 	}
 
-	public disableAndFallback(): void {
+	private disable(): void {
 		if (this._disabled) return;
 		this._disabled = true;
 
-		const reason = new Error('Bun worker disabled');
+		const reason = new Error('clipboard worker disabled');
 		this.rejectAllPending(reason);
 		this._readyReject?.(reason);
 		this._readyResolve = null;
 		this._readyReject = null;
 		this.cleanupProcess();
-		this.ext.fallbackToLocalHljs();
 	}
 
 	public async waitReady(timeoutMs: number = 5000): Promise<void> {
 		if (!this._process && !this.start()) {
-			throw new Error('Bun worker is not available');
+			throw new Error('clipboard worker is not available');
 		}
 		if (!this._readyPromise) return;
 
@@ -163,7 +149,7 @@ export class BunWorkerClient {
 			const timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, timeoutMs, () => {
 				if (!settled) {
 					settled = true;
-					reject(new Error('Bun worker ready timeout'));
+					reject(new Error('clipboard worker ready timeout'));
 				}
 				return GLib.SOURCE_REMOVE;
 			});
@@ -192,7 +178,7 @@ export class BunWorkerClient {
 		params: WorkerRequestMap[K]['params'],
 		timeoutMs: number = 15000,
 	): Promise<WorkerRequestMap[K]['result']> {
-		if (this._destroyed) throw new Error('Bun worker has been destroyed');
+		if (this._destroyed) throw new Error('clipboard worker has been destroyed');
 
 		const isLifecycleDbOp = op === 'db.init' || op === 'db.close';
 		if (isLifecycleDbOp) {
@@ -203,7 +189,7 @@ export class BunWorkerClient {
 
 		if (!this._process) {
 			if (!this.start()) {
-				throw new Error('Bun worker is not available');
+				throw new Error('clipboard worker is not available');
 			}
 		}
 		if (this._readyResolve) await this.waitReady();
@@ -238,9 +224,9 @@ export class BunWorkerClient {
 		params: WorkerRequestMap[K]['params'],
 		timeoutMs: number,
 	): Promise<WorkerRequestMap[K]['result']> {
-		if (this._destroyed) return Promise.reject(new Error('Bun worker has been destroyed'));
+		if (this._destroyed) return Promise.reject(new Error('clipboard worker has been destroyed'));
 		if (!this._process || !this._stdin) {
-			return Promise.reject(new Error('Bun worker is not running'));
+			return Promise.reject(new Error('clipboard worker is not running'));
 		}
 
 		const id = this._nextId++;
@@ -253,7 +239,8 @@ export class BunWorkerClient {
 				const pending = this._pending.get(id);
 				if (pending) {
 					this._pending.delete(id);
-					pending.reject(new Error(`Bun worker request "${op}" timed out`));
+					this.scheduleIdle();
+					pending.reject(new Error(`clipboard worker request "${op}" timed out`));
 				}
 				return GLib.SOURCE_REMOVE;
 			});
@@ -267,12 +254,12 @@ export class BunWorkerClient {
 			const stdin = this._stdin;
 			const cancellable = this._cancellable;
 			if (!stdin) {
-				this.rejectRequest(id, new Error('Bun worker stdin is closed'));
+				this.rejectRequest(id, new Error('clipboard worker stdin is closed'));
 				return;
 			}
 
 			this._writeChain = this._writeChain.then(async () => {
-				if (this._destroyed || this._stdin !== stdin) return;
+				if (this._destroyed || this._stdin !== stdin || !this._pending.has(id)) return;
 				try {
 					await stdin.write_all_async(bytes, GLib.PRIORITY_DEFAULT, cancellable);
 				} catch (err) {
@@ -322,12 +309,13 @@ export class BunWorkerClient {
 		if (this._destroyed) return;
 		this._destroyed = true;
 
-		const reason = new Error('Bun worker destroyed');
+		const reason = new Error('clipboard worker destroyed');
+		const graceful = !this._pending.size && !this._readyResolve;
 		this.rejectAllPending(reason);
 		this._readyReject?.(reason);
 		this._readyResolve = null;
 		this._readyReject = null;
-		this.cleanupProcess();
+		this.cleanupProcess(graceful);
 	}
 
 	private readNextStdoutLine(): void {
@@ -339,7 +327,7 @@ export class BunWorkerClient {
 			([bytes]) => {
 				if (this._destroyed || this._stdout !== stdout) return;
 				if (bytes === null) {
-					this.handleProcessExit(new Error('Bun worker stdout closed unexpectedly'));
+					this.handleProcessExit(new Error('clipboard worker stdout closed unexpectedly'));
 					return;
 				}
 
@@ -365,7 +353,7 @@ export class BunWorkerClient {
 				if (bytes === null) return;
 
 				const line = this._decoder.decode(bytes).trim();
-				if (line.length > 0) this.ext.logger.warn('[BunWorker]', line);
+				if (line.length > 0) this.ext.logger.warn('[Clipboard worker]', line);
 				this.readNextStderrLine();
 			},
 			() => {
@@ -379,7 +367,7 @@ export class BunWorkerClient {
 		try {
 			msg = JSON.parse(line) as WorkerResponse;
 		} catch (err) {
-			this.ext.logger.error('Invalid JSON from Bun worker', err);
+			this.ext.logger.error('Invalid JSON from clipboard worker', err);
 			return;
 		}
 
@@ -417,7 +405,6 @@ export class BunWorkerClient {
 
 		if (!this._hasBeenReady && !this._destroyed && !this._disabled) {
 			this._disabled = true;
-			this.ext.fallbackToLocalHljs();
 		}
 	}
 
@@ -427,6 +414,7 @@ export class BunWorkerClient {
 
 		this._pending.delete(id);
 		GLib.source_remove(pending.timeoutId);
+		this.scheduleIdle();
 		pending.reject(err);
 	}
 

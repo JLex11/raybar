@@ -564,8 +564,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		const seq = ++this._searchSeq;
 		this._pendingSearch = null;
 
-		if (query.query.length > 0 && this.ext.bunWorker?.canSearchDatabase) {
-			this._pendingSearch = this.ext.bunWorker
+		if (query.query.length > 0 && this.ext.workerClient?.canSearchDatabase) {
+			this._pendingSearch = this.ext.workerClient
 				.searchEntries({
 					query: query.query,
 					pinned: query.pinned,
@@ -621,7 +621,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	private refreshEntries(): void {
-		if (this._lastQuery?.query && this.ext.bunWorker?.canSearchDatabase) {
+		if (this._lastQuery?.query && this.ext.workerClient?.canSearchDatabase) {
 			this.search(this._lastQuery);
 			return;
 		}

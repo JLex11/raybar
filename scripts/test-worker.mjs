@@ -8,11 +8,11 @@ import {createInterface} from 'node:readline';
 import {pathToFileURL} from 'node:url';
 
 const [, , program, image] = process.argv;
-assert(program, 'Pass the compiled worker path');
+assert(program, 'Pass the worker path');
 const folder = mkdtempSync(join(tmpdir(), 'spotlight-test-'));
 const path = join(folder, 'history.db');
 const native = basename(program) === 'spotlight-worker';
-const child = spawn(native ? resolve(program) : 'bun', native ? [] : ['--aot-program-file', resolve(program)], {
+const child = spawn(native ? resolve(program) : 'gjs', native ? [] : ['-m', resolve(program)], {
     env: {...process.env, XDG_DATA_HOME: folder},
     stdio: ['pipe', 'pipe', 'inherit'],
     timeout: 30000,

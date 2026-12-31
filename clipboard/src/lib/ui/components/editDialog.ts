@@ -161,7 +161,11 @@ export type LanguagePopupMenuSignals = {
 };
 
 export class LanguagePopupMenu extends PopupMenu.PopupMenu<LanguagePopupMenuSignals> {
-	constructor(ext: ClipboardService, sourceActor: St.Widget, arrowAlignment: number, arrowSide: St.Side) {
+	private readonly _section: ScrollablePopupMenuSection;
+	private _loaded = false;
+	private _destroyed = false;
+
+	constructor(private ext: ClipboardService, sourceActor: St.Widget, arrowAlignment: number, arrowSide: St.Side) {
 		super(sourceActor, arrowAlignment, arrowSide);
 
 		this.actor.add_style_class_name('language-popupmenu');
@@ -169,27 +173,30 @@ export class LanguagePopupMenu extends PopupMenu.PopupMenu<LanguagePopupMenuSign
 		this.actor.hide();
 		Main.layoutManager.uiGroup.add_child(this.actor);
 
-		const section = new ScrollablePopupMenuSection();
-		this.addMenuItem(section);
+		this._section = new ScrollablePopupMenuSection();
+		this.addMenuItem(this._section);
+	}
 
-		let languages: Language[] = [];
-		if (ext.bunWorker?.isAvailable && ext.bunWorker.languages.length > 0) {
-			languages = ext.bunWorker.languages;
-		} else if (ext.hljs) {
-			languages = ext.hljs
-				.listLanguages()
-				.map((language) => {
-					return {
-						id: language,
-						name: ext.hljs?.getLanguage(language)?.name ?? language,
-					};
-				})
-				.sort((a, b) => a.name.localeCompare(b.name));
+	async openLanguages() {
+		if (!this._loaded && this.ext.workerClient?.isAvailable) {
+			try {
+				await this.ext.workerClient.waitReady();
+				if (this._destroyed) return;
+				if (!this._loaded) {
+					for (const language of this.ext.workerClient.languages)
+						this._section.addAction(language.name, () => this.emit('language', language));
+					this._loaded = true;
+				}
+			} catch {
+				// The language list remains empty if the worker is unavailable.
+			}
 		}
+		if (!this._destroyed) this.open(BoxPointer.PopupAnimation.FULL);
+	}
 
-		for (const language of languages) {
-			section.addAction(language.name, () => this.emit('language', language));
-		}
+	override destroy() {
+		this._destroyed = true;
+		super.destroy();
 	}
 }
 
@@ -251,7 +258,7 @@ export class LanguageButton extends St.Button {
 	}
 
 	override vfunc_clicked(_clicked_button: number) {
-		this._popupMenu.open(BoxPointer.PopupAnimation.FULL);
+		void this._popupMenu.openLanguages();
 	}
 
 	override destroy() {

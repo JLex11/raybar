@@ -14,7 +14,6 @@ import { ItemsCustomization } from './lib/preferences/customization/itemsCustomi
 import { ClipboardAppearance } from './lib/preferences/customization/clipboardAppearance.js';
 import { ThemeCustomization } from './lib/preferences/customization/themeCustomization.js';
 import { DependenciesWarningButton } from './lib/preferences/dependencies/dependencies.js';
-import { DependenciesSettings } from './lib/preferences/dependencies/dependenciesSettings.js';
 import { AppExclusionSettings } from './lib/preferences/general/appExclusionSettings.js';
 import { BehaviorSettings } from './lib/preferences/general/behaviorSettings.js';
 import { FeedbackSettings } from './lib/preferences/general/feedbackSettings.js';
@@ -96,7 +95,6 @@ export default class Preferences extends ExtensionPreferences {
 		clipboard.add(new BehaviorSettings(this));
 		clipboard.add(new AppExclusionSettings(this, window));
 		const items = new ItemsCustomization(this, window);
-		dependenciesButton.bind_property('highlight-available', items, 'hljs', GObject.BindingFlags.SYNC_CREATE);
 		clipboard.add(items);
 		const feedback = new FeedbackSettings(this, window);
 		dependenciesButton.bind_property('gsound', feedback, 'gsound', GObject.BindingFlags.SYNC_CREATE);
@@ -122,10 +120,6 @@ export default class Preferences extends ExtensionPreferences {
 
 		advanced.add(history.storage);
 		advanced.add(new LocationsGroup(this, window));
-		const dependencies = new DependenciesSettings(this, window);
-		dependenciesButton.bind_property('hljs', dependencies, 'hljs', GObject.BindingFlags.SYNC_CREATE);
-		dependenciesButton.connect('hljs-installed', () => dependencies.openHighlightJsPage());
-		advanced.add(dependencies);
 		await this.reloadActions(window);
 
 		// Register icons

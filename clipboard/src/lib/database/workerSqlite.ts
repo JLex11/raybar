@@ -5,8 +5,8 @@ import Gio from 'gi://Gio';
 import type { ClipboardHost } from '../common/host.js';
 import { ItemType } from '../common/constants.js';
 import { ClipboardHistory } from '../common/settings.js';
-import type { BunWorkerClient } from '../misc/bunWorker.js';
-import type { WorkerEntryDto } from '../misc/bunWorkerProtocol.js';
+import type { WorkerClient } from '../misc/workerClient.js';
+import type { WorkerEntryDto } from '../misc/workerProtocol.js';
 import { ClipboardEntry, Database, Metadata } from './database.js';
 
 function formatDatetime(datetime: GLib.DateTime): string {
@@ -32,15 +32,15 @@ function dtoToEntry(dto: WorkerEntryDto): ClipboardEntry {
 }
 
 /**
- * Database backed by the persistent Bun AOT worker (bun:sqlite)
+ * Database backed by the persistent SQLite worker
  */
-export class BunSqliteDatabase implements Database {
+export class WorkerSqliteDatabase implements Database {
 	private readonly _path: string | null;
 	private _initialEntries: ClipboardEntry[] | null = null;
 
 	constructor(
 		private ext: ClipboardHost,
-		private worker: BunWorkerClient,
+		private worker: WorkerClient,
 		file: Gio.File | null,
 	) {
 		this._path = file ? file.get_path() : null;

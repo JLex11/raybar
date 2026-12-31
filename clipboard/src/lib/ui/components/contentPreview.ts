@@ -167,7 +167,7 @@ function getImageSize(image: Gio.File): [number, number] {
 }
 
 /**
- * Gets image dimensions, file size, and format, preferring the Bun worker header parser off the main thread.
+ * Gets image dimensions, file size, and format, preferring the clipboard worker header parser off the main thread.
  */
 export async function getImageInfoAsync(
 	ext: ClipboardService,
@@ -179,9 +179,9 @@ export async function getImageInfoAsync(
 	if (cached) return cached;
 
 	const path = image.get_path();
-	if (path !== null && ext.bunWorker?.isAvailable) {
+	if (path !== null && ext.workerClient?.isAvailable) {
 		try {
-			const info = await ext.bunWorker.getImageInfo(path);
+			const info = await ext.workerClient.getImageInfo(path);
 			if (!info.exists) return info;
 			if (info.width > 0 && info.height > 0) {
 				setBoundedCache(imageInfoCache, uri, info);

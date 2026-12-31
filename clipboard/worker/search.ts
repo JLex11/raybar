@@ -1,5 +1,5 @@
 import type { LinkMetadata, Metadata } from '../src/lib/database/database.js';
-import type { SearchSnippet, WorkerRequestMap } from '../src/lib/misc/bunWorkerProtocol.js';
+import type { SearchSnippet, WorkerRequestMap } from '../src/lib/misc/workerProtocol.js';
 import { buildSearchSnippet, matchesLanguage, parseSearchQuery } from '../src/lib/misc/searchParser.js';
 
 export interface SearchRow {
@@ -32,7 +32,7 @@ function getSearchableTexts(
 
 export function searchEntries(
 	params: WorkerRequestMap['db.search']['params'],
-	select: (sql: string, bindings: string[]) => SearchRow[],
+	select: (sql: string, bindings: string[], includeContent: boolean) => SearchRow[],
 ): WorkerRequestMap['db.search']['result'] {
 	const parsed = parseSearchQuery(params.query);
 	const empty: WorkerRequestMap['db.search']['result'] = { ids: [], snippets: {} };
@@ -98,7 +98,7 @@ export function searchEntries(
 	const needsRowData = parsed.lang !== null || parsed.regexes.length > 0 || parsed.hasTextCriteria;
 
 	if (!needsRowData) {
-		const rows = select(`SELECT c.id FROM clipboard c ${whereSql} ORDER BY c.datetime DESC`, bindings);
+		const rows = select(`SELECT c.id FROM clipboard c ${whereSql} ORDER BY c.datetime DESC`, bindings, false);
 		return { ids: rows.map((r) => r.id), snippets: {} };
 	}
 
@@ -107,6 +107,7 @@ export function searchEntries(
 		`SELECT c.id, c.type, c.content, c.title, c.metadata
 		 FROM clipboard c ${whereSql} ORDER BY c.datetime DESC`,
 		bindings,
+		true,
 	);
 
 	const ids: number[] = [];

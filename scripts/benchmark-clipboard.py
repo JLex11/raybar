@@ -1,4 +1,4 @@
-"""Compare two compiled workers against the same temporary history on Linux."""
+"""Compare GJS and local native workers against the same temporary history on Linux."""
 import json
 import os
 import shutil
@@ -13,8 +13,9 @@ from pathlib import Path
 
 
 def session(program, database, seed=False):
+    started = time.perf_counter()
     process = subprocess.Popen(
-        [str(program)] if program.name == "spotlight-worker" else ["bun", "--aot-program-file", str(program)],
+        [str(program)] if program.name == "spotlight-worker" else ["gjs", "-m", str(program)],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE, text=True, env=dict(os.environ, XDG_DATA_HOME=str(database.parent)),
     )
@@ -41,7 +42,7 @@ def session(program, database, seed=False):
             raise RuntimeError("Worker not ready")
         start = time.perf_counter()
         entries = request("db.init", path=str(database))["entries"]
-        metrics = {"open_ms": (time.perf_counter() - start) * 1000}
+        metrics = {"ready_ms": (start - started) * 1000, "open_ms": (time.perf_counter() - start) * 1000}
         if seed:
             request("db.close")
             return

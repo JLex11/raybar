@@ -274,6 +274,12 @@ export async function run() {
     dialog.openInMode('clipboard');
     if (!visual || dialog._visual !== visual || rows._searchSeq !== historySeq || !visual.mapped)
         throw new Error('Returning to unchanged history rebuilt the preview or repeated the search');
+    pickerView.releaseGrid();
+    const releasedSeq = pickerView._querySeq;
+    dialog.openInMode('emoji');
+    if (!pickerView._cellButtons.length || pickerView._querySeq !== releasedSeq)
+        throw new Error('Restoring a fixed category required another worker request');
+    dialog.openInMode('clipboard');
     const tone = settings.get_int('emoji-skin-tone');
     settings.set_int('emoji-skin-tone', (tone + 1) % 6);
     const beforeTone = pickerView._querySeq;

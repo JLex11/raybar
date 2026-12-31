@@ -686,10 +686,12 @@ export class ClipboardDialog extends Clutter.Actor {
 				if (!this.opened || this._mode !== 'clipboard') return;
 				// History already has its first rows. Warm the worker for searches after the reveal.
 				this.ext.workerClient.start();
-				if (this._emojiPickerView) return;
 				this._pickerPrepareIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
 					this._pickerPrepareIdleId = 0;
-					if (this.opened && this._mode === 'clipboard' && !this._emojiPickerView) {
+					if (!this.opened || this._mode !== 'clipboard') return GLib.SOURCE_REMOVE;
+					if (this._emojiPickerView) {
+						this._emojiPickerView.restoreCategoryGrid();
+					} else {
 						// Resolve the category bar's theme and icon sizes before the first switch.
 						this.prepareEmojiPicker().get_preferred_height(this._bodyContainer.width);
 					}

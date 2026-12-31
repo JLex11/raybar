@@ -223,6 +223,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		if (this._mode === mode && !browse) {
 			// Recents and searches depend on usage. Only fixed categories can resume unchanged.
 			if (!query && this._categoryTotal !== null && this.ext.workerClient?.isAvailable) {
+				this.restoreCategoryGrid();
 				this._scrollView.vadjustment.value = 0;
 				this.describeCell(0);
 				this.emit('results-changed', this._items.length, this._categoryTotal);
@@ -380,10 +381,13 @@ export class EmojiPickerView extends St.BoxLayout {
 		// Keep category selection and the toolbar ready for the next open.
 		this._querySeq++;
 		delete this._pendingQuery;
-		this._categoryTotal = null;
-		this._items = [];
+		if (this._categoryTotal === null) this._items = [];
 		this.cancelTrim();
 		this.clearGrid();
+	}
+
+	public restoreCategoryGrid(): void {
+		if (this._categoryTotal !== null && !this._gridColumns) this.renderGrid();
 	}
 
 	private clearGrid(): void {

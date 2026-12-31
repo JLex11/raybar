@@ -10,7 +10,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
 import type ClipboardService from '../../service.js';
 import { ItemType, ItemTypes, Tag, Tags } from '../common/constants.js';
-import { enumParamSpec, registerClass } from '../common/gjs.js';
+import { registerClass } from '../common/gjs.js';
 import { Icon, loadIcon } from '../common/icons.js';
 import { ClipboardEntry } from '../database/database.js';
 import { ButtonMask } from '../misc/compatibility.js';
@@ -39,18 +39,8 @@ function localeContains(collator: Intl.Collator, text: string, query: string): b
 	return false;
 }
 
-export const SearchChange = {
-	Same: 0,
-	Different: 1,
-	LessStrict: 2,
-	MoreStrict: 3,
-} as const;
-
-export type SearchChange = (typeof SearchChange)[keyof typeof SearchChange];
-
 @registerClass({
 	Properties: {
-		'change': enumParamSpec('change', GObject.ParamFlags.READABLE, SearchChange, 0),
 		'query': GObject.ParamSpec.string('query', null, null, GObject.ParamFlags.READABLE, ''),
 		'pinned': GObject.ParamSpec.boolean('pinned', null, null, GObject.ParamFlags.READABLE, false),
 		'exclude-pinned': GObject.ParamSpec.boolean('exclude-pinned', null, null, GObject.ParamFlags.READABLE, false),
@@ -63,7 +53,6 @@ export class SearchQuery extends GObject.Object {
 	readonly parsed: ParsedSearchQuery;
 
 	constructor(
-		readonly change: SearchChange,
 		readonly query: string,
 		readonly pinned: boolean,
 		readonly excludePinned: boolean,
@@ -129,29 +118,12 @@ export class SearchQuery extends GObject.Object {
 		return true;
 	}
 
-	public matchesEntry(state: boolean, entry: ClipboardEntry, ...text: string[]): boolean {
-		if (this.change === SearchChange.Same) return state;
-		if (this.change === SearchChange.LessStrict && state) return true;
-		if (this.change === SearchChange.MoreStrict && !state) return false;
-
+	public matchesEntry(entry: ClipboardEntry, ...text: string[]): boolean {
 		if (!this.matchesProperties(entry.pinned, entry.tag, entry.type)) return false;
 		if (this.parsed.lang !== null && !matchesLanguage(entry.metadata, this.parsed.lang)) return false;
 
 		const allTexts = entry.title ? [...text, entry.title] : text;
 		return this.matchesQuery(...allTexts);
-	}
-
-	public withChange(change: SearchChange): SearchQuery {
-		return new SearchQuery(
-			change,
-			this.query,
-			this.pinned,
-			this.excludePinned,
-			this.tag,
-			this.excludeTagged,
-			this.type,
-			this.collator,
-		);
 	}
 
 	public equals(other: SearchQuery): boolean {
@@ -523,65 +495,7 @@ export class SearchEntry extends St.Entry {
 		const excludeTagged = this.ext.settings.get_boolean('exclude-tagged');
 		const query = this.text;
 
-		let change: SearchChange;
-		if (!this._prevSearch) {
-			change = SearchChange.Different;
-		} else {
-			// Query
-			let queryChange: SearchChange;
-			if (query === this._prevSearch.query) queryChange = SearchChange.Same;
-			else if (query.includes(this._prevSearch.query)) queryChange = SearchChange.MoreStrict;
-			else if (this._prevSearch.query.includes(query)) queryChange = SearchChange.LessStrict;
-			else queryChange = SearchChange.Different;
-
-			change = queryChange;
-
-			// Pinned
-			const prevUnpinned = this._prevSearch.matchesPinned(false);
-			const prevPinned = this._prevSearch.matchesPinned(true);
-			const unpinned = (!this.pinned && !excludePinned) || !this.pinned;
-			const pinned = (!this.pinned && !excludePinned) || this.pinned;
-
-			let pinnedChange: SearchChange;
-			if (prevUnpinned === unpinned && prevPinned === pinned) pinnedChange = SearchChange.Same;
-			else if (prevUnpinned !== unpinned && prevPinned !== pinned) pinnedChange = SearchChange.Different;
-			else if ((prevUnpinned && !unpinned) || (prevPinned && !pinned)) pinnedChange = SearchChange.MoreStrict;
-			else pinnedChange = SearchChange.LessStrict;
-
-			if (pinnedChange !== SearchChange.Same)
-				change =
-					change === SearchChange.Same || change === pinnedChange ? pinnedChange : SearchChange.Different;
-
-			// Tagged
-			let taggedChange: SearchChange;
-			if (this._prevSearch.excludeTagged !== excludeTagged) taggedChange = SearchChange.Different;
-			else if (this.tag !== null) {
-				if (this._prevSearch.tag === null && !excludeTagged) taggedChange = SearchChange.MoreStrict;
-				else if (this._prevSearch.tag === this.tag) taggedChange = SearchChange.Same;
-				else taggedChange = SearchChange.Different;
-			} else {
-				if (this._prevSearch.tag === null) taggedChange = SearchChange.Same;
-				else if (excludeTagged) taggedChange = SearchChange.Different;
-				else taggedChange = SearchChange.LessStrict;
-			}
-
-			if (taggedChange !== SearchChange.Same)
-				change =
-					change === SearchChange.Same || change === taggedChange ? taggedChange : SearchChange.Different;
-
-			// Type
-			let typeChange: SearchChange;
-			if (this._prevSearch.type === this.type) typeChange = SearchChange.Same;
-			else if (this.type === null) typeChange = SearchChange.LessStrict;
-			else if (this._prevSearch.type === null) typeChange = SearchChange.MoreStrict;
-			else typeChange = SearchChange.Different;
-
-			if (typeChange !== SearchChange.Same)
-				change = change === SearchChange.Same || change === typeChange ? typeChange : SearchChange.Different;
-		}
-
 		return new SearchQuery(
-			change,
 			query,
 			this.pinned,
 			excludePinned,
@@ -620,7 +534,7 @@ export class SearchEntry extends St.Entry {
 		} else {
 			this._resultCountLabel.text = `${this._lastTotalCount}`;
 		}
-		this._resultCountLabel.visible = this._pickerMode || !this.has_style_class_name('spotlight-composer');
+		this._resultCountLabel.visible = this._pickerMode;
 	}
 
 	public setResultCount(matched: number, total: number): void {

@@ -10,15 +10,17 @@ import type ClipboardService from '../../../service.js';
 import { Color, ColorSpace } from '../../common/color.js';
 import { ItemType } from '../../common/constants.js';
 import { Icon, loadIcon, outlineIcon } from '../../common/icons.js';
-import { BackgroundSize, Settings } from '../../common/settings.js';
+import { globToRegex } from '../../common/glob.js';
+import { FilePreviewVisibility, Settings } from '../../common/settings.js';
 import type { ClipboardEntry } from '../../database/database.js';
 import { getEmojiCategories } from '../emojiPickerView.js';
 import type { ClipboardItem } from '../items/clipboardItem.js';
-import { FileItem } from '../items/fileItem.js';
-import { LinkItem } from '../items/linkItem.js';
+import { linkPreviewAllowed } from '../items/linkItem.js';
+import { tryGetLinkImage } from '../../misc/link.js';
 import { CodeLabel } from './codeLabel.js';
+import { CodeInfo, ImageInfo, TextInfo } from './contentInfo.js';
 import { countLines } from './previewDialog.js';
-import { getFileType, getImageInfoAsync, ImagePreview, tryCreateFilePreview } from './contentPreview.js';
+import { getFileType, getImageInfoAsync, ImagePreview, TextPreview, tryCreateFilePreview } from './contentPreview.js';
 
 export function reveal(ext: ClipboardService, actor: St.Widget, offset = 0, scale = 1) {
 	actor.remove_all_transitions();
@@ -79,7 +81,7 @@ function summary(entry: ClipboardEntry) {
 }
 
 export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: ClipboardItem,
-	expanded: boolean, toggle: () => void, status: St.Label) {
+	expanded: boolean, toggle: () => void, status: St.Label, refresh: () => void) {
 	const entry = item.entry;
 	const { type, content, metadata } = entry;
 	const cancel = new Gio.Cancellable();
@@ -87,6 +89,9 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 	const name = emoji ? _('Emoji') : _(type);
 	const head = new St.BoxLayout({ style_class: 'history-inline' });
 	head.connect('destroy', () => cancel.cancel());
+	const watch = (settings: Pick<Gio.Settings, 'connectObject'>) => {
+		settings.connectObject('changed', refresh, head);
+	};
 	panel.add_child(head);
 	if (expanded) head.add_child(button(_('Back'), outlineIcon(ext, 'arrow-left'), toggle));
 	else head.add_child(typeIcon(ext, type));
@@ -126,15 +131,24 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 		case ItemType.Image: {
 			const file = Gio.File.new_for_uri(content);
 			if (!file.is_native()) break;
+			const imageSettings = ext.settings.get_child('image-item');
+			watch(imageSettings);
 			const image = new ImagePreview(ext, file);
-			image.backgroundSize = BackgroundSize.Contain;
-			visual.child = image;
+			image.backgroundSize = imageSettings.get_enum('background-size');
+			const imageBox = new St.Widget({ layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true });
+			imageBox.add_child(image);
+			visual.child = imageBox;
 			const size = expanded ? null : info(_('Dimensions'), '…');
 			const bytes = expanded ? null : info(_('Size'), '…');
 			getImageInfoAsync(ext, file, cancel).then(data => {
 				if (cancel.is_cancelled()) return;
 				const dimensions = data.exists ? data.width + ' × ' + data.height + ' px' : _('Unavailable');
 				const length = data.exists ? GLib.format_size(data.size) : '—';
+				if (data.exists && imageSettings.get_boolean('show-image-info')) {
+					const details = new ImageInfo(data.size, data.width, data.height);
+					details.y_align = Clutter.ActorAlign.END;
+					imageBox.add_child(details);
+				}
 				if (size && bytes) {
 					size.text = dimensions;
 					bytes.text = length;
@@ -145,12 +159,21 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 		case ItemType.Code: {
 			const language = metadata && 'language' in metadata ? metadata.language : null;
 			const settings = ext.settings.get_child('code-item');
+			watch(settings);
+			ext.settings.connectObject('changed::tab-width', refresh, head);
 			const code = new CodeLabel(ext, { code: content.slice(0, expanded ? 65536 : 2048), language,
 				style_class: 'history-code', tabWidth: ext.settings.get_int('tab-width'),
 				showLineNumbers: settings.get_boolean('show-line-numbers'),
 				syntaxHighlighting: settings.get_boolean('syntax-highlighting') }, expanded);
+			code.connect('notify::language', () => {
+				if (cancel.is_cancelled() || !code.language) return;
+				const current = entry.metadata && 'language' in entry.metadata ? entry.metadata.language : null;
+				if (!current) entry.metadata = { ...entry.metadata, language: code.language };
+			});
 			code.clutter_text.line_wrap = true;
 			scroll(code);
+			if (settings.get_boolean('show-code-info'))
+				panel.add_child(new CodeInfo(content, settings.get_enum('text-count-mode'), language?.name ?? null));
 			const lines = String(countLines(content));
 			if (expanded) status.text = (language?.name || name) + '  ·  ' + lines + ' ' + _('lines');
 			else {
@@ -159,18 +182,42 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			}
 			break;
 		}
-		case ItemType.Text:
-			scroll(paragraph(content.slice(0, expanded ? 65536 : 2048)));
+		case ItemType.Text: {
+			const settings = ext.settings.get_child('text-item');
+			watch(settings);
+			ext.settings.connectObject('changed::tab-width', refresh, head);
+			const text = content.slice(0, expanded ? 65536 : 2048).replaceAll('\t', ' '.repeat(ext.settings.get_int('tab-width')));
+			scroll(paragraph(text));
+			if (settings.get_boolean('show-text-info'))
+				panel.add_child(new TextInfo(content, settings.get_enum('text-count-mode')));
 			if (!expanded) info(_('Format'), _('Plain text'));
 			break;
+		}
 		case ItemType.Link: {
 			const link = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL, style_class: 'history-link' });
 			link.add_child(typeIcon(ext, type));
 			link.add_child(label(content.split('/')[2] || content, 'history-title'));
-			if (item instanceof LinkItem && item.previewAllowed && metadata && 'description' in metadata && metadata.description)
+			const settings = ext.settings.get_child('link-item');
+			watch(settings);
+			const allowed = linkPreviewAllowed(settings, content);
+			if (allowed && metadata && 'description' in metadata && metadata.description)
 				link.add_child(paragraph(metadata.description.slice(0, 1024)));
+
 			link.add_child(paragraph(content));
-			scroll(link);
+			const layout = new St.BoxLayout({ orientation: settings.get_enum('link-preview-orientation'),
+				x_expand: true, y_expand: true });
+			layout.add_child(link);
+			if (allowed && settings.get_boolean('show-link-preview-image') &&
+				metadata && 'image' in metadata && metadata.image) {
+				tryGetLinkImage(ext, metadata.image, cancel).then(file => {
+					if (!file || cancel.is_cancelled()) return;
+					const image = new ImagePreview(ext, file);
+					image.backgroundSize = settings.get_enum('link-preview-image-background-size');
+					image.set_size(150, 110);
+					layout.insert_child_at_index(image, 0);
+				}).catch(failed);
+			}
+			scroll(layout);
 			if (!expanded) info(_('Protocol'), content.split(':')[0]!.toUpperCase());
 			break;
 		}
@@ -194,10 +241,14 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			const glyph = label(content.trim(), 'history-glyph');
 			glyph.x_align = Clutter.ActorAlign.CENTER;
 			visual.child = glyph;
+			const characterSettings = ext.settings.get_child('character-item');
+			watch(characterSettings);
 			const points = Array.from(content.trim(), c => 'U+' + c.codePointAt(0)!.toString(16).toUpperCase()).join(' ');
-			if (expanded) status.text = points;
-			else {
-				info('Unicode', points);
+			if (expanded) {
+				if (characterSettings.get_boolean('show-unicode')) status.text = points;
+			} else {
+				const unicode = info('Unicode', points);
+				unicode.get_parent()!.visible = characterSettings.get_boolean('show-unicode');
 				if (emoji && ext.bunWorker?.isAvailable) ext.bunWorker.queryEmojis({
 					mode: 'emoji', category: 'all', skinTone: 0, query: content.trim(), limit: 1,
 				}).then(({ items }) => {
@@ -216,27 +267,54 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			const folder = file.get_parent();
 			if (folder && !expanded) info(_('Location'), folder.get_basename() || folder.get_uri());
 			visual.child = new St.Icon({ icon_name: 'text-x-generic-symbolic', icon_size: 56 });
+			const settings = ext.settings.get_child('file-item');
+			watch(settings);
+			const visibility = settings.get_enum('file-preview-visibility');
+			let details: St.Label | null = null;
 			if (file.is_native() && !expanded) {
-				const details = info(_('File'), '…');
+				details = info(_('File'), '…');
+				details.get_parent()!.visible =
+					visibility === FilePreviewVisibility.FileInfoOnly ||
+					visibility === FilePreviewVisibility.FilePreviewAndFileInfo;
+				const target = details;
 				file.query_info_async('standard::size,standard::content-type', Gio.FileQueryInfoFlags.NONE,
 					GLib.PRIORITY_DEFAULT, cancel).then(data => {
 					if (cancel.is_cancelled()) return;
 					const mime = data.get_content_type();
-					details.text = (mime ? Gio.content_type_get_description(mime) + ' · ' : '') + GLib.format_size(data.get_size());
+					target.text = (mime ? Gio.content_type_get_description(mime) + ' · ' : '') + GLib.format_size(data.get_size());
 				}).catch(() => {
-					if (!cancel.is_cancelled()) details.text = _('Unavailable');
+					if (!cancel.is_cancelled()) target.text = _('Unavailable');
 				});
 			}
-			if (!file.is_native() || !(item instanceof FileItem) || !item.showFilePreview()) break;
+			const showFallback = () => {
+				if (!cancel.is_cancelled() && details && visibility === FilePreviewVisibility.FilePreviewOrFileInfo)
+					details.get_parent()!.visible = true;
+			};
+			if (!file.is_native() || visibility === FilePreviewVisibility.Hidden ||
+				visibility === FilePreviewVisibility.FileInfoOnly) break;
+			const patterns = settings.get_strv('file-preview-exclusion-patterns');
+			try {
+				if (patterns.length > 0 && new RegExp(globToRegex(...patterns)).test(content)) {
+					showFallback();
+					break;
+				}
+			} catch {
+				// Invalid historical patterns do not prevent previews.
+			}
 			getFileType(file).then(async ([kind, thumbnail]) => {
 				if (cancel.is_cancelled()) return;
 				const preview = await tryCreateFilePreview(ext, file, kind, thumbnail, cancel);
-				if (!preview) return;
+				if (!preview) return showFallback();
 				if (cancel.is_cancelled()) return preview.destroy();
-				if (preview instanceof ImagePreview) preview.backgroundSize = BackgroundSize.Contain;
+				if (preview instanceof ImagePreview) preview.backgroundSize = settings.get_enum('background-size');
+				if (preview instanceof TextPreview) {
+					settings.bind('syntax-highlighting', preview, 'syntax-highlighting', Gio.SettingsBindFlags.DEFAULT);
+					settings.bind('show-line-numbers', preview, 'show-line-numbers', Gio.SettingsBindFlags.DEFAULT);
+					ext.settings.bind('tab-width', preview, 'tab-width', Gio.SettingsBindFlags.DEFAULT);
+				}
 				visual.child?.destroy();
 				visual.child = preview;
-			}).catch(failed);
+			}).catch(error => { showFallback(); failed(error); });
 			break;
 		}
 		case ItemType.Files:

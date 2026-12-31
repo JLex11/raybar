@@ -17,7 +17,7 @@ import {
 import { SearchSnippet, buildSearchSnippet } from '../misc/searchParser.js';
 import { ClipboardItem } from './items/clipboardItem.js';
 import { State, StatusItem } from './items/statusItem.js';
-import { SearchChange, SearchQuery } from './searchEntry.js';
+import { SearchQuery } from './searchEntry.js';
 
 const INITIAL_RENDER_LIMIT = 24;
 const RENDER_BATCH_SIZE = 8;
@@ -49,7 +49,6 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	private _lastFocus: Clutter.Actor | null = null;
 	private _lastQuery: SearchQuery | null = null;
 	private _cycleEntryId: number | null = null;
-	private _resultList = false;
 	onResults?: (item: ClipboardItem | null) => void;
 
 	get firstResult() {
@@ -57,22 +56,12 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		return first instanceof ClipboardItem ? first : null;
 	}
 
-	setResultList(enabled: boolean) {
-		if (this._resultList === enabled) return;
-		this._resultList = enabled;
-		this.x_align = enabled ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.START;
-		this.x_expand = enabled;
-		for (const item of this._items.values()) {
-			item.setResultRow(enabled);
-			if (item.visible) item.setResultSnippet(this.getSnippetForEntry(item.entry));
-		}
-	}
-
 	constructor(ext: ClipboardService) {
 		super({
 			style_class: 'clipboard-item-list',
-			x_align: Clutter.ActorAlign.START,
-			x_expand: false,
+			orientation: Clutter.Orientation.VERTICAL,
+			x_align: Clutter.ActorAlign.FILL,
+			x_expand: true,
 		});
 
 		this.ext = ext;
@@ -110,8 +99,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 			}
 		} else if (n >= 2 && this._statusItem.get_parent() !== null) {
 			this.remove_child(this._statusItem);
-			this.x_align = this._resultList ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.START;
-			this.x_expand = this._resultList;
+			this.x_align = Clutter.ActorAlign.FILL;
+			this.x_expand = true;
 		}
 
 		this.updatePseudoclasses();
@@ -156,19 +145,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		if (child.get_parent() !== this) return;
 
 		const box = child.get_allocation_box();
-		let adjustment: St.Adjustment;
-		let value: number;
-		if (this.orientation === Clutter.Orientation.HORIZONTAL) {
-			adjustment = this.hadjustment;
-			value = box.x1 + box.get_width() * 0.5 - adjustment.page_size * 0.5;
-		} else {
-			adjustment = this.vadjustment;
-			value = box.y1 + box.get_height() * 0.5 - adjustment.page_size * 0.5;
-		}
-
-		if (this.text_direction === Clutter.TextDirection.RTL) {
-			value = adjustment.get_upper() - adjustment.page_size - value;
-		}
+		const adjustment = this.vadjustment;
+		const value = box.y1 + box.get_height() * 0.5 - adjustment.page_size * 0.5;
 
 		if (animate) {
 			adjustment.ease(value, { duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
@@ -261,7 +239,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		}
 
 		if (entry.type === ItemType.Image) {
-			return query.matchesEntry(false, entry);
+			return query.matchesEntry(entry);
 		}
 
 		if (entry.type === ItemType.Link && entry.metadata) {
@@ -269,10 +247,10 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 			const texts = [entry.content];
 			if (meta.title) texts.push(meta.title);
 			if (meta.description) texts.push(meta.description);
-			return query.matchesEntry(false, entry, ...texts);
+			return query.matchesEntry(entry, ...texts);
 		}
 
-		return query.matchesEntry(false, entry, entry.content);
+		return query.matchesEntry(entry, entry.content);
 	}
 
 	private getSnippetForEntry(entry: ClipboardEntry): SearchSnippet | null {
@@ -346,7 +324,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 					if (!created) continue;
 
 					item = created;
-					item.setResultRow(this._resultList);
+
 					this._items.set(entry.id, item);
 					this.insertItemActorSorted(item);
 				}
@@ -366,7 +344,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		this.updateVisible();
 
 		const totalCount = this._entries.length;
-		if (this._resultList) this.onResults?.(this.firstResult);
+		this.onResults?.(this.firstResult);
 		if (matchedCount !== this._matchedCount || totalCount !== this._totalCount) {
 			this._matchedCount = matchedCount;
 			this._totalCount = totalCount;
@@ -440,7 +418,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 			}
 		}
 		this._items.clear();
-		if (this._resultList) this.onResults?.(null);
+		this.onResults?.(null);
 
 		this.updateVisible();
 
@@ -553,9 +531,9 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 
 	public search(query: SearchQuery): void {
 		// Entry signals keep an unfiltered list current while another mode is visible.
-		if (this._resultList && !query.query && this._lastQuery?.equals(query)) return;
+		if (!query.query && this._lastQuery?.equals(query)) return;
 		this.cancelIncrementalLoad();
-		this._lastQuery = query.withChange(SearchChange.Different);
+		this._lastQuery = query;
 		this._renderLimit = INITIAL_RENDER_LIMIT;
 		this._targetRenderLimit = INITIAL_RENDER_LIMIT;
 		const seq = ++this._searchSeq;
@@ -610,9 +588,6 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		const firstVisible = get_first_visible_child(this);
 		if (focusChild && focusChild.visible) {
 			this.focusChild(focusChild, false);
-		} else if (!hadFocus && this._lastQuery?.query && this.orientation === Clutter.Orientation.HORIZONTAL) {
-			this._lastFocus = firstVisible instanceof ClipboardItem ? firstVisible : null;
-			if (this._lastFocus) this.scrollToChild(this._lastFocus, false);
 		} else if (this._lastFocus && this._lastFocus.visible) {
 			this.scrollToChild(this._lastFocus, false);
 		} else if (hadFocus && firstVisible instanceof ClipboardItem) {
@@ -686,38 +661,23 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 			last = get_last_visible_child(this);
 		}
 
-		if (this.orientation === Clutter.Orientation.HORIZONTAL) {
-			// If up or shift tab navigation then focus the search entry
-			if (direction === St.DirectionType.UP) {
-				this._lastFocus = from;
+		// If on the first child then focus the search entry
+		if (from === first && direction === St.DirectionType.UP) {
+			this._lastFocus = from;
 
-				// Navigate to the search entry
-				return Clutter.EVENT_PROPAGATE;
-			}
+			// Navigate to the search entry
+			return Clutter.EVENT_PROPAGATE;
+		}
 
-			// Ignore down navigation
-			if (direction === St.DirectionType.DOWN) {
-				return Clutter.EVENT_STOP;
-			}
-		} else {
-			// If on the first child then focus the search entry
-			if (from === first && direction === St.DirectionType.UP) {
-				this._lastFocus = from;
+		// If on the last child then focus on footer
+		if (from === last && direction === St.DirectionType.DOWN) {
+			this._lastFocus = from;
+			return Clutter.EVENT_STOP;
+		}
 
-				// Navigate to the search entry
-				return Clutter.EVENT_PROPAGATE;
-			}
-
-			// If on the last child then focus on footer
-			if (from === last && direction === St.DirectionType.DOWN) {
-				this._lastFocus = from;
-				return Clutter.EVENT_STOP;
-			}
-
-			// Ignore left and right navigation
-			if (direction === St.DirectionType.LEFT || direction === St.DirectionType.RIGHT) {
-				return Clutter.EVENT_STOP;
-			}
+		// Ignore left and right navigation
+		if (direction === St.DirectionType.LEFT || direction === St.DirectionType.RIGHT) {
+			return Clutter.EVENT_STOP;
 		}
 
 		// If on first child and shift tab navigation then focus the search entry

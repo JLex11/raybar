@@ -1,7 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
-import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -71,15 +70,12 @@ function getSkinToneNames(): readonly string[] {
 export class EmojiPickerView extends St.BoxLayout {
 	onCategory?: (name: string) => void;
 	onStatus?: (name: string) => void;
-	private readonly _statusBar: St.BoxLayout;
 	private readonly _topBar: St.BoxLayout;
 	private _categoriesBar: St.BoxLayout;
 	private _otherCategories: St.BoxLayout | null = null;
 	private readonly _skinToneButton: St.Button;
 	private readonly _scrollView: St.ScrollView;
 	private readonly _gridBox: St.BoxLayout;
-	private readonly _statusLabel: St.Label;
-	private readonly _hintLabel: St.Label;
 
 	private readonly _emojiCategories: readonly CategoryDef[];
 	private readonly _kaomojiCategories: readonly CategoryDef[];
@@ -88,7 +84,6 @@ export class EmojiPickerView extends St.BoxLayout {
 	private _mode: PickerMode = 'emoji';
 	private _category: string = 'recent';
 	private _query: string = '';
-	private _orientation: Clutter.Orientation = Clutter.Orientation.HORIZONTAL;
 	private _skinTone: number = 0;
 
 	private _items: EmojiResultItem[] = [];
@@ -137,7 +132,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		});
 		this._skinToneButton.connect('notify::hover', () => {
 			if (this._skinToneButton.hover) {
-				this._statusLabel.text = this._skinToneNames[this._skinTone] ?? '';
+				this.onStatus?.(this._skinToneNames[this._skinTone] ?? '');
 			}
 		});
 		this._topBar.add_child(this._skinToneButton);
@@ -162,35 +157,6 @@ export class EmojiPickerView extends St.BoxLayout {
 		this._scrollView.child = this._gridBox;
 		this._scrollView.vadjustment.connect('notify::value', () => this.fillViewport());
 
-		// Footer status line
-		const statusBar = new St.BoxLayout({
-			style_class: 'emoji-picker-status',
-			x_expand: true,
-			y_align: Clutter.ActorAlign.CENTER,
-			clip_to_allocation: true,
-		});
-		this.add_child(statusBar);
-		this._statusBar = statusBar;
-
-		this._statusLabel = new St.Label({
-			style_class: 'emoji-picker-status-name',
-			text: ' ',
-			x_expand: true,
-			y_align: Clutter.ActorAlign.CENTER,
-		});
-		this._statusLabel.clutter_text.single_line_mode = true;
-		this._statusLabel.clutter_text.line_wrap = false;
-		this._statusLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-		statusBar.add_child(this._statusLabel);
-		this._statusLabel.connect('notify::text', label => this.onStatus?.(label.text));
-
-		this._hintLabel = new St.Label({
-			style_class: 'emoji-picker-status-hint',
-			text: _('Click: Paste · Shift/Right: Copy'),
-			y_align: Clutter.ActorAlign.CENTER,
-		});
-		statusBar.add_child(this._hintLabel);
-
 		this.ext.settings.connectObject(
 			'changed::emoji-skin-tone',
 			() => {
@@ -214,7 +180,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		const clamped = Math.max(0, Math.min(5, tone));
 		this._skinTone = clamped;
 		this._skinToneButton.label = SKIN_TONE_LABELS[clamped] ?? SKIN_TONE_LABELS[0];
-		this._statusLabel.text = this._skinToneNames[clamped] ?? '';
+		this.onStatus?.(this._skinToneNames[clamped] ?? '');
 		this.ext.settings.set_int('emoji-skin-tone', clamped);
 		if (this._mode === 'emoji') {
 			this.refresh();
@@ -222,15 +188,7 @@ export class EmojiPickerView extends St.BoxLayout {
 	}
 
 	private getColumns(): number {
-		if (this._mode === 'emoji') {
-			return this._orientation === Clutter.Orientation.HORIZONTAL ? 10 : 6;
-		}
-		return this._orientation === Clutter.Orientation.HORIZONTAL ? 4 : 2;
-	}
-
-	setEmbedded(embedded: boolean) {
-		if (this._statusBar.visible === embedded) this._categoryTotal = null;
-		this._statusBar.visible = !embedded;
+		return this._mode === 'emoji' ? 10 : 4;
 	}
 
 	get categoryName(): string {
@@ -242,11 +200,9 @@ export class EmojiPickerView extends St.BoxLayout {
 		this._query = query;
 		if (this._mode === mode && !browse) {
 			// Recents and searches depend on usage. Only fixed categories can resume unchanged.
-			if (!query && this._categoryTotal !== null && this.ext.clipboardDialog?.embedded && this.ext.bunWorker?.isAvailable) {
+			if (!query && this._categoryTotal !== null && this.ext.bunWorker?.isAvailable) {
 				this._scrollView.vadjustment.value = 0;
-				const previous = this._statusLabel.text;
 				this.describeCell(0);
-				if (previous === this._statusLabel.text) this.onStatus?.(previous);
 				this.emit('results-changed', this._items.length, this._categoryTotal);
 				return;
 			}
@@ -277,20 +233,6 @@ export class EmojiPickerView extends St.BoxLayout {
 	public hidePicker(): void {
 		this.visible = false;
 		this._querySeq++;
-	}
-
-	public setOrientation(orientation: Clutter.Orientation): void {
-		if (this._orientation === orientation) return;
-		this._orientation = orientation;
-		this._categoryTotal = null;
-		if (orientation === Clutter.Orientation.VERTICAL) {
-			this.add_style_class_name('vertical');
-			this.remove_style_class_name('horizontal');
-		} else {
-			this.add_style_class_name('horizontal');
-			this.remove_style_class_name('vertical');
-		}
-		if (this.mapped) this.renderGrid();
 	}
 
 	public focusFirst(): boolean {
@@ -336,7 +278,7 @@ export class EmojiPickerView extends St.BoxLayout {
 				this.onCategory?.(cat.tooltip);
 				this.refresh();
 			});
-			const describe = () => { this._statusLabel.text = cat.tooltip; };
+			const describe = () => { this.onStatus?.(cat.tooltip); };
 			btn.connect('notify::hover', () => {
 				if (btn.hover) describe();
 			});
@@ -403,7 +345,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		this._gridColumns = 0;
 		this._cellButtons = [];
 		this._gridBox.destroy_all_children();
-		this._statusLabel.text = '';
+		this.onStatus?.('');
 		this._gridBox.add_child(
 			new St.Label({
 				style_class: 'emoji-picker-empty',
@@ -420,7 +362,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		const item = this._items[index];
 		if (!item) return;
 		const name = item.esName && item.esName !== item.name ? `${item.name} · ${item.esName}` : item.name;
-		this._statusLabel.text = `${item.char}  ${name}`;
+		this.onStatus?.(`${item.char}  ${name}`);
 	}
 
 	private renderGrid(): void {
@@ -435,7 +377,7 @@ export class EmojiPickerView extends St.BoxLayout {
 
 		const cols = this.getColumns();
 		const isEmoji = this._mode === 'emoji';
-		const lazy = isEmoji && !!this.ext.clipboardDialog?.embedded;
+		const lazy = isEmoji;
 		const reuse = previousColumns === cols && this._gridBox.layout_manager.homogeneous === lazy;
 		this._gridBox.layout_manager.homogeneous = lazy;
 		this.clearCopiedTimers();
@@ -468,16 +410,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		}
 
 		this._gridBox.remove_all_transitions();
-		if (this.ext.clipboardDialog?.embedded) {
-			this._gridBox.opacity = 255;
-			return;
-		}
-		this._gridBox.opacity = 140;
-		this._gridBox.ease({
-			opacity: 255,
-			duration: 130,
-			mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-		});
+		this._gridBox.opacity = 255;
 	}
 
 	// Empty homogeneous rows reserve the full scroll range before their glyphs are needed.
@@ -541,7 +474,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		this.emit('item-picked', item.char, item.baseChar, item.kind, keepOpen);
 		if (keepOpen) {
 			btn.add_style_class_name('copied');
-			this._statusLabel.text = `${item.char}  ${_('Copied')}`;
+			this.onStatus?.(`${item.char}  ${_('Copied')}`);
 			const timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 700, () => {
 				this._copiedTimers = this._copiedTimers.filter((t) => t !== timerId);
 				if (!this._destroyed) {

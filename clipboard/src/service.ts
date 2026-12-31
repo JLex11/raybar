@@ -82,11 +82,6 @@ export default class ClipboardService extends Extension {
 					await this.entryTracker?.deleteOldest();
 				}
 			},
-			'copy',
-			async (_: unknown, entry: ClipboardEntry) => {
-				await this.clipboardManager?.copyEntry(entry);
-				this.indicator?.showEntry(entry);
-			},
 			'paste',
 			async (_: unknown, entry: ClipboardEntry) => {
 				await this.clipboardManager?.pasteEntry(entry);

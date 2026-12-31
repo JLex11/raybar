@@ -4,7 +4,7 @@ import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import type ClipboardService from '../../service.js';
-import { enumParamSpec, registerClass } from '../common/gjs.js';
+import { registerClass } from '../common/gjs.js';
 import { ClipboardEntry } from '../database/database.js';
 import { get_first_visible_child, get_last_visible_child } from '../misc/actor.js';
 import { ClipboardScrollContainer } from './clipboardScrollContainer.js';
@@ -15,22 +15,11 @@ import { SearchQuery } from './searchEntry.js';
 const SCROLL_SETTLE_MS = 85;
 
 @registerClass({
-	Properties: {
-		orientation: enumParamSpec(
-			'orientation',
-			GObject.ParamFlags.READWRITE,
-			Clutter.Orientation,
-			Clutter.Orientation.HORIZONTAL,
-		),
-	},
 	Signals: {
 		'results-changed': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT] },
 	},
 })
 export class ClipboardScrollView extends St.ScrollView {
-	private _orientation: Clutter.Orientation = Clutter.Orientation.HORIZONTAL;
-	private _itemWidth: number = 0;
-	private _itemHeight: number = 0;
 	private _scrollSettleId: number = 0;
 	private _isScrolling: boolean = false;
 
@@ -49,7 +38,8 @@ export class ClipboardScrollView extends St.ScrollView {
 
 		super({
 			style_class: 'clipboard-scroll-view',
-			hscrollbar_policy: St.PolicyType.AUTOMATIC,
+			y_expand: true,
+			hscrollbar_policy: St.PolicyType.NEVER,
 			vscrollbar_policy: St.PolicyType.NEVER,
 			overlay_scrollbars: true,
 			min_height: 0,
@@ -64,37 +54,8 @@ export class ClipboardScrollView extends St.ScrollView {
 		);
 		this.set_child(this._scrollContainer);
 
-		this.connect('notify::width', this.scrollbarWorkaround.bind(this));
-		this._scrollContainer.connect('notify::width', this.scrollbarWorkaround.bind(this));
-		this.hadjustment.connect('notify::value', () => this.onScrollChanged());
 		this.vadjustment.connect('notify::value', () => this.onScrollChanged());
-
-		// Connect properties
-		this.ext.settings.connectObject(
-			'changed::show-scrollbar',
-			this.updateScrollbar.bind(this),
-			'changed::item-width',
-			this.updateSize.bind(this),
-			'changed::item-height',
-			this.updateSize.bind(this),
-			this,
-		);
-
-		this.updateSize();
-		this.updateScrollbar();
-
-		this.bind_property('orientation', this._scrollContainer, 'orientation', GObject.BindingFlags.SYNC_CREATE);
-	}
-
-	get orientation(): Clutter.Orientation {
-		return this._orientation;
-	}
-
-	set orientation(value: Clutter.Orientation) {
-		if (this._orientation === value) return;
-
-		this._orientation = value;
-		this.notify('orientation');
+		this.ext.settings.connectObject('changed::show-scrollbar', this.updateScrollbar.bind(this), this);
 		this.updateScrollbar();
 	}
 
@@ -105,11 +66,6 @@ export class ClipboardScrollView extends St.ScrollView {
 	set onResults(callback: ((item: ClipboardItem | null) => void) | null) {
 		if (callback) this._scrollContainer.onResults = callback;
 		else delete this._scrollContainer.onResults;
-	}
-
-	setResultList(enabled: boolean) {
-		this.y_expand = enabled;
-		this._scrollContainer.setResultList(enabled);
 	}
 
 	public setItemFactory(factory: (entry: ClipboardEntry) => ClipboardItem | null) {
@@ -174,7 +130,7 @@ export class ClipboardScrollView extends St.ScrollView {
 	}
 
 	private maybeLoadMore() {
-		const adj = this._orientation === Clutter.Orientation.HORIZONTAL ? this.hadjustment : this.vadjustment;
+		const adj = this.vadjustment;
 		if (adj.upper > 0 && adj.value + adj.page_size >= adj.upper - Math.max(adj.page_size * 1.5, 600)) {
 			this._scrollContainer.loadMoreIncremental();
 		}
@@ -208,36 +164,8 @@ export class ClipboardScrollView extends St.ScrollView {
 		return this._scrollContainer.getMatchedEntries();
 	}
 
-	private updateSize() {
-		this._itemWidth = this.ext.settings.get_int('item-width');
-		this._itemHeight = this.ext.settings.get_int('item-height');
-	}
-
 	private updateScrollbar() {
-		const show = this.ext.settings.get_boolean('show-scrollbar');
-
-		if (!show) {
-			this.vscrollbarPolicy = St.PolicyType.NEVER;
-			this.hscrollbarPolicy = St.PolicyType.NEVER;
-		} else if (this._orientation === Clutter.Orientation.HORIZONTAL) {
-			this.vscrollbarPolicy = St.PolicyType.NEVER;
-			this.hscrollbarPolicy = St.PolicyType.AUTOMATIC;
-		} else {
-			this.vscrollbarPolicy = St.PolicyType.AUTOMATIC;
-			this.hscrollbarPolicy = St.PolicyType.NEVER;
-		}
-	}
-
-	private scrollbarWorkaround(): void {
-		// Workaround for horizontal scrollbar not auto hiding
-		const show = this.ext.settings.get_boolean('show-scrollbar');
-		if (show && this.orientation === Clutter.Orientation.HORIZONTAL) {
-			if (this.allocation.get_width() > this._scrollContainer.allocation.get_width()) {
-				this.hscrollbarPolicy = St.PolicyType.EXTERNAL;
-			} else {
-				this.hscrollbarPolicy = St.PolicyType.AUTOMATIC;
-			}
-		}
+		this.vscrollbarPolicy = this.ext.settings.get_boolean('show-scrollbar') ? St.PolicyType.AUTOMATIC : St.PolicyType.NEVER;
 	}
 
 	override vfunc_key_press_event(event: Clutter.Event): boolean {
@@ -279,23 +207,16 @@ export class ClipboardScrollView extends St.ScrollView {
 			}
 			animate = true;
 		} else if (direction === Clutter.ScrollDirection.SMOOTH) {
-			delta = event.get_scroll_delta()[this.orientation]!;
+			delta = event.get_scroll_delta()[1]!;
 		}
 
 		if (delta === 0) return Clutter.EVENT_STOP;
 
 		const spacing = (this._scrollContainer.get_layout_manager() as Clutter.BoxLayout).spacing;
 
-		let adjustment: St.Adjustment;
-		let step: number;
-		if (this._orientation === Clutter.Orientation.HORIZONTAL) {
-			adjustment = this.hadjustment;
-			step = this._itemWidth + spacing;
-		} else {
-			adjustment = this.vadjustment;
-			const rowHeight = get_first_visible_child(this._scrollContainer)?.height;
-			step = (rowHeight || this._itemHeight) + spacing;
-		}
+		const adjustment = this.vadjustment;
+		const rowHeight = get_first_visible_child(this._scrollContainer)?.height;
+		const step = (rowHeight || 44) + spacing;
 
 		// Extend previous animation or current value
 		const transition = adjustment.get_transition('value');

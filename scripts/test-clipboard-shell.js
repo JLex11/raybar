@@ -295,8 +295,13 @@ export async function run() {
     const examples = fixtures.map(([type, content, metadata, title], i) =>
         new selected.entry.constructor(2000 + i, type, content, false, null, now.add_seconds(20 - i), metadata, title));
     settings.set_int('dialog-animation-duration', 140);
-    for (const example of examples)
-        rows.addEntry(example);
+    const older = Array.from({length: 30}, (_, i) =>
+        new selected.entry.constructor(3000 + i, 'Text', 'Older ' + i, false, null, now.add_seconds(-60 - i), null, ''));
+    rows.addEntries([...older, ...examples]);
+    if (dialog._historyCount.total !== older.length + examples.length + 2 || rows._entries[0] !== examples[0])
+        throw new Error('Batch loading lost the history count or date order');
+    for (const example of older)
+        rows.removeEntry(example);
     for (const [index, example] of examples.entries()) {
         const {type} = example;
         rows.selectItem(index);
@@ -352,10 +357,10 @@ export async function run() {
     extension._settings.set_boolean('clipboard-in-launcher', false);
     extension._settings.set_int('corner-radius', 22);
     dialog.openInMode('emoji');
-    if (header.toolbar.visible || rows.orientation !== settings.get_enum('clipboard-orientation'))
-        throw new Error('Launcher layout leaked into the standalone dialog');
-    if (!dialog._dialog.has_style_class_name(glassTarget) || !dialog._dialog.get_style().includes('22px'))
-        throw new Error('Direct picker did not inherit the glass and radius settings');
+    await waitFor(() => header.toolbar.mapped && popup.mapped, 'Direct picker skipped Spotlight');
+    if (dialog.get_parent() !== popup._content || dialog._dialog.has_style_class_name(glassTarget) ||
+        !popup._content.has_style_class_name(glassTarget) || !popup._content.get_style()?.includes('22px'))
+        throw new Error('Legacy preferences changed the host or blur of the direct picker');
     if (dialog._header._chipsContainer.visible)
         throw new Error('Clipboard filters remained visible in the picker');
     settings.set_boolean('remember-search', false);

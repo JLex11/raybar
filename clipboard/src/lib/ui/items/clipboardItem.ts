@@ -13,8 +13,6 @@ import { ClipboardEntry } from '../../database/database.js';
 import { ButtonMask } from '../../misc/compatibility.js';
 import type { SearchSnippet } from '../../misc/searchParser.js';
 import { Shortcut } from '../../misc/shortcuts.js';
-import { HoleEffect } from '../effects/holeEffect.js';
-import { SearchQuery } from '../searchEntry.js';
 import { ClipboardItemHeader } from './clipboardItemHeader.js';
 
 @registerClass({
@@ -24,7 +22,6 @@ import { ClipboardItemHeader } from './clipboardItemHeader.js';
 	},
 	Signals: {
 		'activate': {},
-		'activate-shift': {},
 		'activate-ctrl': {},
 		'activate-action': { param_types: [GObject.TYPE_STRING] },
 		'toggle-select': {},
@@ -34,7 +31,6 @@ import { ClipboardItemHeader } from './clipboardItemHeader.js';
 	},
 })
 export class ClipboardItem extends St.Button {
-	private _resultRow = false;
 	private _rowSnippet: SearchSnippet | null = null;
 	private _protectPinned: boolean = true;
 	private _protectTagged: boolean = true;
@@ -44,8 +40,6 @@ export class ClipboardItem extends St.Button {
 	private readonly _box: St.Widget;
 	private readonly _selectionBadge: St.Label;
 	private readonly _header: ClipboardItemHeader;
-	private readonly _holeEffect: HoleEffect;
-	protected _content: St.BoxLayout;
 
 	constructor(
 		protected ext: ClipboardService,
@@ -56,12 +50,10 @@ export class ClipboardItem extends St.Button {
 		super({
 			style_class: 'clipboard-item',
 			button_mask: ButtonMask.PRIMARY | ButtonMask.SECONDARY,
-			x_expand: false,
+			x_expand: true,
 			y_expand: false,
 			track_hover: true,
 			can_focus: true,
-			width: 300,
-			height: 200,
 		});
 
 		this._wrapper = new St.Widget({
@@ -92,16 +84,6 @@ export class ClipboardItem extends St.Button {
 		this._header = new ClipboardItemHeader(ext, icon, title);
 		this._box.add_child(this._header);
 
-		this._holeEffect = new HoleEffect(this._header.buttons);
-		this._content = new St.BoxLayout({
-			style_class: 'clipboard-item-content',
-			orientation: Clutter.Orientation.VERTICAL,
-			x_expand: true,
-			y_expand: true,
-			clip_to_allocation: true,
-			effect: this._holeEffect,
-		});
-		this._box.add_child(this._content);
 
 		// Bind properties
 		entry.bind_property(
@@ -121,15 +103,9 @@ export class ClipboardItem extends St.Button {
 
 		// prettier-ignore
 		this.ext.settings.connectObject(
-			'changed::item-width', this.updateSize.bind(this),
-			'changed::item-height', this.updateSize.bind(this),
-			'changed::dynamic-item-height', this.updateSize.bind(this),
-			'changed::clipboard-orientation', this.updateSize.bind(this),
 			'changed::protect-pinned', this.updateProtection.bind(this),
 			'changed::protect-tagged', this.updateProtection.bind(this),
 			'changed::middle-click-action', this.updateMiddleClickAction.bind(this),
-			'changed::show-header', this.updateHeader.bind(this),
-			'changed::show-item-title', this.updateHeader.bind(this),
 			'changed::header-controls-visibility', this.updateHeader.bind(this),
 			this);
 
@@ -141,10 +117,8 @@ export class ClipboardItem extends St.Button {
 			GObject.BindingFlags.SYNC_CREATE,
 		);
 
-		this.updateSize();
-		entry.connectObject('notify::content', () => {
-			if (this._resultRow) this.updateSummary();
-		}, this);
+		entry.connectObject('notify::content', () => this.updateSummary(), this);
+		this.updateSummary();
 		this.updateProtection();
 		this.updateMiddleClickAction();
 		this.updateHeader();
@@ -155,7 +129,6 @@ export class ClipboardItem extends St.Button {
 		this._header.connect('delete', () => this.forceDelete());
 		this._header.connect('open-menu', (_, x, y, w, h) => this.emit('open-menu', x, y, w, h));
 		this._header.connect('editing-finished', () => this.grab_key_focus());
-		this._header.connect('notify::has-visible-controls', () => this.updateHoleEffect());
 	}
 
 	get active(): ActiveState {
@@ -163,14 +136,6 @@ export class ClipboardItem extends St.Button {
 		const hover = +this.hover * ActiveState.Hover;
 		const active = +(this.get_style_pseudo_class()?.includes('active') ?? false) * ActiveState.Active;
 		return (focus | hover | active) as ActiveState;
-	}
-
-	public search(query: SearchQuery) {
-		this.visible = query.matchesEntry(this.visible, this.entry, this.entry.content);
-	}
-
-	public setSearchSnippet(_snippet: SearchSnippet | null): void {
-		// Overridden by TextItem and CodeItem
 	}
 
 	public setSelectionIndex(index: number): void {
@@ -185,20 +150,12 @@ export class ClipboardItem extends St.Button {
 	}
 
 	setResultSnippet(snippet: SearchSnippet | null) {
-		if (!this._resultRow) {
-			this.setSearchSnippet(snippet);
-			return;
-		}
 		if (this._rowSnippet === snippet) return;
 		this._rowSnippet = snippet;
 		this.updateSummary();
 	}
 
 	private updateSummary() {
-		if (!this._resultRow) {
-			this._header.setSummary(null);
-			return;
-		}
 		let text = this._rowSnippet?.text ?? this.entry.content;
 		let thumbnail: Gio.Icon | undefined;
 		if (this.entry.type === ItemType.Image) {
@@ -210,38 +167,6 @@ export class ClipboardItem extends St.Button {
 		}
 		const color = this.entry.type === ItemType.Color ? Color.parse(this.entry.content.trim())?.hex().toString() : undefined;
 		this._header.setSummary(text.slice(0, 256).replace(/\s+/g, ' ').trim(), thumbnail, color);
-	}
-
-	setResultRow(enabled: boolean) {
-		if (this._resultRow === enabled) return;
-		this._resultRow = enabled;
-		this._rowSnippet = null;
-		if (enabled) this.setSearchSnippet(null);
-		this._content.visible = !enabled;
-		this.x_expand = enabled;
-		this.updateSummary();
-		this.updateSize();
-		this.updateHeader();
-	}
-
-	private updateSize() {
-		if (this._resultRow) {
-			this.style = '';
-			this.set_size(-1, -1);
-			return;
-		}
-		const width = this.ext.settings.get_int('item-width');
-		const height = this.ext.settings.get_int('item-height');
-		this.set_size(width, height);
-
-		const dynamicHeight = this.ext.settings.get_boolean('dynamic-item-height');
-		const orientation: Clutter.Orientation = this.ext.settings.get_enum('clipboard-orientation');
-		if (dynamicHeight && orientation === Clutter.Orientation.VERTICAL) {
-			this.set_height(-1);
-			this.style = `max-height: ${height}px`;
-		} else {
-			this.style = '';
-		}
 	}
 
 	private updateProtection() {
@@ -261,26 +186,9 @@ export class ClipboardItem extends St.Button {
 	}
 
 	private updateHeader() {
-		const show = this._resultRow || this.ext.settings.get_boolean('show-header');
-		this._header.headerVisible = show;
-		this._header.showTitle = this._resultRow || this.ext.settings.get_boolean('show-item-title');
+		this._header.headerVisible = true;
+		this._header.showTitle = true;
 		this._header.controlsVisibility = this.ext.settings.get_enum('header-controls-visibility');
-
-		if (show) {
-			this.remove_style_class_name('no-header');
-			this._box.set_child_above_sibling(this._content, this._header);
-			this._box.layout_manager = new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL });
-		} else {
-			this.add_style_class_name('no-header');
-			this._box.set_child_above_sibling(this._header, this._content);
-			this._box.layout_manager = new Clutter.BinLayout();
-		}
-
-		this.updateHoleEffect();
-	}
-
-	private updateHoleEffect() {
-		this._holeEffect.enabled = !this._header.headerVisible && this._header.hasVisibleControls;
 	}
 
 	get canDelete() {
@@ -310,7 +218,7 @@ export class ClipboardItem extends St.Button {
 
 		if (clicked_button === 1) {
 			const event = Clutter.get_current_event();
-			if (this._resultRow && !this.has_style_pseudo_class('previewing') &&
+			if (!this.has_style_pseudo_class('previewing') &&
 				!event.has_control_modifier() && !event.has_shift_modifier()) {
 				this.grab_key_focus();
 				return;
@@ -409,17 +317,6 @@ export class ClipboardItem extends St.Button {
 		if (actionId) this.emit('activate-action', actionId);
 
 		return super.vfunc_key_press_event(event);
-	}
-
-	override vfunc_get_preferred_height(for_width: number): [number, number] {
-		if (this._resultRow) return super.vfunc_get_preferred_height(for_width);
-		const theme = this.get_theme_node();
-		const border = theme.get_border_width(St.Side.TOP) + theme.get_border_width(St.Side.BOTTOM);
-		const maxHeight = theme.get_max_height();
-
-		const [, nat] = this._box.get_preferred_height(for_width);
-		const height = maxHeight < 0 ? nat + border : Math.min(nat + border, maxHeight);
-		return [height, height];
 	}
 
 	override destroy() {

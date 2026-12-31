@@ -7,7 +7,7 @@
     </key>
     <key name="clipboard-in-launcher" type="b">
       <default>true</default>
-      <summary>Open clipboard and emoji shortcuts in Spotlight</summary>
+      <summary>Legacy integration preference, ignored by the unified launcher</summary>
     </key>
     <key name="previous-clipboard-interface" type="s">
       <default>''</default>

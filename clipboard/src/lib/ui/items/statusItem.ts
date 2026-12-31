@@ -8,7 +8,6 @@ import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.j
 import type ClipboardService from '../../../service.js';
 import { enumParamSpec, registerClass } from '../../common/gjs.js';
 import { Icon, loadIcon } from '../../common/icons.js';
-import { Orientation } from '../../common/settings.js';
 
 export const State = {
 	Empty: 0,
@@ -24,14 +23,13 @@ export type State = (typeof State)[keyof typeof State];
 })
 export class StatusItem extends St.BoxLayout {
 	private _state: State;
-	private _rowHeight = 0;
 
 	private readonly _emptyIcon: Gio.Icon;
 	private readonly _noResultsIcon: Gio.Icon;
 	private readonly _icon: St.Icon;
 	private readonly _text: St.Label;
 
-	constructor(private ext: ClipboardService) {
+	constructor(ext: ClipboardService) {
 		super({
 			style_class: 'clipboard-item status-item',
 			orientation: Clutter.Orientation.VERTICAL,
@@ -75,18 +73,6 @@ export class StatusItem extends St.BoxLayout {
 		this._text.clutter_text.line_wrap = true;
 		box.add_child(this._text);
 
-		// Bind properties
-		ext.settings.connectObject(
-			'changed::clipboard-orientation',
-			this.updateSize.bind(this),
-			'changed::item-width',
-			this.updateSize.bind(this),
-			'changed::item-height',
-			this.updateSize.bind(this),
-			this,
-		);
-
-		this.updateSize();
 	}
 
 	get state(): State {
@@ -108,25 +94,5 @@ export class StatusItem extends St.BoxLayout {
 			this._icon.gicon = this._noResultsIcon;
 			this._text.text = _('No Items Found');
 		}
-	}
-
-	private updateSize() {
-		const horizontal = this.ext.settings.get_enum('clipboard-orientation') === Orientation.Horizontal;
-		this.width = this.ext.settings.get_int('item-width');
-		this._rowHeight = horizontal ? this.ext.settings.get_int('item-height') : 0;
-		this.queue_relayout();
-	}
-
-	override vfunc_get_preferred_height(forWidth: number): [number, number] {
-		const [minimum, natural] = super.vfunc_get_preferred_height(forWidth);
-
-		// match the horizontal row height while allowing taller status content
-		return [Math.max(minimum, this._rowHeight), Math.max(natural, this._rowHeight)];
-	}
-
-	override destroy() {
-		this.ext.settings.disconnectObject(this);
-
-		super.destroy();
 	}
 }

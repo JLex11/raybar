@@ -81,10 +81,10 @@ export class ThemeCustomization extends Adw.PreferencesGroup {
 			colorScheme.sensitive = !auto;
 			colorScheme.visible = !custom;
 			customColorScheme.visible = custom;
-			bgColor.sensitive = custom;
-			fgColor.sensitive = custom;
-			cardBgColor.sensitive = custom;
-			searchBgColor.sensitive = custom;
+			bgColor.visible = custom;
+			fgColor.visible = custom;
+			cardBgColor.visible = custom;
+			searchBgColor.visible = custom;
 		});
 
 		const colorScheme = new Adw.ComboRow({
@@ -105,28 +105,28 @@ export class ThemeCustomization extends Adw.PreferencesGroup {
 		const bgColor = new ColorRow({
 			title: _('Background Color'),
 			subtitle: _('Set the background color of the clipboard dialog'),
-			sensitive: false,
+			visible: false,
 		});
 		this.add(bgColor);
 
 		const fgColor = new ColorRow({
 			title: _('Text Color'),
 			subtitle: _('Set the text color of the clipboard dialog'),
-			sensitive: false,
+			visible: false,
 		});
 		this.add(fgColor);
 
 		const cardBgColor = new ColorRow({
 			title: _('Item Color'),
 			subtitle: _('Set the background color of clipboard items'),
-			sensitive: false,
+			visible: false,
 		});
 		this.add(cardBgColor);
 
 		const searchBgColor = new ColorRow({
 			title: _('Search Color'),
 			subtitle: _('Set the background color of the search bar'),
-			sensitive: false,
+			visible: false,
 		});
 		this.add(searchBgColor);
 

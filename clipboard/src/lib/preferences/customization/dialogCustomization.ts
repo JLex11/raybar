@@ -20,7 +20,7 @@ export class DialogCustomization extends Adw.PreferencesGroup {
 	private readonly _verticalPosition: Adw.ComboRow;
 	private readonly _size: Adw.SpinRow;
 
-	constructor(prefs: Preferences) {
+	constructor(prefs: Preferences, shared: Adw.PreferencesGroup) {
 		super({
 			title: _('Dialog'),
 		});
@@ -122,7 +122,7 @@ export class DialogCustomization extends Adw.PreferencesGroup {
 				value: 150,
 			}),
 		});
-		this.add(animationDuration);
+		shared.add(animationDuration);
 
 		const autoHideSearch = new Adw.SwitchRow({
 			title: _('Auto Hide Search'),
@@ -134,7 +134,7 @@ export class DialogCustomization extends Adw.PreferencesGroup {
 			title: _('Show Scrollbar'),
 			subtitle: _('Show a scrollbar when items overflow'),
 		});
-		this.add(showScrollbar);
+		shared.add(showScrollbar);
 
 		// Bind properties
 		const settings: ClipboardSettings = prefs.getSettings();

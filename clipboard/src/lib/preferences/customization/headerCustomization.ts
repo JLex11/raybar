@@ -11,7 +11,7 @@ import { makeResettable } from '../utils.js';
 
 @registerClass()
 export class HeaderCustomization extends Adw.PreferencesGroup {
-	constructor(prefs: Preferences) {
+	constructor(prefs: Preferences, shared: Adw.PreferencesGroup) {
 		super({
 			title: _('Header'),
 		});
@@ -33,7 +33,7 @@ export class HeaderCustomization extends Adw.PreferencesGroup {
 			subtitle: _('The visibility of the header controls'),
 			model: Gtk.StringList.new([_('Visible'), _('Visible on Hover'), _('Hidden')]),
 		});
-		this.add(headerControlsVisibility);
+		shared.add(headerControlsVisibility);
 
 		// Bind properties
 		const settings: ClipboardSettings = prefs.getSettings();

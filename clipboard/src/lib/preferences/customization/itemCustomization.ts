@@ -11,7 +11,7 @@ import { makeResettable } from '../utils.js';
 
 @registerClass()
 export class ItemCustomization extends Adw.PreferencesGroup {
-	constructor(prefs: Preferences) {
+	constructor(prefs: Preferences, shared: Adw.PreferencesGroup) {
 		super({
 			title: _('Item'),
 		});
@@ -56,7 +56,7 @@ export class ItemCustomization extends Adw.PreferencesGroup {
 			subtitle: _('Change the width of a tab character in the clipboard items'),
 			adjustment: new Gtk.Adjustment({ lower: 1, upper: 8, step_increment: 1, value: 4 }),
 		});
-		this.add(tabWidth);
+		shared.add(tabWidth);
 
 		const settings: ClipboardSettings = prefs.getSettings();
 		settings.bind('item-width', itemWidth, 'value', Gio.SettingsBindFlags.DEFAULT);

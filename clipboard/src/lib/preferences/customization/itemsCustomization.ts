@@ -18,19 +18,24 @@ import { TextItemCustomization } from './items/textItemCustomization.js';
 	},
 })
 export class ItemsCustomization extends Adw.PreferencesGroup {
-	constructor(prefs: Preferences, window: Adw.PreferencesWindow) {
+	constructor(
+		prefs: Preferences,
+		window: Adw.PreferencesWindow,
+		cards: Adw.PreferencesGroup,
+		separateOnly: (row: Adw.PreferencesRow) => void,
+	) {
 		super({
-			title: _('Items'),
+			title: _('Previews'),
 		});
 
-		this.add(new TextItemCustomization(prefs));
-		const code = new CodeItemCustomization(prefs);
+		cards.add(new TextItemCustomization(prefs));
+		const code = new CodeItemCustomization(prefs, separateOnly);
 		this.add(code);
-		this.add(new ImageItemCustomization(prefs));
-		const file = new FileItemCustomization(prefs, window);
+		cards.add(new ImageItemCustomization(prefs));
+		const file = new FileItemCustomization(prefs, window, separateOnly);
 		this.add(file);
-		this.add(new LinkItemCustomization(prefs, window));
-		this.add(new CharacterItemCustomization(prefs));
+		this.add(new LinkItemCustomization(prefs, window, separateOnly));
+		this.add(new CharacterItemCustomization(prefs, separateOnly));
 
 		this.bind_property('hljs', code, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
 		this.bind_property('hljs', file, 'hljs', GObject.BindingFlags.SYNC_CREATE);

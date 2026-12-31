@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Adw from 'gi://Adw';
 
-export function buildAboutPage() {
-    const group = new Adw.PreferencesGroup({title: 'About'});
-    group.add(new Adw.ActionRow({
-        title: 'Spotlight',
-        subtitle: 'A compact Spotlight inspired launcher for GNOME Shell.',
-    }));
-    group.add(new Adw.ActionRow({
-        title: 'Version',
-        subtitle: '2026.15',
-    }));
-    group.add(new Adw.ActionRow({
-        title: 'License',
-        subtitle: 'GPL-3.0-or-later',
-    }));
+import Gtk from 'gi://Gtk';
+import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+export function buildAboutPage(metadata) {
+    const group = new Adw.PreferencesGroup({title: _('About')});
+    const version = metadata['version-name'] ?? String(metadata.version);
+    const row = new Adw.ActionRow({title: 'Spotlight', subtitle: version});
+    const copy = new Gtk.Button({icon_name: 'edit-copy-symbolic', tooltip_text: _('Copy version'), valign: Gtk.Align.CENTER});
+    copy.connect('clicked', () => copy.get_clipboard().set(version));
+    row.add_suffix(copy);
+    group.add(row);
+    const license = new Adw.ActionRow({title: _('License'), subtitle: 'GPL-3.0-or-later'});
+    license.add_suffix(new Gtk.LinkButton({uri: metadata.url, label: _('Repository')}));
+    group.add(license);
     return group;
 }

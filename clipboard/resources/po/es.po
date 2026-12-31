@@ -216,3 +216,1338 @@ msgstr "Vista previa"
 
 msgid "Full preview…"
 msgstr "Vista completa…"
+
+msgid "General"
+msgstr "General"
+
+msgid "Appearance"
+msgstr "Apariencia"
+
+msgid "Shortcuts"
+msgstr "Atajos"
+
+msgid "Advanced"
+msgstr "Avanzado"
+
+msgid "Clipboard integration"
+msgstr "Integración del portapapeles"
+
+msgid "Open clipboard and emoji shortcuts in Spotlight"
+msgstr "Abrir el portapapeles y los emojis en Spotlight con sus atajos"
+
+msgid "Turn off to use the separate panel with its own position and orientation."
+msgstr "Desactívalo para usar el panel independiente con su propia posición y orientación."
+
+msgid "Import a previous clipboard profile"
+msgstr "Importar un perfil anterior del portapapeles"
+
+msgid "Import before first use. Saved history, images, settings and custom commands are copied into Spotlight. Save memory-only items before disabling the previous manager."
+msgstr "Importa antes del primer uso. Spotlight copiará el historial guardado, las imágenes, los ajustes y los comandos personalizados. Guarda los elementos en memoria antes de desactivar el gestor anterior."
+
+msgid "Import"
+msgstr "Importar"
+
+msgid "Import requires Python 3 and PyGObject."
+msgstr "La importación requiere Python 3 y PyGObject."
+
+msgid "Imported. Reopen preferences before editing actions."
+msgstr "Perfil importado. Vuelve a abrir las preferencias antes de editar las acciones."
+
+msgid "Could not run the import. Check that Python 3 and PyGObject are installed."
+msgstr "No se pudo importar el perfil. Comprueba que Python 3 y PyGObject estén instalados."
+
+msgid "Clipboard preferences unavailable. Check the installation and GNOME version."
+msgstr "Preferencias del portapapeles no disponibles. Revisa la instalación y la versión de GNOME."
+
+msgid "About"
+msgstr "Acerca de"
+
+msgid "Copy version"
+msgstr "Copiar versión"
+
+msgid "License"
+msgstr "Licencia"
+
+msgid "Repository"
+msgstr "Repositorio"
+
+msgid "Style"
+msgstr "Estilo"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Follow system"
+msgstr "Seguir al sistema"
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Selection"
+msgstr "Selección"
+
+msgid "Neutral"
+msgstr "Neutra"
+
+msgid "Blue"
+msgstr "Azul"
+
+msgid "Window"
+msgstr "Ventana"
+
+msgid "Width (px)"
+msgstr "Ancho (px)"
+
+msgid "Distance from the top (%)"
+msgstr "Distancia desde arriba (%)"
+
+msgid "Panel corner radius (px)"
+msgstr "Radio de las esquinas del panel (px)"
+
+msgid "Background"
+msgstr "Fondo"
+
+msgid "Effect"
+msgstr "Efecto"
+
+msgid "No blur"
+msgstr "Sin desenfoque"
+
+msgid "Native blur"
+msgstr "Desenfoque nativo"
+
+msgid "Blur radius (px)"
+msgstr "Radio de desenfoque (px)"
+
+msgid "Opacity (%)"
+msgstr "Opacidad (%)"
+
+msgid "Requires an external popup blur provider"
+msgstr "Requiere un proveedor externo de desenfoque para ventanas emergentes"
+
+msgid "Compact category column"
+msgstr "Columna de categorías compacta"
+
+msgid "Show the action bar"
+msgstr "Mostrar barra de acciones"
+
+msgid "Launcher"
+msgstr "Lanzador"
+
+msgid "Open on"
+msgstr "Abrir en"
+
+msgid "Monitor with pointer"
+msgstr "Monitor del puntero"
+
+msgid "Primary monitor"
+msgstr "Monitor principal"
+
+msgid "Monitor with focused window"
+msgstr "Monitor de la ventana activa"
+
+msgid "When the search is empty"
+msgstr "Al dejar la búsqueda vacía"
+
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "Compact search"
+msgstr "Búsqueda compacta"
+
+msgid "Home with recent searches"
+msgstr "Inicio con búsquedas recientes"
+
+msgid "Uses compact search when clipboard history is enabled"
+msgstr "Usa la búsqueda compacta cuando el historial del portapapeles está activo"
+
+msgid "Clipboard history and emojis"
+msgstr "Historial del portapapeles y emojis"
+
+msgid "Copied content may be stored on disk. Disable other clipboard managers first."
+msgstr "El contenido copiado puede guardarse en disco. Desactiva antes otros gestores del portapapeles."
+
+msgid "Search"
+msgstr "Búsqueda"
+
+msgid "Unified results"
+msgstr "Resultados unificados"
+
+msgid "Rank results by frequency and recency"
+msgstr "Ordenar por frecuencia y uso reciente"
+
+msgid "Remember searches"
+msgstr "Recordar búsquedas"
+
+msgid "Recall recent queries with ↑ and ↓"
+msgstr "Recupera búsquedas recientes con ↑ y ↓"
+
+msgid "Clear search history"
+msgstr "Borrar historial de búsquedas"
+
+msgid "History is empty"
+msgstr "El historial está vacío"
+
+msgid "Tools"
+msgstr "Herramientas"
+
+msgid "Calculator"
+msgstr "Calculadora"
+
+msgid "Type = for calculations and conversions"
+msgstr "Escribe = para realizar cálculos y conversiones"
+
+msgid "Window switcher"
+msgstr "Selector de ventanas"
+
+msgid "Type . to list open windows"
+msgstr "Escribe . para ver las ventanas abiertas"
+
+msgid "Group windows by monitor"
+msgstr "Agrupar ventanas por monitor"
+
+msgid "Projects"
+msgstr "Proyectos"
+
+msgid "Type p followed by a space to search repositories"
+msgstr "Escribe p y un espacio para buscar repositorios"
+
+msgid "Projects folder"
+msgstr "Carpeta de proyectos"
+
+msgid "Editor"
+msgstr "Editor"
+
+msgid "System default"
+msgstr "Predeterminado del sistema"
+
+msgid "AI assistant"
+msgstr "Asistente de IA"
+
+msgid "Enable assistant"
+msgstr "Activar asistente"
+
+msgid "Type ? to ask a question"
+msgstr "Escribe ? para hacer una pregunta"
+
+msgid "Default provider"
+msgstr "Proveedor predeterminado"
+
+msgid "Fast mode"
+msgstr "Modo rápido"
+
+msgid "Use less reasoning for faster responses"
+msgstr "Reducir el razonamiento para responder más rápido"
+
+msgid "Keyboard Shortcut"
+msgstr "Atajo de teclado"
+
+msgid "Set the shortcut to open Spotlight"
+msgstr "Configura el atajo para abrir Spotlight"
+
+msgid "Toggle shortcut"
+msgstr "Abrir o cerrar Spotlight"
+
+msgid "Click here, then press a key combination"
+msgstr "Haz clic aquí y pulsa una combinación de teclas"
+
+msgid "Press a key combination…"
+msgstr "Pulsa una combinación de teclas…"
+
+msgid "Reset to default"
+msgstr "Restablecer valor predeterminado"
+
+msgid "Set shortcut to Ctrl+Space"
+msgstr "Usar Ctrl+Espacio"
+
+msgid "Reset"
+msgstr "Restablecer"
+
+msgid "Quick Keys (Alt+1–9)"
+msgstr "Acceso rápido (Alt+1–9)"
+
+msgid "Show result numbers and launch with Alt+1 through Alt+9"
+msgstr "Numerar los resultados y abrirlos con Alt+1 a Alt+9"
+
+msgid "Not set (will default to Ctrl+Space)"
+msgstr "Sin asignar (se usará Ctrl+Espacio)"
+
+msgid "Image text recognition"
+msgstr "Reconocimiento de texto en imágenes"
+
+msgid "Index text in copied images"
+msgstr "Indexar el texto de las imágenes copiadas"
+
+msgid "Languages (eng+spa)"
+msgstr "Idiomas (eng+spa)"
+
+msgid "Separate language codes with +"
+msgstr "Separa los códigos de idioma con +"
+
+msgid "Cards"
+msgstr "Tarjetas"
+
+msgid "Clipboard colors"
+msgstr "Colores del portapapeles"
+
+msgid "Separate panel"
+msgstr "Panel independiente"
+
+msgid "Keyboard guide"
+msgstr "Guía de teclado"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Add Submenu"
+msgstr "Añadir submenú"
+
+msgid "Add"
+msgstr "Añadir"
+
+msgid "Edit Submenu"
+msgstr "Editar submenú"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "No Actions"
+msgstr "Sin acciones"
+
+msgid "Add Action"
+msgstr "Añadir acción"
+
+msgid "Delete Submenu?"
+msgstr "¿Eliminar el submenú?"
+
+msgid "Deleting the submenu will delete all actions in the submenu"
+msgstr "Se eliminarán también todas las acciones del submenú"
+
+msgid "Delete Action?"
+msgstr "¿Eliminar la acción?"
+
+msgid "Restore"
+msgstr "Restaurar"
+
+msgid "Default Actions"
+msgstr "Acciones predeterminadas"
+
+msgid "Set default actions that trigger when holding control"
+msgstr "Acciones que se ejecutan al mantener pulsada la tecla Ctrl"
+
+msgid "Restore Built-In Actions"
+msgstr "Restaurar acciones integradas"
+
+msgid "Reset Actions"
+msgstr "Restablecer acciones"
+
+msgid "Restore Built-In Actions?"
+msgstr "¿Restaurar las acciones integradas?"
+
+msgid "Restoring the built-in actions will restore built-in actions that were removed. Custom actions will remain unchanged"
+msgstr "Se recuperarán las acciones integradas eliminadas y se conservarán las personalizadas"
+
+msgid "Reset Actions?"
+msgstr "¿Restablecer las acciones?"
+
+msgid "Resetting the actions will delete all custom actions"
+msgstr "Se eliminarán todas las acciones personalizadas"
+
+msgid "None"
+msgstr "Ninguno"
+
+msgid "Color"
+msgstr "Color"
+
+msgid "Types"
+msgstr "Tipos"
+
+msgid "Select which types are allowed"
+msgstr "Elige los tipos permitidos"
+
+msgid "Kind"
+msgstr "Clase"
+
+msgid "Command"
+msgstr "Comando"
+
+msgid "QR Code"
+msgstr "Código QR"
+
+msgid "The regular expression does not use any flags for matching. Leaving this empty will match everything."
+msgstr "La expresión regular se evalúa sin modificadores. Déjala vacía para aceptar cualquier contenido."
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "Example"
+msgstr "Ejemplo"
+
+msgid "Regular Expression"
+msgstr "Expresión regular"
+
+msgid "Clipboard content will be provided via stdin. Capture groups of the regular expression will be passed as positional parameters $1, $2, $3, ..."
+msgstr "El comando recibirá el contenido por la entrada estándar y los grupos de captura como parámetros $1, $2, $3, …"
+
+msgid "Output"
+msgstr "Salida"
+
+msgid "Select how to handle the output"
+msgstr "Elige cómo procesar la salida"
+
+msgid "Ignore"
+msgstr "Ignorar"
+
+msgid "Shortcut"
+msgstr "Atajo"
+
+msgid "Color Space"
+msgstr "Espacio de color"
+
+msgid "Select which color space to convert to"
+msgstr "Elige el espacio de color de destino"
+
+msgid "Rgb"
+msgstr "RGB"
+
+msgid "Hex"
+msgstr "Hex"
+
+msgid "Hsl"
+msgstr "HSL"
+
+msgid "Hwb"
+msgstr "HWB"
+
+msgid "Linear Rgb"
+msgstr "RGB lineal"
+
+msgid "Xyz"
+msgstr "XYZ"
+
+msgid "Lab"
+msgstr "Lab"
+
+msgid "Lch"
+msgstr "Lch"
+
+msgid "Oklab"
+msgstr "Oklab"
+
+msgid "Oklch"
+msgstr "Oklch"
+
+msgid "Edit Action"
+msgstr "Editar acción"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Text Item"
+msgstr "Texto"
+
+msgid "Configure text clipboard items"
+msgstr "Opciones de los textos copiados"
+
+msgid "Show Text Info"
+msgstr "Mostrar información del texto"
+
+msgid "Show extra information in the text item"
+msgstr "Añadir detalles del texto a la tarjeta"
+
+msgid "Text Count Mode"
+msgstr "Recuento de texto"
+
+msgid "Show the number of characters, words or lines"
+msgstr "Mostrar el número de caracteres, palabras o líneas"
+
+msgid "Characters"
+msgstr "Caracteres"
+
+msgid "Words"
+msgstr "Palabras"
+
+msgid "Character Item"
+msgstr "Caracteres individuales"
+
+msgid "Configure character clipboard items"
+msgstr "Opciones de los caracteres copiados"
+
+msgid "Maximum Characters"
+msgstr "Máximo de caracteres"
+
+msgid "Maximum number of characters that are recognized as a character item"
+msgstr "Límite para tratar el contenido como caracteres individuales"
+
+msgid "Show Unicode"
+msgstr "Mostrar Unicode"
+
+msgid "Show the Unicode of the character"
+msgstr "Mostrar el código Unicode del carácter"
+
+msgid "Code Item"
+msgstr "Código"
+
+msgid "Configure code clipboard items"
+msgstr "Opciones del código copiado"
+
+msgid "Syntax Highlighting"
+msgstr "Resaltado de sintaxis"
+
+msgid "Enable or disable syntax highlighting in the code item"
+msgstr "Resaltar la sintaxis del código"
+
+msgid "Show Line Numbers"
+msgstr "Mostrar números de línea"
+
+msgid "Show line numbers in the code item"
+msgstr "Numerar las líneas del código"
+
+msgid "Show Code Info"
+msgstr "Mostrar información del código"
+
+msgid "Show extra information in the code item"
+msgstr "Añadir detalles del código a la tarjeta"
+
+msgid "Zero or More Characters"
+msgstr "Cero o más caracteres"
+
+msgid "One Character"
+msgstr "Un carácter"
+
+msgid "Recursive Wildcard"
+msgstr "Comodín recursivo"
+
+msgid "List"
+msgstr "Lista"
+
+msgid "Range"
+msgstr "Intervalo"
+
+msgid "Not in Range"
+msgstr "Fuera del intervalo"
+
+msgid "Pattern"
+msgstr "Patrón"
+
+msgid "You can test your pattern below"
+msgstr "Prueba el patrón a continuación"
+
+msgid "Invalid Pattern"
+msgstr "Patrón no válido"
+
+msgid "Preview Shown"
+msgstr "Vista previa visible"
+
+msgid "Preview Hidden"
+msgstr "Vista previa oculta"
+
+msgid "No Exclusion Patterns"
+msgstr "Sin patrones de exclusión"
+
+msgid "File Exclusions"
+msgstr "Exclusiones de archivos"
+
+msgid "File Preview Type"
+msgstr "Tipo de vista previa"
+
+msgid "Enable file previews for all text files"
+msgstr "Mostrar vistas previas de todos los archivos de texto"
+
+msgid "Enable file previews for all image files"
+msgstr "Mostrar vistas previas de todas las imágenes"
+
+msgid "Thumbnail"
+msgstr "Miniatura"
+
+msgid "Enable file previews for all files with generated thumbnails"
+msgstr "Mostrar vistas previas de archivos con miniatura"
+
+msgid "Add Pattern"
+msgstr "Añadir patrón"
+
+msgid "Enter a glob pattern to exclude files that should not have a preview."
+msgstr "Introduce un patrón de comodines para excluir archivos de la vista previa."
+
+msgid "Path"
+msgstr "Ruta"
+
+msgid "File Exclusion Patterns"
+msgstr "Patrones de exclusión de archivos"
+
+msgid "Files matching these patterns will not have a preview"
+msgstr "Los archivos que coincidan con estos patrones no tendrán vista previa"
+
+msgid "File Item"
+msgstr "Archivos"
+
+msgid "Configure file clipboard items"
+msgstr "Opciones de los archivos copiados"
+
+msgid "File Preview Visibility"
+msgstr "Visibilidad de la vista previa"
+
+msgid "File Preview"
+msgstr "Vista previa del archivo"
+
+msgid "File Info"
+msgstr "Información del archivo"
+
+msgid "File Preview or File Info"
+msgstr "Vista previa o información"
+
+msgid "File Preview and File Info"
+msgstr "Vista previa e información"
+
+msgid "Hidden"
+msgstr "Oculto"
+
+msgid "Background Size"
+msgstr "Tamaño del fondo"
+
+msgid "Background size of the image preview"
+msgstr "Ajuste de la imagen en la vista previa"
+
+msgid "Cover"
+msgstr "Cubrir"
+
+msgid "Contain"
+msgstr "Ajustar"
+
+msgid "Enable or disable syntax highlighting in the text preview"
+msgstr "Resaltar la sintaxis en la vista previa de texto"
+
+msgid "Show line numbers in the text preview"
+msgstr "Numerar las líneas en la vista previa de texto"
+
+msgid "Configure file exclusions for file previews"
+msgstr "Elegir qué archivos se excluyen de las vistas previas"
+
+msgid "Image Item"
+msgstr "Imágenes"
+
+msgid "Configure image clipboard items"
+msgstr "Opciones de las imágenes copiadas"
+
+msgid "Show Image Info"
+msgstr "Mostrar información de la imagen"
+
+msgid "Show extra information in the image item"
+msgstr "Añadir detalles de la imagen a la tarjeta"
+
+msgid "Background size of the image"
+msgstr "Ajuste de la imagen de fondo"
+
+msgid "Link Exclusions"
+msgstr "Exclusiones de enlaces"
+
+msgid "Enter a regular expression to exclude links that should not have a preview."
+msgstr "Introduce una expresión regular para excluir enlaces de la vista previa."
+
+msgid "Link Exclusion Patterns"
+msgstr "Patrones de exclusión de enlaces"
+
+msgid "Links matching these patterns will not have a preview"
+msgstr "Los enlaces que coincidan con estos patrones no tendrán vista previa"
+
+msgid "Link Item"
+msgstr "Enlaces"
+
+msgid "Configure link clipboard items"
+msgstr "Opciones de los enlaces copiados"
+
+msgid "Show Link Preview"
+msgstr "Mostrar vista previa del enlace"
+
+msgid "Show link preview in the link item"
+msgstr "Incluir la vista previa en la tarjeta del enlace"
+
+msgid "Show Link Preview Image"
+msgstr "Mostrar imagen del enlace"
+
+msgid "Show link preview image in the link item"
+msgstr "Incluir una imagen en la tarjeta del enlace"
+
+msgid "Link Preview Image Background Size"
+msgstr "Tamaño de la imagen del enlace"
+
+msgid "Background size of the link preview image"
+msgstr "Ajuste de la imagen del enlace"
+
+msgid "Link Preview Orientation"
+msgstr "Orientación de la vista previa"
+
+msgid "Orientation of the link preview"
+msgstr "Disposición de los elementos del enlace"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Configure link exclusions for link previews"
+msgstr "Elegir qué enlaces se excluyen de las vistas previas"
+
+msgid "Previews"
+msgstr "Vistas previas"
+
+msgid "Profiles"
+msgstr "Perfiles"
+
+msgid "Choose between pre-defined profiles"
+msgstr "Elige un perfil predefinido"
+
+msgid "Default"
+msgstr "Predeterminado"
+
+msgid "Compact"
+msgstr "Compacto"
+
+msgid "Custom"
+msgstr "Personalizado"
+
+msgid "Item"
+msgstr "Elemento"
+
+msgid "Item Width"
+msgstr "Ancho del elemento"
+
+msgid "Change the width of the clipboard items"
+msgstr "Ancho de las tarjetas del portapapeles"
+
+msgid "Item Height"
+msgstr "Altura del elemento"
+
+msgid "Change the height of the clipboard items"
+msgstr "Altura de las tarjetas del portapapeles"
+
+msgid "Dynamic Item Height"
+msgstr "Altura dinámica"
+
+msgid "Dynamically adjust the height of the clipboard items based on their content. Only works in vertical orientation"
+msgstr "Ajustar la altura al contenido de cada tarjeta en orientación vertical"
+
+msgid "Tab Width"
+msgstr "Ancho de tabulación"
+
+msgid "Change the width of a tab character in the clipboard items"
+msgstr "Espacio que ocupa un tabulador en el texto copiado"
+
+msgid "Header"
+msgstr "Cabecera"
+
+msgid "Show Header"
+msgstr "Mostrar cabecera"
+
+msgid "Show the header"
+msgstr "Mostrar la cabecera de la tarjeta"
+
+msgid "Show Item Title"
+msgstr "Mostrar título"
+
+msgid "Show the title of the item"
+msgstr "Mostrar el título de la tarjeta"
+
+msgid "Header Controls Visibility"
+msgstr "Controles de la cabecera"
+
+msgid "The visibility of the header controls"
+msgstr "Cuándo mostrar los controles de la cabecera"
+
+msgid "Visible"
+msgstr "Siempre visibles"
+
+msgid "Visible on Hover"
+msgstr "Al pasar el puntero"
+
+msgid "Dialog"
+msgstr "Panel"
+
+msgid "Position"
+msgstr "Posición"
+
+msgid "Change the position of the clipboard dialog"
+msgstr "Ubicación del panel del portapapeles"
+
+msgid "Show at Pointer"
+msgstr "Abrir junto al puntero"
+
+msgid "Show the clipboard dialog at the pointer position"
+msgstr "Usar la posición del puntero"
+
+msgid "Show at Text Cursor"
+msgstr "Abrir junto al cursor de texto"
+
+msgid "Show the clipboard dialog at the text cursor position whenever possible, otherwise at the pointer position"
+msgstr "Usar la posición del cursor de texto o, si no está disponible, la del puntero"
+
+msgid "Orientation"
+msgstr "Orientación"
+
+msgid "Select the orientation of the clipboard dialog"
+msgstr "Disposición del panel del portapapeles"
+
+msgid "Top"
+msgstr "Arriba"
+
+msgid "Center"
+msgstr "Centro"
+
+msgid "Bottom"
+msgstr "Abajo"
+
+msgid "Fill"
+msgstr "Rellenar"
+
+msgid "Vertical Position"
+msgstr "Posición vertical"
+
+msgid "Select the vertical position of the clipboard dialog"
+msgstr "Alineación vertical del panel"
+
+msgid "Left"
+msgstr "Izquierda"
+
+msgid "Right"
+msgstr "Derecha"
+
+msgid "Horizontal Position"
+msgstr "Posición horizontal"
+
+msgid "Select the horizontal position of the clipboard dialog"
+msgstr "Alineación horizontal del panel"
+
+msgid "Margins"
+msgstr "Márgenes"
+
+msgid "Change the distance of the dialog from the screen edges"
+msgstr "Distancia entre el panel y los bordes de la pantalla"
+
+msgid "Distance from the top of the screen"
+msgstr "Distancia al borde superior"
+
+msgid "Distance from the right of the screen"
+msgstr "Distancia al borde derecho"
+
+msgid "Distance from the bottom of the screen"
+msgstr "Distancia al borde inferior"
+
+msgid "Distance from the left of the screen"
+msgstr "Distancia al borde izquierdo"
+
+msgid "Animation Duration"
+msgstr "Duración de la animación"
+
+msgid "Duration of opening and closing animations in milliseconds (0 to disable)"
+msgstr "Apertura y cierre en milisegundos. Usa 0 para desactivar las animaciones"
+
+msgid "Auto Hide Search"
+msgstr "Ocultar búsqueda automáticamente"
+
+msgid "Automatically hide the search bar when not focused"
+msgstr "Ocultar el buscador cuando pierda el foco"
+
+msgid "Show Scrollbar"
+msgstr "Mostrar barra de desplazamiento"
+
+msgid "Show a scrollbar when items overflow"
+msgstr "Mostrar una barra cuando los elementos no quepan en el panel"
+
+msgid "Width"
+msgstr "Ancho"
+
+msgid "Change the width of the clipboard dialog"
+msgstr "Ancho del panel del portapapeles"
+
+msgid "Height"
+msgstr "Altura"
+
+msgid "Change the height of the clipboard dialog"
+msgstr "Altura del panel del portapapeles"
+
+msgid "Set the preferred theme"
+msgstr "Elige el tema del portapapeles"
+
+msgid "Yaru"
+msgstr "Yaru"
+
+msgid "Color Scheme"
+msgstr "Esquema de color"
+
+msgid "Set the color scheme of the theme"
+msgstr "Elige los colores del tema"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "High Contrast"
+msgstr "Contraste alto"
+
+msgid "Background Color"
+msgstr "Color de fondo"
+
+msgid "Set the background color of the clipboard dialog"
+msgstr "Fondo del panel del portapapeles"
+
+msgid "Text Color"
+msgstr "Color del texto"
+
+msgid "Set the text color of the clipboard dialog"
+msgstr "Texto del panel del portapapeles"
+
+msgid "Item Color"
+msgstr "Color de los elementos"
+
+msgid "Set the background color of clipboard items"
+msgstr "Fondo de las tarjetas"
+
+msgid "Search Color"
+msgstr "Color del buscador"
+
+msgid "Set the background color of the search bar"
+msgstr "Fondo de la barra de búsqueda"
+
+msgid "Successfully Installed %s"
+msgstr "Se instaló %s"
+
+msgid "Error Installing %s"
+msgstr "Error al instalar %s"
+
+msgid "Successfully Uninstalled %s"
+msgstr "Se desinstaló %s"
+
+msgid "Error Uninstalling %s"
+msgstr "Error al desinstalar %s"
+
+msgid "Manage Highlight.js"
+msgstr "Gestionar Highlight.js"
+
+msgid "Languages"
+msgstr "Idiomas"
+
+msgid "Dependencies"
+msgstr "Dependencias"
+
+msgid "Manage the Highlight.js installation"
+msgstr "Gestionar la instalación de Highlight.js"
+
+msgid "Libgda Not Installed"
+msgstr "Libgda no está instalado"
+
+msgid "Libgda is required to store clipboard history between sessions. Install either libgda 5.0 or 6.0 with SQLite support to use this feature. After installing libgda you will need to log out or restart your system."
+msgstr "Para conservar el historial entre sesiones instala libgda 5.0 o 6.0 con soporte para SQLite. Después cierra la sesión o reinicia el equipo."
+
+msgid "Install Libgda"
+msgstr "Instalar Libgda"
+
+msgid "Highlight.js Not Installed"
+msgstr "Highlight.js no está instalado"
+
+msgid "Highlight.js is required to display syntax highlighted code."
+msgstr "Se necesita Highlight.js para resaltar la sintaxis del código."
+
+msgid "Manual Installation"
+msgstr "Instalación manual"
+
+msgid "You can manually install highlight.js by downloading highlight.min.js from \"Url\" to \"Install Location\"."
+msgstr "Para instalar Highlight.js manualmente descarga highlight.min.js desde la URL indicada y guárdalo en la carpeta de instalación."
+
+msgid "Url"
+msgstr "URL"
+
+msgid "Install Location"
+msgstr "Carpeta de instalación"
+
+msgid "Install"
+msgstr "Instalar"
+
+msgid "GSound Not Installed"
+msgstr "GSound no está instalado"
+
+msgid "GSound is required to play sound effects. Install GSound to use this feature. After installing GSound you will need to log out or restart your system."
+msgstr "Instala GSound para reproducir efectos de sonido. Después cierra la sesión o reinicia el equipo."
+
+msgid "Install GSound"
+msgstr "Instalar GSound"
+
+msgid "Starting Highlight.js Download"
+msgstr "Iniciando la descarga de Highlight.js"
+
+msgid "Successfully Installed Highlight.js"
+msgstr "Se instaló Highlight.js"
+
+msgid "Error Installing Highlight.js"
+msgstr "Error al instalar Highlight.js"
+
+msgid "Locations"
+msgstr "Ubicaciones"
+
+msgid "Data"
+msgstr "Datos"
+
+msgid "Config"
+msgstr "Configuración"
+
+msgid "Cache"
+msgstr "Caché"
+
+msgid "Storage"
+msgstr "Almacenamiento"
+
+msgid "History"
+msgstr "Historial"
+
+msgid "Memory"
+msgstr "Memoria"
+
+msgid "SQLite"
+msgstr "SQLite"
+
+msgid "(recommended)"
+msgstr "(recomendado)"
+
+msgid "JSON"
+msgstr "JSON"
+
+msgid "Database"
+msgstr "Base de datos"
+
+msgid "Select which database type to use for storing your clipboard"
+msgstr "Elige dónde guardar el historial del portapapeles"
+
+msgid "Database Location"
+msgstr "Ubicación de la base de datos"
+
+msgid "Clipboard History"
+msgstr "Al cerrar sesión"
+
+msgid "Choose what to do with your clipboard history when you restart, log out, or shut down your system"
+msgstr "Elige qué conservar al cerrar sesión, reiniciar o apagar el equipo"
+
+msgid "Keep Pinned/Tagged"
+msgstr "Conservar fijados y etiquetados"
+
+msgid "Keep All"
+msgstr "Conservar todo"
+
+msgid "History Length"
+msgstr "Tamaño del historial"
+
+msgid "Select how many items to keep in the clipboard history"
+msgstr "Número máximo de elementos del historial"
+
+msgid "History Time Limit"
+msgstr "Tiempo de conservación"
+
+msgid "Select how many minutes to keep items in the clipboard history. Set to 0 to disable the time limit"
+msgstr "Minutos que se conserva cada elemento. Usa 0 para quitar el límite"
+
+msgid "Behavior"
+msgstr "Comportamiento"
+
+msgid "Paste on Copy"
+msgstr "Pegar al seleccionar"
+
+msgid "Automatically paste clipboard items when selected from clipboard history"
+msgstr "Pegar automáticamente al elegir un elemento del historial"
+
+msgid "Remember Search Query"
+msgstr "Recordar la búsqueda"
+
+msgid "Remember the search query when closing and reopening the clipboard dialog"
+msgstr "Conservar la consulta al volver a abrir el portapapeles"
+
+msgid "Exclude Pinned Items from Main View"
+msgstr "Ocultar fijados en la vista principal"
+
+msgid "Pinned items appear only when searching for pinned items"
+msgstr "Mostrar los elementos fijados solo al buscarlos expresamente"
+
+msgid "Exclude Tagged Items from Main View"
+msgstr "Ocultar etiquetados en la vista principal"
+
+msgid "Tagged items appear only when searching for tagged items"
+msgstr "Mostrar los elementos etiquetados solo al buscarlos expresamente"
+
+msgid "Protect Pinned Items"
+msgstr "Proteger elementos fijados"
+
+msgid "Prevents pinned clipboard items from being deleted"
+msgstr "Evitar que se eliminen los elementos fijados"
+
+msgid "Protect Tagged Items"
+msgstr "Proteger elementos etiquetados"
+
+msgid "Prevents tagged clipboard items from being deleted"
+msgstr "Evitar que se eliminen los elementos etiquetados"
+
+msgid "Sync Primary Clipboard"
+msgstr "Sincronizar la selección primaria"
+
+msgid "Also copy clipboard items to the primary clipboard"
+msgstr "Copiar también los elementos a la selección primaria"
+
+msgid "Update Date on Copy"
+msgstr "Actualizar fecha al copiar"
+
+msgid "Update the copied date of clipboard items when selected from clipboard history"
+msgstr "Actualizar la fecha de copia al seleccionar un elemento del historial"
+
+msgid "Search apps"
+msgstr "Buscar aplicaciones"
+
+msgid "No Apps Found"
+msgstr "No se encontraron aplicaciones"
+
+msgid "Add App Exclusion"
+msgstr "Excluir aplicación"
+
+msgid "Enter the WM Class of the application you want to exclude:"
+msgstr "Introduce la clase de ventana de la aplicación que quieres excluir"
+
+msgid "WM Class"
+msgstr "Clase de ventana (WM Class)"
+
+msgid "No Exclusions"
+msgstr "Sin exclusiones"
+
+msgid "App Exclusions"
+msgstr "Aplicaciones excluidas"
+
+msgid "Exclusions"
+msgstr "Exclusiones"
+
+msgid "Manage App Exclusions"
+msgstr "Gestionar aplicaciones excluidas"
+
+msgid "Manage apps that will be excluded from clipboard history"
+msgstr "El historial omitirá lo que copies en estas aplicaciones"
+
+msgid "Sound"
+msgstr "Sonido"
+
+msgid "Click"
+msgstr "Clic"
+
+msgid "Hum"
+msgstr "Zumbido"
+
+msgid "String"
+msgstr "Cuerda"
+
+msgid "Swing"
+msgstr "Balanceo"
+
+msgid "Message"
+msgstr "Mensaje"
+
+msgid "Message New Instant"
+msgstr "Mensaje instantáneo"
+
+msgid "Bell"
+msgstr "Campana"
+
+msgid "Dialog Warning"
+msgstr "Aviso"
+
+msgid "Feedback"
+msgstr "Indicador y avisos"
+
+msgid "Indicator Display"
+msgstr "Indicador del panel"
+
+msgid "Choose how the clipboard indicator appears in the top panel"
+msgstr "Elige qué mostrar en el panel superior"
+
+msgid "Icon Only"
+msgstr "Solo icono"
+
+msgid "Clipboard Content Only"
+msgstr "Solo contenido"
+
+msgid "Icon and Clipboard Content"
+msgstr "Icono y contenido"
+
+msgid "Wiggle Indicator"
+msgstr "Animar indicador"
+
+msgid "Wiggle the indicator when a clipboard item is copied"
+msgstr "Mover el indicador al copiar un elemento"
+
+msgid "Send Notification"
+msgstr "Enviar notificación"
+
+msgid "Send a notification when a clipboard item is copied"
+msgstr "Mostrar una notificación al copiar un elemento"
+
+msgid "Sound to play when a clipboard item is copied"
+msgstr "Sonido al copiar un elemento"
+
+msgid "Navigation"
+msgstr "Navegación"
+
+msgid "Actions menu"
+msgstr "Menú de acciones"
+
+msgid "Expanded preview"
+msgstr "Vista previa ampliada"
+
+msgid "Navigate"
+msgstr "Navegar"
+
+msgid "Jump to Item"
+msgstr "Ir al elemento"
+
+msgid "Jump to Start"
+msgstr "Ir al inicio"
+
+msgid "Jump to End"
+msgstr "Ir al final"
+
+msgid "Jump to Search"
+msgstr "Ir al buscador"
+
+msgid "Popup Menu"
+msgstr "Menú contextual"
+
+msgid "Select Item Type"
+msgstr "Seleccionar tipo de elemento"
+
+msgid "Open Clipboard Dialog"
+msgstr "Abrir portapapeles"
+
+msgid "Open Emoji Picker"
+msgstr "Abrir selector de emojis"
+
+msgid "Open the dialog directly in emoji picker mode"
+msgstr "Ir directamente al selector de emojis"
+
+msgid "Toggle Incognito Mode"
+msgstr "Alternar modo incógnito"
+
+msgid "Toggle Batch Copy Mode"
+msgstr "Alternar copia por lotes"
+
+msgid "Record copied items into a single grouped card"
+msgstr "Agrupar los elementos copiados en una sola tarjeta"
+
+msgid "Batch Paste Delay"
+msgstr "Pausa entre pegados"
+
+msgid "Delay in milliseconds between sequential pastes"
+msgstr "Milisegundos de espera entre pegados consecutivos"
+
+msgid "Open Clipboard Dialog Behavior"
+msgstr "Al pulsar el atajo del portapapeles"
+
+msgid "Toggle Dialog"
+msgstr "Abrir o cerrar"
+
+msgid "Open / Select Next Item"
+msgstr "Abrir o seleccionar el siguiente"
+
+msgid "Quick Cycle (Paste on Release)"
+msgstr "Recorrer y pegar al soltar"
+
+msgid "Cycle Next Item"
+msgstr "Siguiente elemento"
+
+msgid "Cycle to the next clipboard item without opening the dialog"
+msgstr "Pasar al siguiente elemento sin abrir el panel"
+
+msgid "Cycle Previous Item"
+msgstr "Elemento anterior"
+
+msgid "Cycle to the previous clipboard item without opening the dialog"
+msgstr "Pasar al elemento anterior sin abrir el panel"
+
+msgid "Pin Item"
+msgstr "Fijar elemento"
+
+msgid "Delete Item"
+msgstr "Eliminar elemento"
+
+msgid "Holding shift force deletes"
+msgstr "Mantén pulsada Mayús para forzar la eliminación"
+
+msgid "Edit Item"
+msgstr "Editar elemento"
+
+msgid "Only supported for text and code items"
+msgstr "Solo para texto y código"
+
+msgid "Edit Title"
+msgstr "Editar título"
+
+msgid "Open Menu"
+msgstr "Abrir menú"
+
+msgid "Middle Click Action"
+msgstr "Acción del clic central"
+
+msgid "Paste Item"
+msgstr "Pegar elemento"
+
+msgid "Toggle Multi-Select (Batch Paste)"
+msgstr "Alternar selección múltiple para pegar por lotes"
+
+msgid "Activate Default Action"
+msgstr "Ejecutar acción predeterminada"
+
+msgid "Scroll"
+msgstr "Desplazar"
+
+msgid "Toggle Pinned Search"
+msgstr "Alternar búsqueda de fijados"
+
+msgid "Clear Item Tag/Type"
+msgstr "Quitar filtro de etiqueta o tipo"
+
+msgid "Activate First Item"
+msgstr "Activar primer elemento"
+
+msgid "Next Item Type"
+msgstr "Tipo siguiente"
+
+msgid "Previous Item Type"
+msgstr "Tipo anterior"
+
+msgid "Next Item Tag"
+msgstr "Etiqueta siguiente"
+
+msgid "Previous Item Tag"
+msgstr "Etiqueta anterior"
+
+msgid "Select Item Tag"
+msgstr "Seleccionar etiqueta"
+
+msgid "Swap Scroll Shortcut"
+msgstr "Intercambiar atajos de desplazamiento"
+
+msgid "Swaps scroll shortcuts of cycling item types and item tags"
+msgstr "Intercambiar los atajos para recorrer tipos y etiquetas"
+
+msgid "Cycle Item Type"
+msgstr "Recorrer tipos"
+
+msgid "Cycle Item Tag"
+msgstr "Recorrer etiquetas"
+
+msgid "Set Shortcut"
+msgstr "Asignar atajo"
+
+msgid "Disable Shortcut"
+msgstr "Desactivar atajo"
+
+msgid "Disabled"
+msgstr "Desactivado"
+
+msgid "Switch modes with an empty search"
+msgstr "Cambiar de modo con la búsqueda vacía"

@@ -46,6 +46,8 @@ class DatabaseBackendItem extends GObject.Object {
 	},
 })
 export class HistorySettings extends Adw.PreferencesGroup {
+	readonly storage = new Adw.PreferencesGroup({ title: _('Storage') });
+
 	private readonly _settings: ClipboardSettings;
 
 	private _defaultDatabaseLocation: string;
@@ -103,7 +105,7 @@ export class HistorySettings extends Adw.PreferencesGroup {
 			model,
 			sensitive: false,
 		});
-		this.add(this._databaseBackend);
+		this.storage.add(this._databaseBackend);
 
 		const separator = new Gtk.Separator({
 			orientation: Gtk.Orientation.VERTICAL,
@@ -127,7 +129,7 @@ export class HistorySettings extends Adw.PreferencesGroup {
 			sensitive: false,
 		});
 		this._databaseLocation.connect('activated', () => this.openDatabaseLocation(window));
-		this.add(this._databaseLocation);
+		this.storage.add(this._databaseLocation);
 
 		this._clipboardHistory = new Adw.ComboRow({
 			title: _('Clipboard History'),

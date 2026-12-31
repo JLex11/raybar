@@ -61,7 +61,7 @@ class LinkExclusionsPage extends Adw.NavigationPage {
 
 @registerClass()
 export class LinkItemCustomization extends Adw.ExpanderRow {
-	constructor(prefs: Preferences, window: Adw.PreferencesWindow) {
+	constructor(prefs: Preferences, window: Adw.PreferencesWindow, separateOnly: (row: Adw.PreferencesRow) => void) {
 		super({
 			title: _('Link Item'),
 			subtitle: _('Configure link clipboard items'),
@@ -92,6 +92,9 @@ export class LinkItemCustomization extends Adw.ExpanderRow {
 			model: Gtk.StringList.new([_('Horizontal'), _('Vertical')]),
 		});
 		this.add_row(linkPreviewOrientation);
+		separateOnly(showLinkPreviewImage);
+		separateOnly(linkPreviewImageBackgroundSize);
+		separateOnly(linkPreviewOrientation);
 
 		const linkExclusionsPage = new LinkExclusionsPage(window);
 

@@ -23,7 +23,6 @@ import { BehaviorSettings } from './lib/preferences/general/behaviorSettings.js'
 import { FeedbackSettings } from './lib/preferences/general/feedbackSettings.js';
 import { HistorySettings } from './lib/preferences/general/historySettings.js';
 import { LocationsGroup } from './lib/preferences/general/locationsGroup.js';
-import { VersionSettings } from './lib/preferences/general/versionSettings.js';
 import { DialogShortcuts } from './lib/preferences/shortcuts/dialogShortcuts.js';
 import { ItemActivationShortcuts, ItemShortcuts } from './lib/preferences/shortcuts/itemShortcuts.js';
 import { NavigationShortcuts } from './lib/preferences/shortcuts/navigationShortcuts.js';
@@ -53,6 +52,38 @@ function findHeaderBar(window: Adw.PreferencesWindow): Adw.HeaderBar | null {
 	return null;
 }
 
+function subpage(window: Adw.PreferencesWindow, group: Adw.PreferencesGroup, title: string, sections: Adw.PreferencesGroup[]) {
+	const content = new Adw.PreferencesPage();
+	for (const section of sections) content.add(section);
+	const view = new Adw.ToolbarView({ content });
+	view.add_top_bar(new Adw.HeaderBar());
+	const page = new Adw.NavigationPage({ title, child: view });
+	const row = new Adw.ActionRow({ title, activatable: true });
+	row.add_suffix(new Gtk.Image({ icon_name: Icon.Next }));
+	row.connect('activated', () => window.push_subpage(page));
+	group.add(row);
+	return row;
+}
+
+function recognition(window: Adw.PreferencesWindow, settings: Gio.Settings) {
+	const group = new Adw.PreferencesGroup({ title: _('Image text recognition') });
+	const enabled = new Adw.SwitchRow({ title: _('Index text in copied images') });
+	const languages = new Adw.EntryRow({ title: _('Languages (eng+spa)'), show_apply_button: true });
+	settings.bind('ocr-enabled', enabled, 'active', Gio.SettingsBindFlags.DEFAULT);
+	settings.bind('ocr-enabled', languages, 'sensitive', Gio.SettingsBindFlags.GET);
+	settings.bind('ocr-languages', languages, 'text', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.NO_SENSITIVITY);
+	languages.connect('apply', () => {
+		const value = languages.text.trim();
+		if (!value) settings.reset('ocr-languages');
+		else if (/^[a-zA-Z0-9_]+(?:\+[a-zA-Z0-9_]+)*$/.test(value)) settings.set_string('ocr-languages', value);
+		else window.add_toast(new Adw.Toast({ title: _('Separate language codes with +') }));
+		languages.text = settings.get_string('ocr-languages');
+	});
+	group.add(enabled);
+	group.add(languages);
+	return group;
+}
+
 export default class Preferences extends ExtensionPreferences {
 	private actionsPage?: ActionsPage;
 
@@ -63,76 +94,73 @@ export default class Preferences extends ExtensionPreferences {
 		window.add(this.actionsPage);
 	}
 
-	override async fillPreferencesWindow(window: Adw.PreferencesWindow) {
-		window.default_height = 810;
+	async populate(
+		window: Adw.PreferencesWindow,
+		root: Gio.Settings,
+		appearance: Adw.PreferencesPage,
+		shortcuts: Adw.PreferencesPage,
+		advanced: Adw.PreferencesPage,
+	) {
+		window.default_height = 700;
+		const settings = this.getSettings();
+		migrateSettings(settings);
 
-		// Enable search
-		window.search_enabled = true;
-
-		// Migrate settings
-		migrateSettings(this.getSettings());
-
-		// Add dependencies button to headerbar
-		const headerBar = findHeaderBar(window);
 		const dependenciesButton = new DependenciesWarningButton(this, window);
-		headerBar?.pack_end(dependenciesButton);
+		findHeaderBar(window)?.pack_end(dependenciesButton);
 
-		// General page
-		const general = new Adw.PreferencesPage({
-			name: 'general',
+		const clipboard = new Adw.PreferencesPage({
+			name: 'clipboard',
 			title: _('Clipboard'),
-			icon_name: Icon.Settings,
+			icon_name: Icon.Clipboard,
 		});
-		window.add(general);
-
-		general.add(new HistorySettings(this, window));
+		window.add(clipboard);
+		const history = new HistorySettings(this, window);
+		clipboard.add(history);
+		clipboard.add(new BehaviorSettings(this));
+		clipboard.add(new AppExclusionSettings(this, window));
+		clipboard.add(recognition(window, settings.get_child('image-item')));
+		const cards = new Adw.PreferencesGroup({ title: _('Cards') });
+		const separateOnly = (row: Gtk.Widget) => root.bind('clipboard-in-launcher', row, 'visible',
+			Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
+		const items = new ItemsCustomization(this, window, cards, separateOnly);
+		dependenciesButton.bind_property('hljs', items, 'hljs', GObject.BindingFlags.SYNC_CREATE);
+		clipboard.add(items);
 		const feedback = new FeedbackSettings(this, window);
 		dependenciesButton.bind_property('gsound', feedback, 'gsound', GObject.BindingFlags.SYNC_CREATE);
-		general.add(feedback);
-		general.add(new BehaviorSettings(this));
-		general.add(new AppExclusionSettings(this, window));
-		const dependenciesSettings = new DependenciesSettings(this, window);
-		dependenciesButton.bind_property('hljs', dependenciesSettings, 'hljs', GObject.BindingFlags.SYNC_CREATE);
-		dependenciesButton.connect('hljs-installed', () => dependenciesSettings.openHighlightJsPage());
-		general.add(dependenciesSettings);
-		general.add(new LocationsGroup(this, window));
-		general.add(new VersionSettings(this, window));
+		clipboard.add(feedback);
 
-		// Customization page
-		const customization = new Adw.PreferencesPage({
-			name: 'customization',
-			title: _('Clipboard appearance'),
-			icon_name: Icon.Image,
-		});
-		window.add(customization);
+		const shared = new Adw.PreferencesGroup({ title: _('Clipboard') });
+		appearance.add(shared);
+		subpage(window, shared, _('Clipboard colors'), [new ThemeCustomization(this)]);
+		const separate = subpage(window, shared, _('Separate panel'), [
+			new Profiles(this),
+			new DialogCustomization(this, shared),
+			new ItemCustomization(this, shared),
+			new HeaderCustomization(this, shared),
+			cards,
+		]);
+		separateOnly(separate);
 
-		customization.add(new Profiles(this));
-		customization.add(new DialogCustomization(this));
-		customization.add(new ItemCustomization(this));
-		customization.add(new HeaderCustomization(this));
-		const items = new ItemsCustomization(this, window);
-		dependenciesButton.bind_property('hljs', items, 'hljs', GObject.BindingFlags.SYNC_CREATE);
-		customization.add(items);
-		customization.add(new ThemeCustomization(this));
-
-		// Shortcuts page
-		const shortcuts = new Adw.PreferencesPage({
-			name: 'shortcuts',
-			title: _('Clipboard shortcuts'),
-			icon_name: Icon.Keyboard,
-		});
 		window.add(shortcuts);
-
 		shortcuts.add(new DialogShortcuts(this));
 		shortcuts.add(new ItemShortcuts(this));
-		shortcuts.add(new ItemActivationShortcuts(this));
-		shortcuts.add(new PopupMenuShortcuts());
-		shortcuts.add(new NavigationShortcuts());
 		shortcuts.add(new SearchShortcuts(this));
-		shortcuts.add(new SearchNavigationShortcuts());
 		shortcuts.add(new SearchScrollShortcuts(this));
+		const guide = new Adw.PreferencesGroup();
+		shortcuts.add(guide);
+		subpage(window, guide, _('Keyboard guide'), [
+			new NavigationShortcuts(),
+			new ItemActivationShortcuts(this),
+			new PopupMenuShortcuts(),
+			new SearchNavigationShortcuts(),
+		]);
 
-		// Actions page
+		advanced.add(history.storage);
+		advanced.add(new LocationsGroup(this, window));
+		const dependencies = new DependenciesSettings(this, window);
+		dependenciesButton.bind_property('hljs', dependencies, 'hljs', GObject.BindingFlags.SYNC_CREATE);
+		dependenciesButton.connect('hljs-installed', () => dependencies.openHighlightJsPage());
+		advanced.add(dependencies);
 		await this.reloadActions(window);
 
 		// Register icons

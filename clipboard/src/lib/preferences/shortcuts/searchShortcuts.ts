@@ -52,8 +52,6 @@ export class SearchShortcuts extends Adw.PreferencesGroup {
 
 		const togglePinnedSearch = new ShortcutRow(_('Toggle Pinned Search'), '', true);
 		this.add(togglePinnedSearch);
-		this.add(new ShortcutRow(_('Clear Item Tag/Type'), 'Back'));
-		this.add(new ShortcutRow(_('Activate First Item'), 'Return'));
 
 		const settings: ClipboardSettings = prefs.getSettings();
 		settings.bind('toggle-pinned-search-shortcut', togglePinnedSearch, 'shortcuts', Gio.SettingsBindFlags.DEFAULT);
@@ -64,8 +62,10 @@ export class SearchShortcuts extends Adw.PreferencesGroup {
 @registerClass()
 export class SearchNavigationShortcuts extends Adw.PreferencesGroup {
 	constructor() {
-		super();
+		super({ title: _('Search') });
 
+		this.add(new ShortcutRow(_('Clear Item Tag/Type'), 'Back'));
+		this.add(new ShortcutRow(_('Activate First Item'), 'Return'));
 		this.add(new ShortcutRow(_('Next Item Type'), '<Ctrl>Tab'));
 		this.add(new ShortcutRow(_('Previous Item Type'), '<Ctrl><Shift>Tab'));
 		this.add(new ShortcutRow(_('Next Item Tag'), '<Ctrl>grave'));

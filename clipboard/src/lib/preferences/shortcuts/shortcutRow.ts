@@ -232,7 +232,8 @@ export class ShortcutRow extends Adw.ActionRow {
 		value = value.filter((shortcut) => shortcut !== '');
 
 		this._shortcuts = value;
-		this._shortcutLabel.set_accelerator(value.join(' '));
+		// The pinned filter stores a bare modifier, while GTK expects a key name.
+		this._shortcutLabel.set_accelerator(value.map(key => key === 'Alt' ? 'Alt_L' : key).join(' '));
 		this.notify('shortcuts');
 	}
 

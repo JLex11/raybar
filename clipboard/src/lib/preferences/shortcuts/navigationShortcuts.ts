@@ -12,6 +12,9 @@ export class NavigationShortcuts extends Adw.PreferencesGroup {
 			title: _('Navigation'),
 		});
 
+		this.add(new ShortcutRow(_('Switch modes with an empty search'), '<Shift>Left <Shift>Right'));
+		this.add(new ShortcutRow(_('Actions menu'), '<Ctrl>K'));
+		this.add(new ShortcutRow(_('Expanded preview'), '<Ctrl>P'));
 		this.add(new ShortcutRow(_('Navigate'), 'Tab Up Down Left Right'));
 		this.add(new ShortcutRow(_('Jump to Item'), '<Ctrl>0...9'));
 		this.add(new ShortcutRow(_('Jump to Start'), 'Home'));

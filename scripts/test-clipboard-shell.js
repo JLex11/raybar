@@ -341,6 +341,23 @@ export async function run() {
     const {ensurePreviewFile, getImageInfoAsync} = await import(
         extension.dir.get_uri() + '/clipboard/lib/ui/components/contentPreview.js');
     const originalImage = Gio.File.new_for_uri(image);
+    const {ThumbnailCache} = await import(
+        extension.dir.get_uri() + '/clipboard/lib/ui/items/thumbnailCache.js');
+    const cache = new ThumbnailCache(5);
+    const pair = new GLib.Bytes(new Uint8Array([1, 2]));
+    cache.put('a', pair);
+    cache.put('b', pair);
+    if (!cache.get('a')?.get_bytes().equal(pair))
+        throw new Error('Thumbnail bytes changed');
+    cache.put('c', pair);
+    if (cache.get('b') || !cache.get('a') || !cache.get('c'))
+        throw new Error('Thumbnail eviction ignored recency or byte limit');
+    cache.put('a', new GLib.Bytes(new Uint8Array(6)));
+    if (cache.get('a') || !cache.get('c'))
+        throw new Error('Oversized thumbnail evicted unrelated entries');
+    cache.clear();
+    if (cache.get('c'))
+        throw new Error('Thumbnail cache retained entries after clear');
     const thumbnail = actions.get_parent().get_child('shared-preview.png');
     const cancelled = new Gio.Cancellable();
     const firstPreview = ensurePreviewFile(originalImage, thumbnail, cancelled);

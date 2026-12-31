@@ -60,6 +60,9 @@ try {
     assert((await picker('kaomoji', 'happy')).items.length > 0);
     await request('emoji.recordUsage', {char: dog.baseChar, kind: 'emoji'});
     await request('db.close');
+    assert.deepEqual((await request('db.init', {path, skipEntries: true})).entries, []);
+    assert.ok((await request('db.entries')).entries.length);
+    await request('db.close');
     const {entries} = await request('db.init', {path});
     assert.equal(entries.find(item => item.id === group.id).metadata.items[0].content, text.content);
     assert.equal((await picker('emoji', '')).items[0].baseChar, dog.baseChar);

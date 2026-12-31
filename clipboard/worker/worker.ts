@@ -125,7 +125,7 @@ function selectConflict(type: ItemType, content: string): number | null {
 	return row ? row.id : null;
 }
 
-function initDb(path: string | null): { entries: WorkerEntryDto[] } {
+function initDb({ path, skipEntries }: WorkerRequestMap['db.init']['params']): { entries: WorkerEntryDto[] } {
 	if (db) {
 		db.close();
 		db = null;
@@ -283,7 +283,7 @@ function initDb(path: string | null): { entries: WorkerEntryDto[] } {
 		})();
 	}
 
-	return { entries: getEntries() };
+	return { entries: skipEntries ? [] : getEntries() };
 }
 
 function insertEntry(params: WorkerRequestMap['db.insert']['params']): WorkerRequestMap['db.insert']['result'] {
@@ -1017,7 +1017,7 @@ function dispatch(req: WorkerRequest): unknown {
 		case 'ping':
 			return { ok: true };
 		case 'db.init':
-			return initDb((req.params as WorkerRequestMap['db.init']['params']).path);
+			return initDb(req.params as WorkerRequestMap['db.init']['params']);
 		case 'db.entries':
 			return { entries: getEntries() };
 		case 'db.selectConflict': {

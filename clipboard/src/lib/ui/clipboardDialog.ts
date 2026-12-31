@@ -680,7 +680,10 @@ export class ClipboardDialog extends Clutter.Actor {
 			duration: Math.max(1, duration),
 			mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
 			onComplete: () => {
-				if (this._mode !== 'clipboard' || this._emojiPickerView) return;
+				if (!this.opened || this._mode !== 'clipboard') return;
+				// History already has its first rows. Warm the worker for searches after the reveal.
+				this.ext.bunWorker.start();
+				if (this._emojiPickerView) return;
 				this._pickerPrepareIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
 					this._pickerPrepareIdleId = 0;
 					if (this.opened && this._mode === 'clipboard' && !this._emojiPickerView) {

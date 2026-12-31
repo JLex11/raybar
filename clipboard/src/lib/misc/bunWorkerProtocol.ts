@@ -35,7 +35,7 @@ export interface WorkerRequestMap {
 		result: { ok: true };
 	};
 	'db.init': {
-		params: { path: string | null };
+		params: { path: string | null; skipEntries?: boolean };
 		result: { entries: WorkerEntryDto[] };
 	};
 	'db.entries': {

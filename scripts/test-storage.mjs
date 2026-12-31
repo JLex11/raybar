@@ -109,6 +109,27 @@ try {
     await recovery.entries();
     check(worker.canSearchDatabase, 'Open SQLite database is not searchable');
     await recovery.insert('Text', 'survives restart');
+    const active = worker._process;
+    worker.setPanelOpen(true);
+    worker.suspendIfIdle();
+    check(worker._process === active && !worker._idleId, 'Suspended while the panel was open');
+    worker.setPanelOpen(false);
+    const write = recovery.insert('Text', 'pending at idle');
+    worker.suspendIfIdle();
+    check(worker._process === active, 'Suspended during a write');
+    await write;
+    check(worker._idleId, 'Missing worker idle timer');
+    worker.suspendIfIdle();
+    check(!worker._process && worker.canSearchDatabase, 'Idle worker did not suspend cleanly');
+    const [resumedEntries] = await Promise.all([recovery.entries(), worker.detectLanguage('const n = 1;')]);
+    check(resumedEntries.some(entry => entry.content === 'pending at idle'), 'Lost a write across idle');
+    await new Promise((resolve, reject) => active.wait_check_async(null, (process, result) => {
+        try {
+            resolve(process.wait_check_finish(result));
+        } catch (error) {
+            reject(error);
+        }
+    }));
     worker._process.force_exit();
     const deadline = GLib.get_monotonic_time() + 5 * GLib.USEC_PER_SEC;
     while (worker._process && GLib.get_monotonic_time() < deadline) {
@@ -125,6 +146,13 @@ try {
     check(entries.some(entry => entry.content === 'survives restart'), 'SQLite was not restored');
     await recovery.close();
     check(!worker.canSearchDatabase, 'Database search remains available after close');
+    await worker.request('db.init', {path: null});
+    worker.suspendIfIdle();
+    check(worker._process, 'Suspended an in-memory database');
+    await worker.request('db.close', {});
+    worker.suspendIfIdle();
+    await worker.request('db.close', {});
+    check(!worker._process, 'Closing a suspended database restarted the worker');
     if (GLib.getenv('TEST_GDA')) {
         const {default: Gda} = await import('gi://Gda?version=' + GLib.getenv('TEST_GDA'));
         const {GdaDatabase} = await import(root + '/database/gda.js');

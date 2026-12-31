@@ -55,6 +55,8 @@ export class BunWorkerClient {
 	private _reinitPromise: Promise<void> | null = null;
 	private _destroyed: boolean = false;
 	private _disabled: boolean = false;
+	private _panelOpen = false;
+	private _idleId = 0;
 
 	constructor(private ext: ClipboardHost) {
 		this._bunPath = resolveBunPath();
@@ -71,6 +73,36 @@ export class BunWorkerClient {
 
 	get languages(): Language[] {
 		return this._languages;
+	}
+
+	public setPanelOpen(open: boolean): void {
+		this._panelOpen = open;
+		if (open) this.cancelIdle();
+		else this.scheduleIdle();
+	}
+
+	private cancelIdle(): void {
+		if (!this._idleId) return;
+		GLib.source_remove(this._idleId);
+		this._idleId = 0;
+	}
+
+	private scheduleIdle(): void {
+		this.cancelIdle();
+		if (this._panelOpen || !this._process || this._pending.size) return;
+		this._idleId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT_IDLE, 30, () => {
+			this._idleId = 0;
+			this.suspendIfIdle();
+			return GLib.SOURCE_REMOVE;
+		});
+	}
+
+	private suspendIfIdle(): void {
+		// A null path is an in-memory database. Its only copy lives in this process.
+		if (!this._process || this._panelOpen || this._pending.size || this._readyResolve ||
+			this._reinitPromise || this._lastDbPath === null) return;
+		this._databaseNeedsRestore = this._lastDbPath !== undefined;
+		this.cleanupProcess(true);
 	}
 
 	public start(): boolean {
@@ -165,6 +197,7 @@ export class BunWorkerClient {
 		if (isLifecycleDbOp) {
 			this._lastDbPath = undefined;
 			this._databaseNeedsRestore = false;
+			if (op === 'db.close' && !this._process) return { ok: true };
 		}
 
 		if (!this._process) {
@@ -188,7 +221,7 @@ export class BunWorkerClient {
 
 	private async ensureDbInitialized(path: string | null): Promise<void> {
 		if (!this._reinitPromise) {
-			this._reinitPromise = this.sendRequest('db.init', { path }, 15000)
+			this._reinitPromise = this.sendRequest('db.init', { path, skipEntries: true }, 15000)
 				.then(() => {
 					this._databaseNeedsRestore = false;
 				})
@@ -210,6 +243,7 @@ export class BunWorkerClient {
 		}
 
 		const id = this._nextId++;
+		this.cancelIdle();
 		const payload = `${JSON.stringify({ id, op, params })}\n`;
 		const bytes = this._encoder.encode(payload);
 
@@ -354,6 +388,7 @@ export class BunWorkerClient {
 			this._readyReject = null;
 			this._readyResolve?.();
 			this._readyResolve = null;
+			this.scheduleIdle();
 			return;
 		}
 
@@ -362,6 +397,7 @@ export class BunWorkerClient {
 
 		this._pending.delete(msg.id);
 		GLib.source_remove(pending.timeoutId);
+		this.scheduleIdle();
 
 		if (msg.ok) {
 			pending.resolve(msg.result);
@@ -401,7 +437,8 @@ export class BunWorkerClient {
 		this._pending.clear();
 	}
 
-	private cleanupProcess(): void {
+	private cleanupProcess(graceful = false): void {
+		this.cancelIdle();
 		this._cancellable?.cancel();
 		this._cancellable = null;
 
@@ -414,13 +451,14 @@ export class BunWorkerClient {
 		this._stdout = null;
 		this._stderr = null;
 
-		if (this._process) {
+		// EOF lets the idle worker close SQLite before exiting.
+		if (this._process && !graceful) {
 			try {
 				this._process.force_exit();
 			} catch {
 				// Ignore exit error
 			}
-			this._process = null;
 		}
+		this._process = null;
 	}
 }

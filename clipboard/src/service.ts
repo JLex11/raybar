@@ -77,6 +77,7 @@ export default class ClipboardService extends Extension {
 		this.clipboardDialog.connectObject(
 			'notify::opened',
 			async () => {
+				this.bunWorker.setPanelOpen(!!this.clipboardDialog?.opened);
 				// Update the history when the dialog is closed and an update was scheduled while the dialog was open
 				if (!this.clipboardDialog?.opened && this.updateHistory) {
 					await this.entryTracker?.deleteOldest();

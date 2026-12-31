@@ -87,6 +87,8 @@ export class ClipboardIndicator extends PanelMenu.Button {
 	private readonly _incognitoSwitch: PopupMenu.PopupSwitchMenuItem;
 	private readonly _batchSwitch: PopupMenu.PopupSwitchMenuItem;
 	private _previewWidget?: St.Widget;
+	private _showContent = false;
+	private _pendingPreview: (() => void) | null = null;
 
 	constructor(private ext: ClipboardService) {
 		super(0.5, ext.metadata.name, false);
@@ -174,6 +176,12 @@ export class ClipboardIndicator extends PanelMenu.Button {
 		const showContentIndicator =
 			indicatorDisplay === IndicatorDisplay.ClipboardContentOnly ||
 			indicatorDisplay === IndicatorDisplay.IconAndClipboardContent;
+		this._showContent = showContentIndicator;
+		if (showContentIndicator && this._pendingPreview) {
+			const render = this._pendingPreview;
+			this._pendingPreview = null;
+			render();
+		}
 		const showIconIndicator =
 			indicatorDisplay === IndicatorDisplay.IconOnly ||
 			indicatorDisplay === IndicatorDisplay.IconAndClipboardContent ||
@@ -208,6 +216,10 @@ export class ClipboardIndicator extends PanelMenu.Button {
 	}
 
 	showEntry(entry: ClipboardEntry) {
+		if (!this._showContent) {
+			this._pendingPreview = () => this.showEntry(entry);
+			return;
+		}
 		switch (entry.type) {
 			case ItemType.Text:
 			case ItemType.Code:
@@ -247,6 +259,10 @@ export class ClipboardIndicator extends PanelMenu.Button {
 	}
 
 	showText(text: string, start: boolean = false) {
+		if (!this._showContent) {
+			this._pendingPreview = () => this.showText(text, start);
+			return;
+		}
 		const label = new St.Label({
 			style_class: 'indicator-label',
 			y_align: Clutter.ActorAlign.CENTER,
@@ -266,6 +282,10 @@ export class ClipboardIndicator extends PanelMenu.Button {
 	}
 
 	showImageBytes(bytes: Uint8Array) {
+		if (!this._showContent) {
+			this._pendingPreview = () => this.showImageBytes(bytes);
+			return;
+		}
 		this.previewWidget = new St.Icon({
 			style_class: 'system-status-icon',
 			gicon: Gio.BytesIcon.new(bytes),

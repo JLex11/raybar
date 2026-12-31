@@ -331,9 +331,7 @@ export default class ClipboardService extends Extension {
 		// The extension may have been disabled in the meantime
 		if (entryTracker !== this.entryTracker) return;
 
-		for (const entry of entries) {
-			this.clipboardDialog?.addEntry(entry);
-		}
+		this.clipboardDialog?.addEntries(entries);
 	}
 
 	private async initHistoryTimeout() {

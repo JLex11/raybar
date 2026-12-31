@@ -124,6 +124,10 @@ export class ClipboardScrollView extends St.ScrollView {
 		this._scrollContainer.syncSelectionBadges();
 	}
 
+	public addEntries(entries: ClipboardEntry[]): void {
+		this._scrollContainer.addEntries(entries);
+	}
+
 	public addEntry(entry: ClipboardEntry) {
 		this._scrollContainer.addEntry(entry);
 	}

@@ -177,12 +177,28 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		}
 	}
 
+	public addEntries(entries: ClipboardEntry[]): void {
+		// New copies can arrive while the initial database read is pending.
+		const known = new Set(this._entries);
+		const added = entries.filter(entry => !known.has(entry));
+		for (const entry of added) this.watchEntry(entry);
+		// Individual insertion places the last entry first when timestamps tie.
+		this._entries = added.reverse().concat(this._entries);
+		this._entries.sort((a, b) => b.datetime.compare(a.datetime));
+		this._cycleEntryId = null;
+		this.refreshEntries();
+	}
+
 	public addEntry(entry: ClipboardEntry): void {
 		if (this._entries.includes(entry)) return;
 
 		this._cycleEntryId = null;
-		const insertIndex = this.insertEntrySorted(entry);
+		this.insertEntrySorted(entry);
+		this.watchEntry(entry);
+		this.refreshEntries();
+	}
 
+	private watchEntry(entry: ClipboardEntry): void {
 		// Move item when datetime changes
 		entry.connectObject(
 			'notify::datetime',
@@ -195,39 +211,27 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 			'delete',
 			() => this.removeEntry(entry),
 			'notify::content',
-			() => this.onEntryChanged(entry),
+			() => this.refreshEntries(),
 			'notify::pinned',
-			() => this.onEntryChanged(entry),
+			() => this.refreshEntries(),
 			'notify::tag',
-			() => this.onEntryChanged(entry),
+			() => this.refreshEntries(),
 			'notify::type',
-			() => this.onEntryChanged(entry),
+			() => this.refreshEntries(),
 			'notify::metadata',
-			() => this.onEntryChanged(entry),
+			() => this.refreshEntries(),
 			'notify::title',
-			() => this.onEntryChanged(entry),
+			() => this.refreshEntries(),
 			this,
 		);
-
-		if (this._lastQuery?.query && this.ext.bunWorker?.isAvailable) {
-			this.search(this._lastQuery);
-			return;
-		}
-
-		if (insertIndex < this._renderLimit || this._items.size < this._renderLimit) {
-			this.syncRenderedItems();
-		} else {
-			this._hasMore = true;
-		}
 	}
 
-	private insertEntrySorted(entry: ClipboardEntry): number {
+	private insertEntrySorted(entry: ClipboardEntry): void {
 		let i = 0;
 		while (i < this._entries.length && this._entries[i]!.datetime.compare(entry.datetime) > 0) {
 			i++;
 		}
 		this._entries.splice(i, 0, entry);
-		return i;
 	}
 
 	private moveEntrySorted(entry: ClipboardEntry): void {
@@ -557,7 +561,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		const seq = ++this._searchSeq;
 		this._pendingSearch = null;
 
-		if (query.query.length > 0 && this.ext.bunWorker?.isAvailable) {
+		if (query.query.length > 0 && this.ext.bunWorker?.canSearchDatabase) {
 			this._pendingSearch = this.ext.bunWorker
 				.searchEntries({
 					query: query.query,
@@ -616,10 +620,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		}
 	}
 
-	private onEntryChanged(_entry: ClipboardEntry): void {
-		if (!this._lastQuery) return;
-
-		if (this._lastQuery.query.length > 0 && this.ext.bunWorker?.isAvailable) {
+	private refreshEntries(): void {
+		if (this._lastQuery?.query && this.ext.bunWorker?.canSearchDatabase) {
 			this.search(this._lastQuery);
 			return;
 		}

@@ -1080,6 +1080,10 @@ export class ClipboardDialog extends Clutter.Actor {
 		});
 	}
 
+	public addEntries(entries: ClipboardEntry[]): void {
+		this._scrollView.addEntries(entries);
+	}
+
 	public addEntry(entry: ClipboardEntry): void {
 		this._scrollView.addEntry(entry);
 	}

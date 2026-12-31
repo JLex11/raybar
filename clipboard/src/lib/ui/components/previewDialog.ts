@@ -14,7 +14,7 @@ import { ItemType } from '../../common/constants.js';
 import { registerClass } from '../../common/gjs.js';
 import { CustomColorScheme } from '../../common/settings.js';
 import { ClipboardEntry, CodeMetadata, GroupMetadata, GroupSubItem } from '../../database/database.js';
-import { ensurePreviewFile, getImageInfoAsync, getPreviewFileForDisplay } from './contentPreview.js';
+import { ensurePreviewFile, getImageInfoAsync, getPreviewFileForDisplay, resolvePreviewUriAsync } from './contentPreview.js';
 import { EditDialog } from './editDialog.js';
 
 const INITIAL_PREVIEW_LIMIT = 65536;
@@ -726,11 +726,18 @@ export class PreviewDialog extends ModalDialog.ModalDialog {
 			card.add_child(cardHeader);
 
 			if (item.type === ItemType.Image) {
-				const safeUri = item.content.replace(/"/g, '\\"');
 				const thumb = new St.Widget({
 					style_class: 'clipboard-item-preview-group-thumb',
-					style: `background-image: url("${safeUri}"); background-size: contain; background-repeat: no-repeat; background-position: left center;`,
 					x_expand: true,
+				});
+				let destroyed = false;
+				thumb.connect('destroy', () => { destroyed = true; });
+				resolvePreviewUriAsync(this.ext, Gio.File.new_for_uri(item.content), this._cancellable).then(uri => {
+					if (!uri || destroyed) return;
+					const safeUri = uri.replace(/"/g, '\\"');
+					thumb.style = `background-image: url("${safeUri}"); background-size: contain; background-repeat: no-repeat; background-position: left center;`;
+				}).catch((error: unknown) => {
+					if (!destroyed) this.ext.logger.error(error);
 				});
 				card.add_child(thumb);
 			} else if (item.type === ItemType.Color) {

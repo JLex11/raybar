@@ -388,7 +388,7 @@ export class ClipboardDialog extends Clutter.Actor {
 	private readonly _scrollView: ClipboardScrollView;
 	private readonly _list = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL,
 		x_expand: true, y_expand: true, min_width: 0, clip_to_allocation: true });
-	private readonly _heading = new St.BoxLayout({ style_class: 'history-heading', visible: false });
+	private readonly _heading = new St.BoxLayout({ style_class: 'history-heading' });
 	private readonly _sectionName = label(_('Recent'), '', true);
 	private readonly _count = label('');
 	private readonly _card = new St.BoxLayout({ orientation: Clutter.Orientation.VERTICAL,
@@ -488,7 +488,7 @@ export class ClipboardDialog extends Clutter.Actor {
 
 		// Clipped body container so mode height transitions stay smooth
 		this._bodyContainer = new St.BoxLayout({
-			orientation: Clutter.Orientation.VERTICAL,
+			orientation: Clutter.Orientation.HORIZONTAL,
 			clip_to_allocation: true,
 			x_expand: true,
 			y_expand: true,
@@ -514,6 +514,7 @@ export class ClipboardDialog extends Clutter.Actor {
 		this._list.add_child(this._heading);
 		this._list.add_child(this._scrollView);
 		this._bodyContainer.add_child(this._list);
+		this._card.set_pivot_point(1, 0.5);
 		this._bodyContainer.add_child(this._card);
 		this._scrollView.onResults = first => {
 			if (!this._launcher || this._mode !== 'clipboard') return;
@@ -702,7 +703,8 @@ export class ClipboardDialog extends Clutter.Actor {
 					if (this._emojiPickerView) {
 						this._emojiPickerView.restoreCategoryGrid();
 					} else {
-						// Resolve the category bar's theme and icon sizes before the first switch.
+						// Resolve both toolbars' icon sizes before the first switch.
+						this._header.toolbar.get_preferred_height(this._bodyContainer.width);
 						this.prepareEmojiPicker().get_preferred_height(this._bodyContainer.width);
 					}
 					return GLib.SOURCE_REMOVE;
@@ -956,11 +958,14 @@ export class ClipboardDialog extends Clutter.Actor {
 			if (!this._launcher || this._expanded) this.selectPreview(null);
 		}
 		this._header.toolbar.visible = !!this._launcher && !history;
-		this._historyBar.visible = this._heading.visible = history;
-		this._bodyContainer.orientation = history ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
+		this._historyBar.visible = history;
 		this._card.visible = history && !!this._current;
+		if (!history) {
+			this._list.hide();
+			return;
+		}
 		this.layoutPreview();
-		if (history && (!this._current || !this._current.visible)) {
+		if (!this._current?.visible) {
 			this.selectPreview(this._scrollView.firstResult);
 			if (!this._current) this.drawPreview();
 		}
@@ -970,10 +975,10 @@ export class ClipboardDialog extends Clutter.Actor {
 		this._list.visible = this._mode === 'clipboard' && !this._expanded;
 		this._header.visible = !this._expanded;
 		this._expandButton.visible = !this._expanded && !!this._current;
-		this._card.style_class = this._expanded ? 'history-expanded' : 'history-card';
+		const style = this._expanded ? 'history-expanded' : 'history-card';
+		if (this._card.style_class !== style) this._card.style_class = style;
 		this._card.x_expand = this._expanded;
 		this._card.width = this._launcher && !this._expanded ? Math.round(this._launcher.width * 0.51) : -1;
-		this._card.set_pivot_point(1, 0.5);
 	}
 
 	private selectPreview(item: ClipboardItem | null, fromFocus = false) {
@@ -1092,7 +1097,7 @@ export class ClipboardDialog extends Clutter.Actor {
 				key === Clutter.KEY_3 || key === Clutter.KEY_KP_3 ? 'kaomoji' : null;
 			if (mode) {
 				this.setMode(mode);
-				this._header.searchEntry.grab_key_focus();
+				if (!this._header.searchEntry.clutter_text.has_key_focus()) this._header.searchEntry.grab_key_focus();
 				return Clutter.EVENT_STOP;
 			}
 		}
@@ -1286,7 +1291,7 @@ export class ClipboardDialog extends Clutter.Actor {
 			this._header.searchEntry.text = '';
 		}
 		this._header.setSection(picker.categoryName);
-		if (this.opened) {
+		if (this.opened && !this._header.searchEntry.clutter_text.has_key_focus()) {
 			this._header.searchEntry.grab_key_focus();
 		}
 	}

@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import { AlertDialogBase, chooseDialog } from '../dialogs.js';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
@@ -13,7 +14,6 @@ import { registerClass } from '../../common/gjs.js';
 import { Icon } from '../../common/icons.js';
 import { ClipboardSettings } from '../../common/settings.js';
 
-Gio._promisify(Adw.AlertDialog.prototype, 'choose');
 
 @registerClass({
 	Signals: {
@@ -159,7 +159,7 @@ class AppSelectionPopover extends Gtk.Popover {
 		exclusion: GObject.ParamSpec.string('exclusion', null, null, GObject.ParamFlags.READABLE, ''),
 	},
 })
-class WMClassExclusionDialog extends Adw.AlertDialog {
+class WMClassExclusionDialog extends AlertDialogBase {
 	private readonly _entry: Adw.EntryRow;
 
 	constructor() {
@@ -263,7 +263,7 @@ class AppExclusionsGroup extends Adw.PreferencesGroup {
 		// Dialog
 		addExclusion.connect('clicked', async () => {
 			const addExclusionDialog = new WMClassExclusionDialog();
-			const response = await addExclusionDialog.choose(window, null);
+			const response = await chooseDialog(addExclusionDialog, window);
 			if (response === 'add') {
 				this._listModel.append(addExclusionDialog.exclusion);
 				this.notify('exclusions');

@@ -1,5 +1,5 @@
 import Adw from 'gi://Adw';
-import Gio from 'gi://Gio';
+import { AlertDialogBase, chooseDialog } from '../dialogs.js';
 import Gtk from 'gi://Gtk';
 
 import { gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -11,10 +11,9 @@ import { Icon } from '../../common/icons.js';
 import { ActionDefaultsPage } from './actionDefaults.js';
 import { ActionsGroup } from './actionsGroup.js';
 
-Gio._promisify(Adw.AlertDialog.prototype, 'choose');
 
 @registerClass()
-class ResetDialog extends Adw.AlertDialog {
+class ResetDialog extends AlertDialogBase {
 	constructor(props: Partial<Adw.AlertDialog.ConstructorProps>) {
 		super(props);
 
@@ -27,7 +26,7 @@ class ResetDialog extends Adw.AlertDialog {
 }
 
 @registerClass()
-class RestoreDialog extends Adw.AlertDialog {
+class RestoreDialog extends AlertDialogBase {
 	constructor(props: Partial<Adw.AlertDialog.ConstructorProps>) {
 		super(props);
 
@@ -119,7 +118,7 @@ export class ActionsPage extends Adw.PreferencesPage {
 			),
 		});
 
-		const response = await resetDialog.choose(this.window, null);
+		const response = await chooseDialog(resetDialog, this.window);
 		if (response !== 'restore') return;
 
 		this._config = mergeConfig(this._config, defaultConfig(this.prefs));
@@ -136,7 +135,7 @@ export class ActionsPage extends Adw.PreferencesPage {
 			body: _('Resetting the actions will delete all custom actions'),
 		});
 
-		const response = await resetDialog.choose(this.window, null);
+		const response = await chooseDialog(resetDialog, this.window);
 		if (response !== 'reset') return;
 
 		this._config = defaultConfig(this.prefs);

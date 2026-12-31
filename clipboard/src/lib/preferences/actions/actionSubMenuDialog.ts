@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import { AlertDialogBase } from '../dialogs.js';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 
@@ -12,7 +13,7 @@ import { registerClass } from '../../common/gjs.js';
 		'action-submenu': GObject.ParamSpec.jsobject('action-submenu', null, null, GObject.ParamFlags.READABLE),
 	},
 })
-export class ActionSubmenuDialog extends Adw.AlertDialog {
+export class ActionSubmenuDialog extends AlertDialogBase {
 	private readonly _actionSubmenu: ActionSubmenu;
 	private readonly _suggestedId: string;
 

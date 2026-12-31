@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import { DialogBase, presentDialog, setDialogChild } from '../dialogs.js';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gdk from 'gi://Gdk';
@@ -69,16 +70,18 @@ function isValidBinding(keyval: number, keycode: number, mask: Gdk.ModifierType)
 		},
 	},
 })
-class ShortcutDialog extends Adw.Dialog {
+class ShortcutDialog extends DialogBase {
 	private _shortcutsInhibited: boolean;
 	private readonly _controller: Gtk.EventControllerKey;
 
 	constructor() {
-		super({
-			title: _('Set Shortcut'),
-			content_width: 400,
-			content_height: 300,
-		});
+		super({ title: _('Set Shortcut') });
+		if (Adw.Dialog && this instanceof Adw.Dialog) {
+			this.content_width = 400;
+			this.content_height = 300;
+		} else {
+			(this as unknown as Gtk.Window).set_default_size(400, 300);
+		}
 
 		// Setup event interruption
 		this._shortcutsInhibited = false;
@@ -94,7 +97,7 @@ class ShortcutDialog extends Adw.Dialog {
 		// Set up the dialog
 		const view = new Adw.ToolbarView();
 		view.add_top_bar(new Adw.HeaderBar());
-		this.set_child(view);
+		setDialogChild(this, view);
 
 		const box = new Gtk.Box({
 			hexpand: true,
@@ -241,7 +244,7 @@ export class ShortcutRow extends Adw.ActionRow {
 		if (this._canEdit) {
 			const dialog = new ShortcutDialog();
 			dialog.connect('shortcut-entered', (_dialog, s: string) => (this.shortcuts = [s]));
-			dialog.present(this);
+			presentDialog(dialog, this);
 		}
 	}
 }

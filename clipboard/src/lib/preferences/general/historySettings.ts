@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import { presentDialog } from '../dialogs.js';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
@@ -266,7 +267,7 @@ export class HistorySettings extends Adw.PreferencesGroup {
 		if (backend === DatabaseBackend.Sqlite) {
 			if (!this._sqliteAvailable) {
 				const gdaDialog = new GdaDialog();
-				gdaDialog.present(this.window);
+				presentDialog(gdaDialog, this.window);
 			}
 		} else {
 			this._databaseBackend.selected = DatabaseBackend.Sqlite - 1;

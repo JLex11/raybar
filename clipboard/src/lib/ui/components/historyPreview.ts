@@ -274,7 +274,9 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			if (folder && !expanded) info(_('Location'), folder.get_basename() || folder.get_uri());
 			visual.child = new St.Icon({ icon_name: 'text-x-generic-symbolic', icon_size: 56 });
 			const settings = ext.settings.get_child('file-item');
-			watch(settings);
+			settings.connectObject('changed::file-preview-visibility', refresh,
+				'changed::file-preview-types', refresh, 'changed::file-preview-exclusion-patterns', refresh,
+				'changed::background-size', refresh, head);
 			const visibility = settings.get_enum('file-preview-visibility');
 			let details: St.Label | null = null;
 			if (file.is_native() && !expanded) {
@@ -314,9 +316,15 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 				if (cancel.is_cancelled()) return preview.destroy();
 				if (preview instanceof ImagePreview) preview.backgroundSize = settings.get_enum('background-size');
 				if (preview instanceof TextPreview) {
-					settings.bind('syntax-highlighting', preview, 'syntax-highlighting', Gio.SettingsBindFlags.DEFAULT);
-					settings.bind('show-line-numbers', preview, 'show-line-numbers', Gio.SettingsBindFlags.DEFAULT);
-					ext.settings.bind('tab-width', preview, 'tab-width', Gio.SettingsBindFlags.DEFAULT);
+					const syncText = () => {
+						preview.syntaxHighlighting = settings.get_boolean('syntax-highlighting');
+						preview.showLineNumbers = settings.get_boolean('show-line-numbers');
+						preview.tabWidth = ext.settings.get_int('tab-width');
+					};
+					settings.connectObject('changed::syntax-highlighting', syncText,
+						'changed::show-line-numbers', syncText, preview);
+					ext.settings.connectObject('changed::tab-width', syncText, preview);
+					syncText();
 				}
 				visual.child?.destroy();
 				visual.child = preview;

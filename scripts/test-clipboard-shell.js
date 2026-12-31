@@ -297,6 +297,9 @@ export async function run() {
     if (!popup._content.has_style_class_name(glassTarget) || dialog._dialog.has_style_class_name(glassTarget))
         throw new Error('Preview changed blur ownership');
     const image = Gio.File.new_for_path(GLib.getenv('SHELL_BACKGROUND_IMAGE')).get_uri();
+    const previewFile = actions.get_parent().get_child('preview.txt');
+    previewFile.replace_contents(new TextEncoder().encode('first\nsecond\n'), null, false,
+        Gio.FileCreateFlags.PRIVATE, null);
     const fixtures = [
         ['Text', 'Keep the selection when switching views.\n\nCheck contrast on light and dark backgrounds.', null, 'Design notes'],
         ['Code', 'const filter = (items, q) => {\n  const term = q.toLowerCase()\n  return items.filter(item =>\n    item.title.toLowerCase()\n      .includes(term)\n  )\n}', {language: {id: 'typescript', name: 'TypeScript'}}, 'Filter results'],
@@ -305,6 +308,7 @@ export async function run() {
         ['Link', 'https://developer.gnome.org', {title: 'GNOME Developer', description: 'Guides and resources for GNOME developers.'}],
         ['Image', image, null, 'Landscape.png'],
         ['File', image],
+        ['File', previewFile.get_uri()],
         ['Files', image + '\n' + image],
         ['Group', '', {items: [{type: 'Color', content: '#8671F2'}, {type: 'Text', content: 'Design notes'}]}, 'Project resources'],
     ];
@@ -334,6 +338,14 @@ export async function run() {
         await sleep(80);
         if (!dialog._visual?.child?.mapped || dialog._card.height > dialog.height)
             throw new Error('Missing or overflowing preview for ' + type);
+        if (example.content === previewFile.get_uri()) {
+            const fileSettings = settings.get_child('file-item');
+            const initial = fileSettings.get_boolean('show-line-numbers');
+            await waitFor(() => dialog._visual.child?.showLineNumbers === initial, 'Missing text file preview');
+            fileSettings.set_boolean('show-line-numbers', !initial);
+            await waitFor(() => dialog._visual.child?.showLineNumbers === !initial, 'Stale text preview settings');
+            fileSettings.set_boolean('show-line-numbers', initial);
+        }
         dialog.togglePreview();
         await sleep(60);
         if (!dialog._expanded || !dialog._visual?.child?.mapped)

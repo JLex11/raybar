@@ -106,8 +106,6 @@
   margin: 0;
 }
 
-.clipboard-dialog .dialog-header .dialog-mode-switcher,
-.clipboard-dialog .dialog-header .clipboard-search-entry,
 .clipboard-dialog .emoji-picker .emoji-grid-scroll,
 .clipboard-dialog .clipboard-scroll-view .clipboard-item {
   border-radius: 14px;
@@ -117,15 +115,6 @@
 .clipboard-dialog .emoji-picker .emoji-grid-scroll .emoji-cell,
 .clipboard-dialog .emoji-picker .emoji-grid-scroll .kaomoji-cell {
   border-radius: 10px;
-}
-
-.clipboard-dialog .dialog-header .dialog-mode-switcher {
-  margin-right: 8px;
-}
-
-.clipboard-dialog .dialog-header .dialog-mode-switcher:rtl {
-  margin-right: 0;
-  margin-left: 8px;
 }
 
 .clipboard-dialog.spotlight-embedded .spotlight-header {
@@ -362,7 +351,6 @@
   border-radius: 9px;
   background-size: contain;
   background-repeat: no-repeat;
-  background-position: center;
 }
 .history-visual .history-lines { spacing: 7px; }
 .history-code, .history-link, .history-member {

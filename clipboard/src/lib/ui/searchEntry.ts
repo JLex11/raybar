@@ -314,10 +314,10 @@ export class SearchEntry extends St.Entry {
 
 	constructor(private ext: ClipboardService) {
 		super({
-			style_class: 'clipboard-search-entry',
+			style_class: 'spotlight-composer',
 			hint_text: _('Type to search'),
 			can_focus: true,
-			x_align: Clutter.ActorAlign.CENTER,
+			x_align: Clutter.ActorAlign.FILL,
 			x_expand: true,
 		});
 

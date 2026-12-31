@@ -19,11 +19,6 @@
 			-st-icon-style: symbolic;
 		}
 
-		.dialog-mode-kaomoji-label {
-			font-size: 0.95em;
-			font-weight: bold;
-		}
-
 		&:hover {
 			background-color: transparentize($fg_color, 0.88);
 			color: $fg_color;
@@ -47,14 +42,6 @@
 .emoji-picker {
 	spacing: $base_padding;
 	padding: $base_padding * 1.5 $base_padding * 2.5 $base_padding * 1.5 $base_padding * 2.5;
-
-	&.horizontal {
-		// Height is matched dynamically to _scrollView / item-height in ClipboardDialog.syncPickerHeight()
-	}
-
-	&.vertical {
-		min-height: 18em;
-	}
 
 	.emoji-picker-topbar {
 		spacing: $base_padding;
@@ -185,23 +172,6 @@
 		.emoji-picker-empty {
 			padding: $base_padding * 4;
 			color: transparentize($fg_color, 0.45);
-		}
-	}
-
-	.emoji-picker-status {
-		spacing: $base_padding;
-		padding: 0 2px;
-		height: to_em(22px);
-		min-height: to_em(22px);
-
-		.emoji-picker-status-name {
-			@include fontsize(8.5pt);
-			color: transparentize($fg_color, 0.25);
-		}
-
-		.emoji-picker-status-hint {
-			@include fontsize(8pt);
-			color: transparentize($fg_color, 0.5);
 		}
 	}
 }

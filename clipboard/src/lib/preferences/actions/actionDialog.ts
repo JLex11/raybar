@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import { AlertDialogBase } from '../dialogs.js';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
@@ -223,7 +224,7 @@ class SelectTypesRow extends Adw.ActionRow {
 		action: GObject.ParamSpec.jsobject('action', null, null, GObject.ParamFlags.READABLE),
 	},
 })
-export class ActionDialog extends Adw.AlertDialog {
+export class ActionDialog extends AlertDialogBase {
 	private _action: Action | null;
 	private readonly _suggestedId: string;
 

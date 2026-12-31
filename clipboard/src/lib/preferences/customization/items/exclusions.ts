@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import { AlertDialogBase, presentDialog } from '../../dialogs.js';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
@@ -70,7 +71,7 @@ class GlobSyntaxPopover extends Gtk.Popover {
 		pattern: GObject.ParamSpec.string('pattern', null, null, GObject.ParamFlags.READABLE, ''),
 	},
 })
-class AddExclusionPatternDialog extends Adw.AlertDialog {
+class AddExclusionPatternDialog extends AlertDialogBase {
 	private _pattern: string = '';
 
 	private readonly _patternEntry: Adw.EntryRow;
@@ -266,7 +267,7 @@ export class ExclusionsGroup extends Adw.PreferencesGroup {
 		});
 
 		this.header_suffix!.connect('clicked', () => {
-			addFileExclusionPatternDialog.present(window);
+			presentDialog(addFileExclusionPatternDialog, window);
 		});
 
 		const list = new Gtk.ListBox({ css_classes: ['boxed-list'], selection_mode: Gtk.SelectionMode.NONE });

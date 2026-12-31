@@ -20,7 +20,7 @@ export SPOTLIGHT_TEST_RECEIVER="$PWD/scripts/test-paste-target.mjs"
 export LIBGL_ALWAYS_SOFTWARE=1
 check_session() {
     grep -q 'Spotlight shell checks passed' "$1"
-    if grep -E 'JS ERROR|Gjs-CRITICAL|St-CRITICAL|Clutter-CRITICAL|_cogl_framebuffer_add_dependency' "$1"; then
+    if grep -E 'JS ERROR|Gjs-CRITICAL|Gjs-WARNING.*was disposed|St-CRITICAL|Clutter-CRITICAL|_cogl_framebuffer_add_dependency' "$1"; then
         exit 1
     fi
 }

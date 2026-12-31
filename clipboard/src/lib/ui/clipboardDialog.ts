@@ -198,8 +198,6 @@ class ClipboardDialogHeader extends St.Widget {
 
 		// Center
 		this.searchEntry = new SearchEntry(ext);
-		this.searchEntry.style_class = 'spotlight-composer';
-		this.searchEntry.x_align = Clutter.ActorAlign.FILL;
 		this.searchEntry.connect('search', (_src, query: SearchQuery) => {
 			this.updateChipStates(query);
 		});

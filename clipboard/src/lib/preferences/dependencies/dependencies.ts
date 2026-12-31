@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import { AlertDialogBase, DialogBase, presentDialog, setDialogChild } from '../dialogs.js';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
@@ -61,7 +62,7 @@ async function checkHighlightJS(prefs: ExtensionPreferences): Promise<boolean> {
 }
 
 @registerClass()
-class GuideDialog extends Adw.Dialog {
+class GuideDialog extends DialogBase {
 	constructor(
 		title: string,
 		subtitle: string,
@@ -77,7 +78,7 @@ class GuideDialog extends Adw.Dialog {
 			extend_content_to_top_edge: true,
 		});
 		toolbarView.add_top_bar(new Adw.HeaderBar());
-		this.set_child(toolbarView);
+		setDialogChild(this, toolbarView);
 
 		const content = new Gtk.Box({
 			orientation: Gtk.Orientation.VERTICAL,
@@ -174,7 +175,7 @@ export class GdaDialog extends GuideDialog {
 }
 
 @registerClass()
-class HljsDialog extends Adw.AlertDialog {
+class HljsDialog extends AlertDialogBase {
 	constructor(prefs: ExtensionPreferences) {
 		super({
 			heading: _('Highlight.js Not Installed'),
@@ -435,15 +436,15 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 		const actionGroup = new Gio.SimpleActionGroup();
 
 		const libgdaAction = Gio.SimpleAction.new('libgda', null);
-		libgdaAction.connect('activate', () => gdaDialog.present(window));
+		libgdaAction.connect('activate', () => presentDialog(gdaDialog, window));
 		actionGroup.add_action(libgdaAction);
 
 		const gsoundAction = Gio.SimpleAction.new('gsound', null);
-		gsoundAction.connect('activate', () => gsoundDialog.present(window));
+		gsoundAction.connect('activate', () => presentDialog(gsoundDialog, window));
 		actionGroup.add_action(gsoundAction);
 
 		const hljsAction = Gio.SimpleAction.new('hljs', null);
-		hljsAction.connect('activate', () => hljsDialog.present(window));
+		hljsAction.connect('activate', () => presentDialog(hljsDialog, window));
 		actionGroup.add_action(hljsAction);
 
 		this.insert_action_group('dependencies', actionGroup);
@@ -482,7 +483,7 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 					// Open dialog for the first time if hljs is not installed
 					const settings: ClipboardSettings = prefs.getSettings();
 					if (!settings.get_boolean('disable-hljs-dialog')) {
-						hljsDialog.present(window);
+						presentDialog(hljsDialog, window);
 					}
 				}
 

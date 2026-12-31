@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import { AlertDialogBase, chooseDialog } from '../dialogs.js';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gdk from 'gi://Gdk';
@@ -21,12 +22,11 @@ import { NestedListBox } from '../utils.js';
 import { AddActionDialog, EditActionDialog, TypesBox } from './actionDialog.js';
 import { AddActionSubmenuDialog, EditActionSubmenuDialog } from './actionSubMenuDialog.js';
 
-Gio._promisify(Adw.AlertDialog.prototype, 'choose');
 
 const ShortcutLabel = ('ShortcutLabel' in Gtk && !('ShortcutLabel' in Adw) ? (Gtk as typeof Adw) : Adw).ShortcutLabel;
 
 @registerClass()
-class DeleteDialog extends Adw.AlertDialog {
+class DeleteDialog extends AlertDialogBase {
 	constructor(props: Partial<Adw.AlertDialog.ConstructorProps>) {
 		super(props);
 
@@ -158,7 +158,7 @@ class ActionSubmenuRow extends ActionSubmenuRowBase {
 	private async add() {
 		const addActionDialog = new AddActionDialog(null);
 
-		const response = await addActionDialog.choose(this.window, null);
+		const response = await chooseDialog(addActionDialog, this.window);
 		if (response !== 'add' || addActionDialog.action === null) return;
 
 		this._actionsList.listbox.append(this.createRow(addActionDialog.action));
@@ -169,7 +169,7 @@ class ActionSubmenuRow extends ActionSubmenuRowBase {
 	private async edit() {
 		const editSubmenuDialog = new EditActionSubmenuDialog(this.actionSubmenu);
 
-		const response = await editSubmenuDialog.choose(this.window, null);
+		const response = await chooseDialog(editSubmenuDialog, this.window);
 		if (response !== 'edit') return;
 
 		this.title = this.actionSubmenu.name;
@@ -182,7 +182,7 @@ class ActionSubmenuRow extends ActionSubmenuRowBase {
 			body: _('Deleting the submenu will delete all actions in the submenu'),
 		});
 
-		const response = await deleteSubmenuDialog.choose(this.window, null);
+		const response = await chooseDialog(deleteSubmenuDialog, this.window);
 		if (response !== 'delete') return;
 
 		this.emit('delete');
@@ -432,7 +432,7 @@ class ActionRow extends ActionRowBase {
 	private async edit() {
 		const editActionDialog = new EditActionDialog(this.action);
 
-		const response = await editActionDialog.choose(this.window, null);
+		const response = await chooseDialog(editActionDialog, this.window);
 		if (response !== 'save') return;
 
 		this._nameLabel.label = this.action.name;
@@ -446,7 +446,7 @@ class ActionRow extends ActionRowBase {
 	private async delete() {
 		const deleteActionDialog = new DeleteDialog({ heading: _('Delete Action?') });
 
-		const response = await deleteActionDialog.choose(this.window, null);
+		const response = await chooseDialog(deleteActionDialog, this.window);
 		if (response !== 'delete') return;
 
 		this.emit('delete');
@@ -617,7 +617,7 @@ export class ActionsGroup extends Adw.PreferencesGroup {
 	private async addAction() {
 		const addActionDialog = new AddActionDialog(null);
 
-		const response = await addActionDialog.choose(this.window, null);
+		const response = await chooseDialog(addActionDialog, this.window);
 		if (response !== 'add' || addActionDialog.action === null) return;
 
 		this._actions.push(addActionDialog.action);
@@ -628,7 +628,7 @@ export class ActionsGroup extends Adw.PreferencesGroup {
 	private async addSubmenu() {
 		const addActionSubmenuDialog = new AddActionSubmenuDialog(null);
 
-		const response = await addActionSubmenuDialog.choose(this.window, null);
+		const response = await chooseDialog(addActionSubmenuDialog, this.window);
 		if (response !== 'add') return;
 
 		this._actions.push(addActionSubmenuDialog.actionSubmenu);

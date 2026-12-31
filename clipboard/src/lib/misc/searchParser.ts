@@ -368,6 +368,9 @@ export function buildSearchSnippet(
 
 	const firstMatch = findFirstMatchIndex(content, parsed);
 	if (firstMatch === -1) return null;
+	if (content.length <= maxChars && firstMatch < maxChars - 120 && !content.includes('\n')) {
+		return { text: content, startLine: 1, matchRanges: collectMatchRanges(content, parsed) };
+	}
 
 	// Compute 1-based line number and line boundaries for the first match
 	let matchLine = 1;

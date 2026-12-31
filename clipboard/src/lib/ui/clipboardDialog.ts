@@ -398,6 +398,7 @@ export class ClipboardDialog extends Clutter.Actor {
 	private _returnToSearch = true;
 	private _emojiPickerView: EmojiPickerView | null = null;
 	private _pickerPrepareIdleId = 0;
+	private _releaseGridId = 0;
 	private _historyCount = { matched: 0, total: 0 };
 	private _mode: DialogMode = 'clipboard';
 	private readonly _batchBarContainer: St.Widget;
@@ -606,6 +607,7 @@ export class ClipboardDialog extends Clutter.Actor {
 
 	override destroy() {
 		this.cancelPickerPreparation();
+		this.cancelGridRelease();
 		this._dialog.remove_all_transitions();
 		this._scrollView.onResults = null;
 		this.selectPreview(null);
@@ -665,6 +667,7 @@ export class ClipboardDialog extends Clutter.Actor {
 		}
 
 		this._grab = grab;
+		this.cancelGridRelease();
 		Main.layoutManager.emit('system-modal-opened');
 
 		this._dialog.opacity = 112;
@@ -702,6 +705,12 @@ export class ClipboardDialog extends Clutter.Actor {
 		this._pickerPrepareIdleId = 0;
 	}
 
+	private cancelGridRelease(): void {
+		if (!this._releaseGridId) return;
+		GLib.source_remove(this._releaseGridId);
+		this._releaseGridId = 0;
+	}
+
 	private leaveLauncher(goBack: boolean) {
 		const launcher = this._launcher;
 		if (!launcher) return;
@@ -737,6 +746,13 @@ export class ClipboardDialog extends Clutter.Actor {
 				global.compositor.enable_unredirect();
 				this.leaveLauncher(goBack);
 				if (!this.ext.settings.get_boolean('remember-search')) this._header.searchEntry.clearFilters();
+				if (this._emojiPickerView) {
+					this._releaseGridId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
+						this._releaseGridId = 0;
+						this._emojiPickerView?.releaseGrid();
+						return GLib.SOURCE_REMOVE;
+					});
+				}
 				this.emit('modal-released');
 			},
 		});

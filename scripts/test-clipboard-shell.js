@@ -453,8 +453,16 @@ export async function run() {
     await pickerView._pendingQuery;
     dialog.close();
     await waitFor(() => !dialog._grab, 'Direct picker retained the keyboard');
+    if (!dialog._releaseGridId)
+        throw new Error('Closing the picker did not schedule grid cleanup');
+    const category = pickerView._category;
+    pickerView.releaseGrid();
+    if (pickerView._cellButtons.length || pickerView._gridBox.get_n_children() || pickerView._items.length)
+        throw new Error('Idle picker retained its grid');
     dialog.open();
     await pickerView._pendingQuery;
+    if (dialog._releaseGridId || pickerView._category !== category || !pickerView._cellButtons.length)
+        throw new Error('Reopening the picker failed to restore its category');
     if (pickerView._query || header.searchEntry.text || !pickerView._items.length)
         throw new Error('Direct reopen retained the previous picker search');
     dialog.close();

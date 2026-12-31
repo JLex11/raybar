@@ -376,11 +376,25 @@ export class EmojiPickerView extends St.BoxLayout {
 		this._cellButtons.length = Math.min(this._cellButtons.length, retained);
 	}
 
-	private renderMessage(message: string): void {
+	public releaseGrid(): void {
+		// Keep category selection and the toolbar ready for the next open.
+		this._querySeq++;
+		delete this._pendingQuery;
+		this._categoryTotal = null;
+		this._items = [];
+		this.cancelTrim();
+		this.clearGrid();
+	}
+
+	private clearGrid(): void {
 		this.clearCopiedTimers();
 		this._gridColumns = 0;
 		this._cellButtons = [];
 		this._gridBox.destroy_all_children();
+	}
+
+	private renderMessage(message: string): void {
+		this.clearGrid();
 		this.onStatus?.('');
 		this._gridBox.add_child(
 			new St.Label({

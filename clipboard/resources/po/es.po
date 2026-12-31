@@ -1551,3 +1551,6 @@ msgstr "Desactivado"
 
 msgid "Switch modes with an empty search"
 msgstr "Cambiar de modo con la búsqueda vacía"
+
+msgid "File preview shows a preview of the contents of a file.\nFile info shows some information about the file."
+msgstr "La vista previa muestra el contenido del archivo.\nLa información muestra algunos datos del archivo."

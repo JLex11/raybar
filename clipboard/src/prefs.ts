@@ -10,11 +10,8 @@ import { loadConfig } from './lib/common/actions.js';
 import { Icon } from './lib/common/icons.js';
 import { ClipboardSettings, migrateSettings } from './lib/common/settings.js';
 import { ActionsPage } from './lib/preferences/actions/actionsPage.js';
-import { DialogCustomization } from './lib/preferences/customization/dialogCustomization.js';
-import { HeaderCustomization } from './lib/preferences/customization/headerCustomization.js';
-import { ItemCustomization } from './lib/preferences/customization/itemCustomization.js';
 import { ItemsCustomization } from './lib/preferences/customization/itemsCustomization.js';
-import { Profiles } from './lib/preferences/customization/profiles.js';
+import { ClipboardAppearance } from './lib/preferences/customization/clipboardAppearance.js';
 import { ThemeCustomization } from './lib/preferences/customization/themeCustomization.js';
 import { DependenciesWarningButton } from './lib/preferences/dependencies/dependencies.js';
 import { DependenciesSettings } from './lib/preferences/dependencies/dependenciesSettings.js';
@@ -96,7 +93,6 @@ export default class Preferences extends ExtensionPreferences {
 
 	async populate(
 		window: Adw.PreferencesWindow,
-		root: Gio.Settings,
 		appearance: Adw.PreferencesPage,
 		shortcuts: Adw.PreferencesPage,
 		advanced: Adw.PreferencesPage,
@@ -119,27 +115,16 @@ export default class Preferences extends ExtensionPreferences {
 		clipboard.add(new BehaviorSettings(this));
 		clipboard.add(new AppExclusionSettings(this, window));
 		clipboard.add(recognition(window, settings.get_child('image-item')));
-		const cards = new Adw.PreferencesGroup({ title: _('Cards') });
-		const separateOnly = (row: Gtk.Widget) => root.bind('clipboard-in-launcher', row, 'visible',
-			Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
-		const items = new ItemsCustomization(this, window, cards, separateOnly);
-		dependenciesButton.bind_property('hljs', items, 'hljs', GObject.BindingFlags.SYNC_CREATE);
+		const items = new ItemsCustomization(this, window);
+		dependenciesButton.bind_property('highlight-available', items, 'hljs', GObject.BindingFlags.SYNC_CREATE);
 		clipboard.add(items);
 		const feedback = new FeedbackSettings(this, window);
 		dependenciesButton.bind_property('gsound', feedback, 'gsound', GObject.BindingFlags.SYNC_CREATE);
 		clipboard.add(feedback);
 
-		const shared = new Adw.PreferencesGroup({ title: _('Clipboard') });
+		const shared = new ClipboardAppearance(this);
 		appearance.add(shared);
 		subpage(window, shared, _('Clipboard colors'), [new ThemeCustomization(this)]);
-		const separate = subpage(window, shared, _('Separate panel'), [
-			new Profiles(this),
-			new DialogCustomization(this, shared),
-			new ItemCustomization(this, shared),
-			new HeaderCustomization(this, shared),
-			cards,
-		]);
-		separateOnly(separate);
 
 		window.add(shortcuts);
 		shortcuts.add(new DialogShortcuts(this));

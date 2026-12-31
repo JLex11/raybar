@@ -27,12 +27,6 @@ export default class SpotlightPreferences extends ExtensionPreferences {
         window.add(appearance);
         const group = new Adw.PreferencesGroup({title: _('Clipboard integration')});
         advanced.add(group);
-        const integrated = new Adw.SwitchRow({
-            title: _('Open clipboard and emoji shortcuts in Spotlight'),
-            subtitle: _('Turn off to use the separate panel with its own position and orientation.'),
-        });
-        settings.bind('clipboard-in-launcher', integrated, 'active', Gio.SettingsBindFlags.DEFAULT);
-        group.add(integrated);
         const migration = new Adw.ActionRow({
             title: _('Import a previous clipboard profile'),
             subtitle: _('Import before first use. Saved history, images, settings and custom commands are copied into Spotlight. Save memory-only items before disabling the previous manager.'),
@@ -83,7 +77,7 @@ export default class SpotlightPreferences extends ExtensionPreferences {
         try {
             const {default: ClipboardPreferences} = await import('./clipboard/prefs.js');
             clipboardPreferences = new ClipboardPreferences(this.metadata);
-            await clipboardPreferences.populate(window, settings, appearance, shortcuts, advanced);
+            await clipboardPreferences.populate(window, appearance, shortcuts, advanced);
             button.sensitive = true;
         } catch (error) {
             console.error('Could not load clipboard preferences', error);

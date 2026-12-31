@@ -145,7 +145,7 @@ class FileExclusionsPage extends Adw.NavigationPage {
 	},
 })
 export class FileItemCustomization extends Adw.ExpanderRow {
-	constructor(prefs: Preferences, window: Adw.PreferencesWindow, separateOnly: (row: Adw.PreferencesRow) => void) {
+	constructor(prefs: Preferences, window: Adw.PreferencesWindow) {
 		super({
 			title: _('File Item'),
 			subtitle: _('Configure file clipboard items'),
@@ -186,9 +186,6 @@ export class FileItemCustomization extends Adw.ExpanderRow {
 			subtitle: _('Show line numbers in the text preview'),
 		});
 		this.add_row(showLineNumbers);
-		separateOnly(backgroundSize);
-		separateOnly(syntaxHighlighting);
-		separateOnly(showLineNumbers);
 
 		const configureFileExclusions = new Adw.ActionRow({
 			title: _('File Exclusions'),

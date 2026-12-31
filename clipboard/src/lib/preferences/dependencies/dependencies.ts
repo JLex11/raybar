@@ -34,6 +34,14 @@ export async function checkGda(prefs: ExtensionPreferences): Promise<boolean> {
 	}
 }
 
+export function hasWorker(prefs: ExtensionPreferences): boolean {
+	const bun = GLib.find_program_in_path('bun') ??
+		GLib.build_filenamev([GLib.get_home_dir(), '.bun', 'bin', 'bun']);
+	const program = GLib.build_filenamev([prefs.path, 'worker', 'spotlight-worker.aot']);
+	return GLib.file_test(bun, GLib.FileTest.IS_EXECUTABLE) &&
+		GLib.file_test(program, GLib.FileTest.IS_REGULAR);
+}
+
 async function checkGSound(): Promise<boolean> {
 	try {
 		await import('gi://GSound');
@@ -328,6 +336,7 @@ export async function downloadHljsLanguage(
 		libgda: GObject.ParamSpec.boolean('libgda', null, null, GObject.ParamFlags.READABLE, false),
 		gsound: GObject.ParamSpec.boolean('gsound', null, null, GObject.ParamFlags.READABLE, false),
 		hljs: GObject.ParamSpec.boolean('hljs', null, null, GObject.ParamFlags.READABLE, false),
+		'highlight-available': GObject.ParamSpec.boolean('highlight-available', null, null, GObject.ParamFlags.READABLE, false),
 	},
 	Signals: {
 		'hljs-installed': {},
@@ -337,6 +346,7 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 	private _libgda: boolean = false;
 	private _gsound: boolean = false;
 	private _hljs: boolean = false;
+	private _highlightAvailable: boolean = false;
 
 	private readonly _menu: Gio.Menu;
 	private _items: string[] = ['libgda', 'gsound', 'hljs'];
@@ -349,6 +359,7 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 			css_classes: ['flat'],
 		});
 
+		const worker = hasWorker(prefs);
 		const gdaDialog = new GdaDialog();
 
 		const gsoundDialog = new GuideDialog(
@@ -374,8 +385,7 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 				window.add_toast(toast);
 
 				// Show spinner
-				const spinner = new Gtk.Image();
-				spinner.paintable = new Adw.SpinnerPaintable({ widget: spinner });
+				const spinner = new Gtk.Spinner({ spinning: true });
 				this.child = spinner;
 				this.remove_css_class('warning');
 
@@ -396,6 +406,8 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 
 				if (success) {
 					this._hljs = await checkHighlightJS(prefs);
+					this._highlightAvailable = worker || this._hljs;
+					this.notify('highlight-available');
 					if (this._hljs) {
 						this.deleteItem('hljs');
 
@@ -446,7 +458,7 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 		checkGda(prefs)
 			.then((libgda) => {
 				this._libgda = libgda;
-				if (libgda) this.deleteItem('libgda');
+				if (libgda || worker) this.deleteItem('libgda');
 				this.notify('libgda');
 			})
 			.catch(() => prefs.getLogger().warn('Libgda check failed'));
@@ -462,7 +474,9 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 		checkHighlightJS(prefs)
 			.then((hljs) => {
 				this._hljs = hljs;
-				if (hljs) {
+				this._highlightAvailable = worker || hljs;
+				this.notify('highlight-available');
+				if (hljs || worker) {
 					this.deleteItem('hljs');
 				} else {
 					// Open dialog for the first time if hljs is not installed
@@ -487,6 +501,10 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 
 	get hljs(): boolean {
 		return this._hljs;
+	}
+
+	get highlightAvailable(): boolean {
+		return this._highlightAvailable;
 	}
 
 	private deleteItem(item: string) {

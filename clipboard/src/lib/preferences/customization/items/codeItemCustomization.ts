@@ -12,7 +12,7 @@ import { makeResettable } from '../../utils.js';
 
 @registerClass()
 export class CodeItemCustomization extends Adw.ExpanderRow {
-	constructor(prefs: Preferences, separateOnly: (row: Adw.PreferencesRow) => void) {
+	constructor(prefs: Preferences) {
 		super({
 			title: _('Code Item'),
 			subtitle: _('Configure code clipboard items'),
@@ -42,8 +42,6 @@ export class CodeItemCustomization extends Adw.ExpanderRow {
 			model: Gtk.StringList.new([_('Characters'), _('Words'), _('Lines')]),
 		});
 		this.add_row(textCounter);
-		separateOnly(showCodeInfo);
-		separateOnly(textCounter);
 
 		// Bind properties
 		const settings = prefs.getSettings().get_child('code-item');

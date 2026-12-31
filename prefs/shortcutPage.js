@@ -35,9 +35,16 @@ export function buildShortcutPage(settings) {
         shortcutRow.grab_focus();
     });
 
-    eventController.connect('key-pressed', (controller, keyval, keycode, state) => {
+    eventController.connect('key-pressed', (_controller, keyval, keycode, state) => {
         if (!capturing)
             return false;
+
+        const mask = state & Gtk.accelerator_get_default_mod_mask() & ~Gdk.ModifierType.LOCK_MASK;
+        if (keyval === Gdk.KEY_Escape && mask === 0) {
+            capturing = false;
+            shortcutLabel.label = formatShortcut(settings.get_strv('toggle-shortcut'));
+            return true;
+        }
 
         if (keyval === Gdk.KEY_Control_L || keyval === Gdk.KEY_Control_R ||
             keyval === Gdk.KEY_Shift_L || keyval === Gdk.KEY_Shift_R ||
@@ -47,7 +54,13 @@ export function buildShortcutPage(settings) {
             return true;
         }
 
-        const mask = state & Gtk.accelerator_get_default_mod_mask();
+        const character = Gdk.keyval_to_unicode(keyval);
+        if (!Gtk.accelerator_valid(keyval, mask) ||
+            ((mask === 0 || mask === Gdk.ModifierType.SHIFT_MASK) &&
+             (character !== 0 || [Gdk.KEY_Home, Gdk.KEY_Left, Gdk.KEY_Up, Gdk.KEY_Right,
+                 Gdk.KEY_Down, Gdk.KEY_Page_Up, Gdk.KEY_Page_Down, Gdk.KEY_End,
+                 Gdk.KEY_Tab, Gdk.KEY_Return].includes(keyval))))
+            return true;
         const binding = Gtk.accelerator_name_with_keycode(null, keyval, keycode, mask);
         if (!binding)
             return true;
@@ -57,8 +70,8 @@ export function buildShortcutPage(settings) {
         return true;
     });
 
-    eventController.connect('key-released', () => {
-        if (capturing) {
+    shortcutRow.connect('notify::has-focus', () => {
+        if (capturing && !shortcutRow.has_focus) {
             capturing = false;
             shortcutLabel.label = formatShortcut(settings.get_strv('toggle-shortcut'));
         }

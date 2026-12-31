@@ -11,7 +11,7 @@ import { getDataPath, getDefaultDatabaseFile } from '../../common/constants.js';
 import { registerClass } from '../../common/gjs.js';
 import { Icon } from '../../common/icons.js';
 import { ClipboardSettings, DatabaseBackend, bind_enum } from '../../common/settings.js';
-import { GdaDialog, checkGda } from '../dependencies/dependencies.js';
+import { GdaDialog, checkGda, hasWorker } from '../dependencies/dependencies.js';
 import { makeResettable } from '../utils.js';
 
 Gio._promisify(Gtk.FileDialog.prototype, 'open', 'open_finish');
@@ -56,7 +56,8 @@ export class HistorySettings extends Adw.PreferencesGroup {
 	private readonly _databaseLocation: Adw.ActionRow;
 	private readonly _clipboardHistory: Adw.ComboRow;
 
-	private _libgda: boolean = false;
+	private _sqliteAvailable: boolean = false;
+	private _syncingBackend = false;
 
 	constructor(
 		private prefs: Preferences,
@@ -171,7 +172,7 @@ export class HistorySettings extends Adw.PreferencesGroup {
 
 		// Check gda
 		checkGda(this.prefs)
-			.then(this.initializeDatabaseBackend.bind(this))
+			.then(gda => this.initializeDatabaseBackend(gda || hasWorker(this.prefs)))
 			.catch(() => {});
 	}
 
@@ -193,10 +194,19 @@ export class HistorySettings extends Adw.PreferencesGroup {
 		this.notify('database-location');
 	}
 
-	private initializeDatabaseBackend(gda: boolean): void {
-		this._libgda = gda;
+	private initializeDatabaseBackend(available: boolean): void {
+		this._sqliteAvailable = available;
 		this._databaseBackend.sensitive = true;
+		this._databaseBackend.connect('notify::selected', () => {
+			if (this._syncingBackend) return;
+			this._settings.set_enum('database-backend', this._databaseBackend.selected + 1);
+		});
+		const id = this._settings.connect('changed::database-backend', () => this.syncDatabaseBackend());
+		this.storage.connect('destroy', () => this._settings.disconnect(id));
+		this.syncDatabaseBackend();
+	}
 
+	private syncDatabaseBackend(): void {
 		let backend = this._settings.get_enum('database-backend');
 		if (backend === DatabaseBackend.Default) {
 			let location = this._settings.get_string('database-location');
@@ -204,7 +214,7 @@ export class HistorySettings extends Adw.PreferencesGroup {
 			const file = Gio.File.new_for_path(location);
 
 			const dir = file.get_parent()!;
-			const fileName = file.get_basename()!.replace(/(.db|.json)$/, '');
+			const fileName = file.get_basename()!.replace(/\.(db|json)$/, '');
 			const dbFile = dir.get_child(`${fileName}.db`);
 			const jsonFile = dir.get_child(`${fileName}.json`);
 
@@ -214,24 +224,21 @@ export class HistorySettings extends Adw.PreferencesGroup {
 				backend = DatabaseBackend.Sqlite;
 			} else if (jsonFile.query_exists(null)) {
 				backend = DatabaseBackend.Json;
-			} else if (this._libgda) {
+			} else if (this._sqliteAvailable) {
 				backend = DatabaseBackend.Sqlite;
 			} else {
 				backend = DatabaseBackend.Json;
 			}
 		}
 
+		this._syncingBackend = true;
 		this._databaseBackend.selected = backend - 1;
-		this._databaseBackend.connect('notify::selected', () => {
-			this._settings.set_enum('database-backend', this._databaseBackend.selected + 1);
-			this.updateDatabaseBackend(true);
-		});
-		this.updateDatabaseBackend(false);
+		this._syncingBackend = false;
+		this.updateDatabaseBackend();
 	}
 
-	private updateDatabaseBackend(update: boolean): void {
+	private updateDatabaseBackend(): void {
 		const backend: DatabaseBackend = this._databaseBackend.selected + 1;
-		if (update) this._settings.set_enum('database-backend', backend);
 
 		const isDefaultLocation = this.databaseLocation === '';
 		this._defaultDatabaseLocation = getDefaultDatabaseFile(this.prefs, backend).get_path()!;
@@ -240,7 +247,7 @@ export class HistorySettings extends Adw.PreferencesGroup {
 		this._clipboardHistory.sensitive = backend !== DatabaseBackend.Memory;
 
 		if (backend === DatabaseBackend.Sqlite) {
-			if (this._libgda) {
+			if (this._sqliteAvailable) {
 				this._databaseBackendButton.sensitive = false;
 				this._databaseBackendButton.icon_name = Icon.Undo;
 			} else {
@@ -257,7 +264,7 @@ export class HistorySettings extends Adw.PreferencesGroup {
 		const backend: DatabaseBackend = this._databaseBackend.selected + 1;
 
 		if (backend === DatabaseBackend.Sqlite) {
-			if (!this._libgda) {
+			if (!this._sqliteAvailable) {
 				const gdaDialog = new GdaDialog();
 				gdaDialog.present(this.window);
 			}

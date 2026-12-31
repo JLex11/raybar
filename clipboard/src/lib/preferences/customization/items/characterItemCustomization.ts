@@ -9,7 +9,7 @@ import { registerClass } from '../../../common/gjs.js';
 
 @registerClass()
 export class CharacterItemCustomization extends Adw.ExpanderRow {
-	constructor(prefs: Preferences, separateOnly: (row: Adw.PreferencesRow) => void) {
+	constructor(prefs: Preferences) {
 		super({
 			title: _('Character Item'),
 			subtitle: _('Configure character clipboard items'),
@@ -27,7 +27,6 @@ export class CharacterItemCustomization extends Adw.ExpanderRow {
 			subtitle: _('Show the Unicode of the character'),
 		});
 		this.add_row(showUnicode);
-		separateOnly(showUnicode);
 
 		// Bind properties
 		const settings = prefs.getSettings().get_child('character-item');

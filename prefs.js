@@ -37,16 +37,12 @@ export default class SpotlightPreferences extends ExtensionPreferences {
             Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
         button.sensitive = false;
         button.connect('clicked', async () => {
-            if (!GLib.file_test('/usr/bin/python3', GLib.FileTest.IS_EXECUTABLE)) {
-                migration.subtitle = _('Import requires Python 3 and PyGObject.');
-                return;
-            }
             button.sensitive = false;
             enabled.sensitive = false;
             let imported = false;
             try {
                 const proc = Gio.Subprocess.new(
-                    ['/usr/bin/python3', `${this.path}/clipboard/import-clipboard.py`],
+                    ['gjs', '-m', `${this.path}/clipboard/import-clipboard.js`],
                     Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
                 const [output, error] = await proc.communicate_utf8_async(null, null);
                 if (!window.get_visible())
@@ -63,7 +59,7 @@ export default class SpotlightPreferences extends ExtensionPreferences {
                 console.error(error);
                 migration.subtitle = imported
                     ? _('Imported. Reopen preferences before editing actions.')
-                    : _('Could not run the import. Check that Python 3 and PyGObject are installed.');
+                    : _('Could not run the import. Check that GJS is installed.');
             } finally {
                 if (window.get_visible()) {
                     button.sensitive = !imported;

@@ -36,21 +36,21 @@ class ImportTest(unittest.TestCase):
                 (self.source / "schemas/fixture.gschema.xml").write_text(xml)
         for folder in (self.source, self.extension):
             subprocess.run(["glib-compile-schemas", "--strict", folder / "schemas"], check=True)
-        self.script = self.extension / "clipboard/import-clipboard.py"
+        self.script = self.extension / "clipboard/import-clipboard.js"
         self.script.parent.mkdir()
-        self.script.write_bytes(Path("scripts/import-clipboard.py").read_bytes())
+        self.script.write_bytes(Path("scripts/import-clipboard.js").read_bytes())
 
     def settings(self, folder, *args):
         return subprocess.check_output(["gsettings", "--schemadir", folder / "schemas", *args],
                                        env=self.env, text=True).strip()
 
     def migrate(self, success=True):
-        result = subprocess.run(["/usr/bin/python3", self.script], env=self.env, capture_output=True, text=True)
+        result = subprocess.run(["gjs", "-m", self.script], env=self.env, capture_output=True, text=True)
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return result.stderr
 
     def test_custom_database(self):
-        original = self.root / "custom.db"
+        original = self.root / "custom;history.db"
         self.settings(self.source, "set", self.schema, "database-location", str(original))
         self.settings(self.source, "set", self.schema + ".image-item", "ocr-enabled", "false")
         self.settings(self.source, "set", self.schema + ".image-item", "show-image-info", "true")
@@ -79,6 +79,7 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(unquote(copy.execute("SELECT content FROM clipboard WHERE id=2").fetchone()[0]),
                          unquote(new_image.as_uri()))
         self.assertEqual(new_image.read_bytes(), image.read_bytes())
+        self.assertEqual(self.dest.stat().st_mode & 0o077, 0)
         schema = "org.gnome.shell.extensions.spotlight"
         self.assertEqual(self.settings(self.extension, "get", schema, "previous-clipboard-interface"), "'Fixture'")
         self.assertEqual(self.settings(self.extension, "get", schema + ".clipboard", "emoji-skin-tone"), "3")

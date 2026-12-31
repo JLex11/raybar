@@ -38,7 +38,7 @@ mkdir -p "$EXT_DIR" "$EXT_DIR/schemas"
 cp extension.js prefs.js metadata.json stylesheet.css "$EXT_DIR/"
 cp -a "$build_dir/worker" "$build_dir/clipboard" "$build_dir/locale" "$EXT_DIR/"
 rm -f -- "$EXT_DIR/worker/spotlight-ocr.aot"
-cp scripts/import-clipboard.py "$EXT_DIR/clipboard/"
+cp scripts/import-clipboard.js "$EXT_DIR/clipboard/"
 cp -a lib prefs icons "$EXT_DIR/"
 cp schemas/*.xml "$EXT_DIR/schemas/"
 

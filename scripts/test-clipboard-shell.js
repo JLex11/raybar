@@ -573,11 +573,20 @@ time.sleep(1)
     if (![...extension._clipboard.entryTracker._entries.values()].some(e => e.content === last.content))
         throw new Error('Rapid restart lost the latest JSON entry');
     const fresh = extension._clipboard.clipboardDialog;
+    for (let i = 0; i < 32; i++) {
+        const row = await extension._clipboard.entryTracker.insert('Text', `Background copy ${i}`);
+        fresh.addEntry(row);
+    }
+    const hiddenRows = fresh._scrollView._scrollContainer;
+    if (hiddenRows._items.size > 16 || hiddenRows.firstResult?.entry.content !== 'Background copy 31')
+        throw new Error('Hidden history retained extra rows or lost the newest copy');
     fresh.openInMode('clipboard');
     await waitFor(() => fresh._emojiPickerView, 'Picker was not prepared after opening history');
     if (fresh._emojiPickerView.visible || fresh._emojiPickerView._querySeq ||
         !fresh._header.searchEntry.clutter_text.has_key_focus())
         throw new Error('Preparing the picker started a query or displaced history');
+    if (!hiddenRows.selectItem(25))
+        throw new Error('Could not reach history beyond the initial rows');
     fresh.close();
     await waitFor(() => !popup.mapped, 'History remained visible');
     // Exercise normal Shell shutdown with history still populated.

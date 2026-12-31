@@ -19,7 +19,8 @@ import { ClipboardItem } from './items/clipboardItem.js';
 import { State, StatusItem } from './items/statusItem.js';
 import { SearchQuery } from './searchEntry.js';
 
-const INITIAL_RENDER_LIMIT = 24;
+// Two viewports cover the launcher and all ten numeric shortcuts before scrolling.
+const INITIAL_RENDER_LIMIT = 16;
 const RENDER_BATCH_SIZE = 8;
 const INCREMENTAL_STEP_SIZE = 4;
 const MAX_CACHED_ACTORS = 60;
@@ -364,7 +365,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		}
 
 		this._hasMore = hasMore;
-		this.pruneHiddenActors(MAX_CACHED_ACTORS);
+		this.pruneHiddenActors(this.mapped ? MAX_CACHED_ACTORS : INITIAL_RENDER_LIMIT);
 		this.updateVisible();
 
 		const totalCount = this._entries.length;
@@ -738,12 +739,12 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	override vfunc_unmap(): void {
 		super.vfunc_unmap();
 		this.cancelIncrementalLoad();
+		this._lastFocus = null;
 
 		if (this._renderLimit > INITIAL_RENDER_LIMIT || this._items.size > INITIAL_RENDER_LIMIT) {
 			this._renderLimit = INITIAL_RENDER_LIMIT;
 			this._targetRenderLimit = INITIAL_RENDER_LIMIT;
 			this.syncRenderedItems();
-			this.pruneHiddenActors(INITIAL_RENDER_LIMIT);
 		}
 	}
 

@@ -89,9 +89,8 @@ export class ClipboardScrollView extends St.ScrollView {
 	}
 
 	private onScrollChanged(): void {
-		this.maybeLoadMore();
-
 		if (!this.mapped) return;
+		this.maybeLoadMore();
 
 		if (!this._isScrolling) {
 			this._isScrolling = true;

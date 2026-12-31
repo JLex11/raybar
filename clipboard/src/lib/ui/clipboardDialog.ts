@@ -748,13 +748,12 @@ export class ClipboardDialog extends Clutter.Actor {
 				global.compositor.enable_unredirect();
 				this.leaveLauncher(goBack);
 				if (!this.ext.settings.get_boolean('remember-search')) this._header.searchEntry.clearFilters();
-				if (this._emojiPickerView) {
-					this._releaseGridId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
-						this._releaseGridId = 0;
-						this._emojiPickerView?.releaseGrid();
-						return GLib.SOURCE_REMOVE;
-					});
-				}
+				this._releaseGridId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
+					this._releaseGridId = 0;
+					this._emojiPickerView?.releaseGrid();
+					this._scrollView.releaseIdleImages();
+					return GLib.SOURCE_REMOVE;
+				});
 				this.emit('modal-released');
 			},
 		});

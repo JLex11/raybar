@@ -355,6 +355,10 @@ export async function run() {
     cache.put('a', new GLib.Bytes(new Uint8Array(6)));
     if (cache.get('a') || !cache.get('c'))
         throw new Error('Oversized thumbnail evicted unrelated entries');
+    cache.put('d', pair);
+    cache.retain(new Set(['c']));
+    if (cache.get('d') || !cache.get('c'))
+        throw new Error('Idle cleanup lost the warm page or retained stale thumbnails');
     cache.clear();
     if (cache.get('c'))
         throw new Error('Thumbnail cache retained entries after clear');

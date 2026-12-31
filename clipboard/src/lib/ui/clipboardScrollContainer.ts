@@ -16,7 +16,7 @@ import {
 	get_previous_visible_sibling,
 } from '../misc/actor.js';
 import { SearchSnippet, buildSearchSnippet } from '../misc/searchParser.js';
-import { loadRowThumbnail } from './components/contentPreview.js';
+import { loadRowThumbnail, retainImageMetadata } from './components/contentPreview.js';
 import { ClipboardItem } from './items/clipboardItem.js';
 import { State, StatusItem } from './items/statusItem.js';
 import { ThumbnailCache } from './items/thumbnailCache.js';
@@ -421,10 +421,27 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		});
 	}
 
+	private get thumbnailSize(): number {
+		return Math.min(256, 32 * St.ThemeContext.get_for_stage(global.stage).scale_factor);
+	}
+
+	public releaseIdleImages(): void {
+		if (this.mapped) return;
+		this.pruneHiddenActors(0);
+		// Keep the first page warm for the next opening, even with a remembered filter.
+		const uris = new Set<string>();
+		for (const row of this._items.values()) {
+			if (row.visible && row.entry.type === ItemType.Image) uris.add(row.entry.content);
+		}
+		const size = this.thumbnailSize;
+		this._thumbnails.retain(new Set(Array.from(uris, uri => size + ':' + uri)));
+		retainImageMetadata(uris);
+	}
+
 	private async showVisibleThumbnails(): Promise<void> {
 		const token = new Gio.Cancellable();
 		this._thumbnailLoad = token;
-		const size = Math.min(256, 32 * St.ThemeContext.get_for_stage(global.stage).scale_factor);
+		const size = this.thumbnailSize;
 		const { value, page_size: page } = this.vadjustment;
 		for (const row of this._items.values()) {
 			if (row.entry.type !== ItemType.Image || !row.visible || !row.has_allocation()) continue;
@@ -560,6 +577,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	private removeEntry(entry: ClipboardEntry): void {
+		if (entry.type === ItemType.Image) this._thumbnails.clear();
 		entry.disconnectObject(this);
 		const idx = this._entries.indexOf(entry);
 		if (idx !== -1) this._entries.splice(idx, 1);
@@ -859,6 +877,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 
 	override destroy(): void {
 		this._thumbnails.clear();
+		retainImageMetadata(new Set());
 		this._searchSeq++;
 		this.cancelViewportUpdate();
 		this.cancelIncrementalLoad();

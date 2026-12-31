@@ -142,6 +142,10 @@ export class ClipboardScrollView extends St.ScrollView {
 		this._scrollContainer.clearItems();
 	}
 
+	public releaseIdleImages() {
+		this._scrollContainer.releaseIdleImages();
+	}
+
 	public selectItem(index: number): boolean {
 		return this._scrollContainer.selectItem(index);
 	}

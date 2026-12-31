@@ -63,6 +63,15 @@ export interface ImageMetadataInfo {
 
 const imageInfoCache = new Map<string, ImageMetadataInfo>();
 const previewUriCache = new Map<string, string>();
+
+export function retainImageMetadata(uris: Set<string>): void {
+	for (const cache of [imageInfoCache, previewUriCache]) {
+		for (const uri of cache.keys()) {
+			if (!uris.has(uri)) cache.delete(uri);
+		}
+	}
+}
+
 const inFlightPreviews = new Map<string, { promise: Promise<void>; cancellable: Gio.Cancellable; users: number }>();
 
 let scrollActive = false;

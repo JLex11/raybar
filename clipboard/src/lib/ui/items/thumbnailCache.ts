@@ -28,11 +28,17 @@ export class ThumbnailCache {
 		this._bytes += bytes.get_size();
 	}
 
-	remove(key: string): void {
+	private remove(key: string): void {
 		const bytes = this._entries.get(key);
 		if (!bytes) return;
 		this._entries.delete(key);
 		this._bytes -= bytes.get_size();
+	}
+
+	retain(keys: Set<string>): void {
+		for (const key of this._entries.keys()) {
+			if (!keys.has(key)) this.remove(key);
+		}
 	}
 
 	clear(): void {

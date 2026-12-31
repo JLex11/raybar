@@ -68,10 +68,19 @@ async function dispatch({ op, params }) {
 }
 
 function write(message) {
+	const entries = message.result?.encodedEntries;
+	if (typeof entries === 'string') {
+		// Only the SQLite JSON aggregate is already encoded. Escape the request id as usual.
+		output.write_all(encoder.encode(`{"id":${JSON.stringify(message.id ?? null)},"ok":true,"result":{"entries":`), null);
+		output.write_all(encoder.encode(entries), null);
+		output.write_all(encoder.encode('}}\n'), null);
+		return;
+	}
 	output.write_all(encoder.encode(JSON.stringify(message) + '\n'), null);
 }
 
 write({ id: 0, event: 'ready', languages: availableLanguages });
+let searchRows = 0;
 try {
 	while (true) {
 		const [line] = input.read_line_utf8(null);
@@ -86,8 +95,13 @@ try {
 			response = { id: request?.id ?? 0, ok: false, error: error.message };
 		}
 		write(response);
-		// The worker may block on stdin for 30 seconds with a large snapshot still on its heap.
-		if (response.result?.entries?.length > 1000) {
+		// Collect after sending results, before blocking on stdin. Amortize small searches
+		// so typing doesn't pay for a full collection on every keystroke.
+		const matches = response.result?.ids?.length ?? 0;
+		searchRows += matches;
+		if (matches > 1000 || searchRows >= 4000 ||
+			response.result?.entries?.length > 1000 || response.result?.encodedEntries?.length > 256 * 1024) {
+			searchRows = 0;
 			response = null;
 			System.gc();
 		}

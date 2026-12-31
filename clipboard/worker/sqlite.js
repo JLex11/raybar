@@ -163,7 +163,7 @@ export class Sqlite {
             if (pending?.query_exists(null)) pending.delete(null);
             this.select('PRAGMA journal_mode = WAL');
             this.select('PRAGMA synchronous = NORMAL');
-            return { entries: skipEntries ? [] : this._entries() };
+            return skipEntries ? { entries: [] } : this._entries();
         } catch (error) {
             this.close();
             throw error;
@@ -188,14 +188,24 @@ export class Sqlite {
 
     _entries() {
         const fields = 'id, type, content, pinned, tag, CAST(datetime AS TEXT) AS datetime, metadata, title';
-        const rows = this.jsonAvailable
-            ? JSON.parse(this.select(`SELECT json_group_array(json_object('id', id, 'type', type, 'content', content, 'pinned', pinned, 'tag', tag, 'datetime', datetime, 'metadata', metadata, 'title', title)) AS entries FROM (SELECT ${fields} FROM clipboard ORDER BY datetime DESC)`)[0].entries)
-            : this.select(`SELECT ${fields} FROM clipboard ORDER BY datetime DESC`);
-        return rows.map(row => {
+        const query = `SELECT ${fields} FROM clipboard ORDER BY datetime DESC`;
+        if (this.jsonAvailable) {
+            // SQLite can encode the wire format without allocating a second history in JS.
+            const sql = `SELECT json_group_array(json_object(
+                'id', id, 'type', type, 'content', content,
+                'pinned', json(CASE WHEN pinned THEN 'true' ELSE 'false' END),
+                'tag', tag, 'datetime', datetime,
+                'metadata', json(CASE WHEN json_valid(metadata) THEN metadata ELSE 'null' END),
+                'title', coalesce(title, '')
+            )) AS encodedEntries FROM (${query})`;
+            return this.select(sql)[0];
+        }
+        const entries = this.select(query).map(row => {
             let metadata = null;
             try { metadata = row.metadata ? JSON.parse(row.metadata) : null; } catch { /* malformed historical metadata */ }
             return { ...row, pinned: Boolean(row.pinned), metadata, title: row.title ?? '' };
         });
+        return { entries };
     }
 
     _conflict(type, content) {
@@ -206,7 +216,7 @@ export class Sqlite {
         if (op === 'db.init') return this.init(p);
         if (op === 'db.close') { this.close(); return { ok: true }; }
         switch (op) {
-        case 'db.entries': return { entries: this._entries() };
+        case 'db.entries': return this._entries();
         case 'db.selectConflict': return { id: this._conflict(p.type, p.content) };
         case 'db.insert': {
             this._run('INSERT INTO clipboard (type, content, pinned, datetime, metadata) VALUES (?, ?, 0, ?, ?)', [p.type, p.content, p.datetime, p.metadata ? JSON.stringify(p.metadata) : null]);

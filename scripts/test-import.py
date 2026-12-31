@@ -138,6 +138,22 @@ class ImportTest(unittest.TestCase):
         with sqlite3.connect(self.dest / "clipboard.db") as migrated:
             self.assertEqual(migrated.execute("SELECT version FROM clipboard_version").fetchone(), (7,))
             self.assertFalse(migrated.execute("SELECT name FROM sqlite_master WHERE name LIKE '%ocr%'").fetchall())
+
+        # Historical rows can mix pretty-printed and malformed metadata.
+        content = 'line one\n"quoted" \\ 🐶'
+        with sqlite3.connect(self.dest / "clipboard.db") as db:
+            db.execute("UPDATE clipboard SET content=?, metadata=?, pinned=1, title=NULL WHERE type='Text'",
+                       (content, json.dumps({"notes": [content, None]}, indent=2)))
+            db.execute("UPDATE clipboard SET metadata='{' WHERE type='Image'")
+        opened, snapshot = run(worker, self.dest, [("db.entries", {})])
+        self.assertEqual(opened, snapshot)
+        entries = {entry["type"]: entry for entry in opened["entries"]}
+        self.assertEqual(entries["Text"]["metadata"], {"notes": [content, None]})
+        self.assertEqual(entries["Text"]["content"], content)
+        self.assertIs(entries["Text"]["pinned"], True)
+        self.assertEqual(entries["Text"]["title"], "")
+        self.assertIsNone(entries["Image"]["metadata"])
+        with sqlite3.connect(self.dest / "clipboard.db") as migrated:
             migrated.execute("DELETE FROM clipboard WHERE type='Image'")
             self.assertEqual(migrated.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 

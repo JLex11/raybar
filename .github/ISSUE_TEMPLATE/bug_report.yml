@@ -52,7 +52,7 @@ body:
     id: logs
     attributes:
       label: Relevant log output
-      description: Run `journalctl -b /usr/bin/gnome-shell | grep -i spotlight`
+      description: Run `journalctl -b /usr/bin/gnome-shell | grep -i raybar`
       render: shell
   - type: textarea
     id: expected

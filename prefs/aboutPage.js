@@ -8,7 +8,7 @@ import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions
 export function buildAboutPage(metadata) {
     const group = new Adw.PreferencesGroup({title: _('About')});
     const version = metadata['version-name'] ?? String(metadata.version);
-    const row = new Adw.ActionRow({title: 'Spotlight', subtitle: version});
+    const row = new Adw.ActionRow({title: metadata.name ?? 'Raybar', subtitle: version});
     const copy = new Gtk.Button({icon_name: 'edit-copy-symbolic', tooltip_text: _('Copy version'), valign: Gtk.Align.CENTER});
     copy.connect('clicked', () => copy.get_clipboard().set(version));
     row.add_suffix(copy);

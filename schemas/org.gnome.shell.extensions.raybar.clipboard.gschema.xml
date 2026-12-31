@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?xml-model href="https://gitlab.gnome.org/GNOME/glib/-/raw/HEAD/gio/gschema.dtd"?>
 <schemalist>
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.DatabaseBackend">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.DatabaseBackend">
 		<value nick="default" value="0"/>
 		<value nick="memory" value="1"/>
 		<value nick="sqlite" value="2"/>
 		<value nick="json" value="3"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.ClipboardHistory">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.ClipboardHistory">
 		<value nick="clear" value="0"/>
 		<value nick="keep-pinned-and-tagged" value="1"/>
 		<value nick="keep-all" value="2"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.Orientation">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.Orientation">
 		<value nick="horizontal" value="0"/>
 		<value nick="vertical" value="1"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.Position">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.Position">
 		<value nick="top" value="0"/>
 		<!-- <value nick="left" value="0" /> -->
 		<value nick="center" value="1" />
@@ -28,68 +28,68 @@
 		<value nick="fill" value="3" />
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.HeaderControlsVisibility">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.HeaderControlsVisibility">
 		<value nick="visible" value="0"/>
 		<value nick="visible-on-hover" value="1"/>
 		<value nick="hidden" value="2"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.Theme">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.Theme">
 		<value nick="default" value="0"/>
 		<value nick="yaru" value="1"/>
 		<value nick="custom" value="2"/>
 		<value nick="auto" value="3"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.ColorScheme">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.ColorScheme">
 		<value nick="system" value="0"/>
 		<value nick="dark" value="1"/>
 		<value nick="light" value="2"/>
 		<value nick="high-contrast" value="3"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.CustomColorScheme">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.CustomColorScheme">
 		<value nick="dark" value="0"/>
 		<value nick="light" value="1"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.OpenClipboardDialogBehavior">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.OpenClipboardDialogBehavior">
 		<value nick="toggle" value="0"/>
 		<value nick="open-or-select-next" value="1"/>
 		<value nick="quick-cycle" value="2"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.MiddleClickAction">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.MiddleClickAction">
 		<value nick="none" value="0"/>
 		<value nick="pin" value="1"/>
 		<value nick="delete" value="2"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.IndicatorDisplay">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.IndicatorDisplay">
 		<value nick="hidden" value="0"/>
 		<value nick="icon-only" value="1"/>
 		<value nick="clipboard-content-only" value="2"/>
 		<value nick="icon-and-clipboard-content" value="3"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.TextCountMode">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.TextCountMode">
 		<value nick="characters" value="0"/>
 		<value nick="words" value="1"/>
 		<value nick="lines" value="2"/>
 	</enum>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.BackgroundSize">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.BackgroundSize">
 		<value nick="cover" value="0" />
 		<value nick="contain" value="1" />
 	</enum>
 
-	<flags id="org.gnome.shell.extensions.spotlight.clipboard.file-item.FilePreviewType">
+	<flags id="org.gnome.shell.extensions.raybar.clipboard.file-item.FilePreviewType">
 		<value nick="text" value="1"/>
 		<value nick="image" value="2"/>
 		<value nick="thumbnail" value="4" />
 	</flags>
 
-	<enum id="org.gnome.shell.extensions.spotlight.clipboard.file-item.FilePreviewVisibility">
+	<enum id="org.gnome.shell.extensions.raybar.clipboard.file-item.FilePreviewVisibility">
 		<value nick="file-preview" value="0"/>
 		<value nick="file-info" value="1"/>
 		<value nick="file-preview-or-file-info" value="2"/>
@@ -97,7 +97,7 @@
 		<value nick="hidden" value="4"/>
 	</enum>
 
-	<schema id="org.gnome.shell.extensions.spotlight.clipboard" path="/org/gnome/shell/extensions/spotlight/clipboard/">
+	<schema id="org.gnome.shell.extensions.raybar.clipboard" path="/org/gnome/shell/extensions/raybar/clipboard/">
 		<!-- State -->
 		<key name="incognito" type="b">
 			<default>false</default>
@@ -117,7 +117,7 @@
 			<default>false</default>
 			<summary>Store clipboard history in memory instead of on disk (Deprecated)</summary>
 		</key>
-		<key name="database-backend" enum="org.gnome.shell.extensions.spotlight.clipboard.DatabaseBackend">
+		<key name="database-backend" enum="org.gnome.shell.extensions.raybar.clipboard.DatabaseBackend">
 			<default>'default'</default>
 			<summary>Selects which backend to use for the clipboard database.</summary>
 		</key>
@@ -125,7 +125,7 @@
 			<default>''</default>
 			<summary>Path to the database. When empty defaults to {XDG_DATA_HOME}/{EXTENSION UUID}/clipboard.{db,json} depending on the backend.</summary>
 		</key>
-		<key name="clipboard-history" enum="org.gnome.shell.extensions.spotlight.clipboard.ClipboardHistory">
+		<key name="clipboard-history" enum="org.gnome.shell.extensions.raybar.clipboard.ClipboardHistory">
 			<default>'keep-pinned-and-tagged'</default>
 			<summary>Choose what to do with your clipboard history when you restart, log out, or shut down your system</summary>
 		</key>
@@ -175,7 +175,7 @@
 		</key>
 
 		<!-- Feedback -->
-		<key name="indicator-display" enum="org.gnome.shell.extensions.spotlight.clipboard.IndicatorDisplay">
+		<key name="indicator-display" enum="org.gnome.shell.extensions.raybar.clipboard.IndicatorDisplay">
 			<default>'icon-only'</default>
 			<summary>Choose how the clipboard indicator appears in the top panel</summary>
 		</key>
@@ -231,11 +231,11 @@
 			<default>false</default>
 			<summary>Show the clipboard dialog at the text cursor position</summary>
 		</key>
-		<key name="clipboard-orientation" enum="org.gnome.shell.extensions.spotlight.clipboard.Orientation">
+		<key name="clipboard-orientation" enum="org.gnome.shell.extensions.raybar.clipboard.Orientation">
 			<default>'horizontal'</default>
 			<summary>Orientation of the clipboard dialog</summary>
 		</key>
-		<key name="clipboard-position-vertical" enum="org.gnome.shell.extensions.spotlight.clipboard.Position">
+		<key name="clipboard-position-vertical" enum="org.gnome.shell.extensions.raybar.clipboard.Position">
 			<default>'top'</default>
 			<summary>Vertical position of the clipboard dialog</summary>
 
@@ -244,7 +244,7 @@
 				<alias value="right" target="bottom" />
 			</aliases>
 		</key>
-		<key name="clipboard-position-horizontal" enum="org.gnome.shell.extensions.spotlight.clipboard.Position">
+		<key name="clipboard-position-horizontal" enum="org.gnome.shell.extensions.raybar.clipboard.Position">
 			<default>'fill'</default>
 			<summary>Horizontal position of the clipboard dialog</summary>
 
@@ -319,7 +319,7 @@
 			<default>true</default>
 			<summary>Show the header of a clipboard item</summary>
 		</key>
-		<key name="header-controls-visibility" enum="org.gnome.shell.extensions.spotlight.clipboard.HeaderControlsVisibility">
+		<key name="header-controls-visibility" enum="org.gnome.shell.extensions.raybar.clipboard.HeaderControlsVisibility">
 			<default>'visible'</default>
 			<summary>Visibility of the header controls of a clipboard item</summary>
 		</key>
@@ -329,15 +329,15 @@
 		</key>
 
 		<!-- Items -->
-		<child name="text-item" schema="org.gnome.shell.extensions.spotlight.clipboard.text-item"/>
-		<child name="code-item" schema="org.gnome.shell.extensions.spotlight.clipboard.code-item" />
-		<child name="image-item" schema="org.gnome.shell.extensions.spotlight.clipboard.image-item"/>
-		<child name="file-item" schema="org.gnome.shell.extensions.spotlight.clipboard.file-item"/>
-		<child name="link-item" schema="org.gnome.shell.extensions.spotlight.clipboard.link-item"/>
-		<child name="character-item" schema="org.gnome.shell.extensions.spotlight.clipboard.character-item"/>
+		<child name="text-item" schema="org.gnome.shell.extensions.raybar.clipboard.text-item"/>
+		<child name="code-item" schema="org.gnome.shell.extensions.raybar.clipboard.code-item" />
+		<child name="image-item" schema="org.gnome.shell.extensions.raybar.clipboard.image-item"/>
+		<child name="file-item" schema="org.gnome.shell.extensions.raybar.clipboard.file-item"/>
+		<child name="link-item" schema="org.gnome.shell.extensions.raybar.clipboard.link-item"/>
+		<child name="character-item" schema="org.gnome.shell.extensions.raybar.clipboard.character-item"/>
 
 		<!-- Theme -->
-		<child name="theme" schema="org.gnome.shell.extensions.spotlight.clipboard.theme"/>
+		<child name="theme" schema="org.gnome.shell.extensions.raybar.clipboard.theme"/>
 
 		<!-- Shortcuts -->
 		<key name="open-clipboard-dialog-shortcut" type="as">
@@ -366,7 +366,7 @@
 			<default>100</default>
 			<summary>Delay in milliseconds between sequential pastes in batch paste mode</summary>
 		</key>
-		<key name="open-clipboard-dialog-behavior" enum="org.gnome.shell.extensions.spotlight.clipboard.OpenClipboardDialogBehavior">
+		<key name="open-clipboard-dialog-behavior" enum="org.gnome.shell.extensions.raybar.clipboard.OpenClipboardDialogBehavior">
 			<default>'toggle'</default>
 			<summary>Behavior of the open clipboard dialog shortcut when the dialog is open/closed.</summary>
 		</key>
@@ -404,7 +404,7 @@
 			<summary>Shortcut to toggle the pinned items search filter</summary>
 		</key>
 
-		<key name="middle-click-action" enum="org.gnome.shell.extensions.spotlight.clipboard.MiddleClickAction">
+		<key name="middle-click-action" enum="org.gnome.shell.extensions.raybar.clipboard.MiddleClickAction">
 			<default>'pin'</default>
 			<summary>Action to perform when the middle mouse button is clicked</summary>
 		</key>
@@ -420,18 +420,18 @@
 		</key>
 	</schema>
 
-	<schema id="org.gnome.shell.extensions.spotlight.clipboard.text-item" path="/org/gnome/shell/extensions/spotlight/clipboard/text-item/">
+	<schema id="org.gnome.shell.extensions.raybar.clipboard.text-item" path="/org/gnome/shell/extensions/raybar/clipboard/text-item/">
 		<key name="show-text-info" type="b">
 			<default>false</default>
 			<summary>Show extra information</summary>
 		</key>
-		<key name="text-count-mode" enum="org.gnome.shell.extensions.spotlight.clipboard.TextCountMode">
+		<key name="text-count-mode" enum="org.gnome.shell.extensions.raybar.clipboard.TextCountMode">
 			<default>'characters'</default>
 			<summary>Show the number of characters, words or lines</summary>
 		</key>
 	</schema>
 
-	<schema id="org.gnome.shell.extensions.spotlight.clipboard.code-item" path="/org/gnome/shell/extensions/spotlight/clipboard/code-item/">
+	<schema id="org.gnome.shell.extensions.raybar.clipboard.code-item" path="/org/gnome/shell/extensions/raybar/clipboard/code-item/">
 		<key name="syntax-highlighting" type="b">
 			<default>true</default>
 			<summary>Enable syntax highlighting</summary>
@@ -444,36 +444,36 @@
 			<default>false</default>
 			<summary>Show extra information</summary>
 		</key>
-		<key name="text-count-mode" enum="org.gnome.shell.extensions.spotlight.clipboard.TextCountMode">
+		<key name="text-count-mode" enum="org.gnome.shell.extensions.raybar.clipboard.TextCountMode">
 			<default>'characters'</default>
 			<summary>Show the number of characters, words or lines</summary>
 		</key>
 	</schema>
 
-	<schema id="org.gnome.shell.extensions.spotlight.clipboard.image-item" path="/org/gnome/shell/extensions/spotlight/clipboard/image-item/">
+	<schema id="org.gnome.shell.extensions.raybar.clipboard.image-item" path="/org/gnome/shell/extensions/raybar/clipboard/image-item/">
 		<key name="show-image-info" type="b">
 			<default>false</default>
 			<summary>Show extra information</summary>
 		</key>
-		<key name="background-size" enum="org.gnome.shell.extensions.spotlight.clipboard.BackgroundSize">
+		<key name="background-size" enum="org.gnome.shell.extensions.raybar.clipboard.BackgroundSize">
 			<default>'cover'</default>
 			<summary>Background size of the image</summary>
 		</key>
 	</schema>
 
-	<schema id="org.gnome.shell.extensions.spotlight.clipboard.file-item" path="/org/gnome/shell/extensions/spotlight/clipboard/file-item/">
-		<key name="file-preview-visibility" enum="org.gnome.shell.extensions.spotlight.clipboard.file-item.FilePreviewVisibility">
+	<schema id="org.gnome.shell.extensions.raybar.clipboard.file-item" path="/org/gnome/shell/extensions/raybar/clipboard/file-item/">
+		<key name="file-preview-visibility" enum="org.gnome.shell.extensions.raybar.clipboard.file-item.FilePreviewVisibility">
 			<default>'file-preview-or-file-info'</default>
 			<summary>File preview shows a preview of the contents of a file. File info shows some information about the file.</summary>
 		</key>
-		<key name="file-preview-types" flags="org.gnome.shell.extensions.spotlight.clipboard.file-item.FilePreviewType">
+		<key name="file-preview-types" flags="org.gnome.shell.extensions.raybar.clipboard.file-item.FilePreviewType">
 			<default>['text','image','thumbnail']</default>
 		</key>
 		<key name="file-preview-exclusion-patterns" type="as">
 			<default>[]</default>
 			<summary>Files matching these glob patterns will not have a preview</summary>
 		</key>
-		<key name="background-size" enum="org.gnome.shell.extensions.spotlight.clipboard.BackgroundSize">
+		<key name="background-size" enum="org.gnome.shell.extensions.raybar.clipboard.BackgroundSize">
 			<default>'cover'</default>
 			<summary>Background size of the image preview</summary>
 		</key>
@@ -487,7 +487,7 @@
 		</key>
 	</schema>
 
-	<schema id="org.gnome.shell.extensions.spotlight.clipboard.link-item" path="/org/gnome/shell/extensions/spotlight/clipboard/link-item/">
+	<schema id="org.gnome.shell.extensions.raybar.clipboard.link-item" path="/org/gnome/shell/extensions/raybar/clipboard/link-item/">
 		<key name="show-link-preview" type="b">
 			<default>true</default>
 			<summary>Show a preview of the link</summary>
@@ -496,11 +496,11 @@
 			<default>true</default>
 			<summary>Show a preview image of the link</summary>
 		</key>
-		<key name="link-preview-image-background-size" enum="org.gnome.shell.extensions.spotlight.clipboard.BackgroundSize">
+		<key name="link-preview-image-background-size" enum="org.gnome.shell.extensions.raybar.clipboard.BackgroundSize">
 			<default>'contain'</default>
 			<summary>Background size of the preview image of the link</summary>
 		</key>
-		<key name="link-preview-orientation" enum="org.gnome.shell.extensions.spotlight.clipboard.Orientation">
+		<key name="link-preview-orientation" enum="org.gnome.shell.extensions.raybar.clipboard.Orientation">
 			<default>'vertical'</default>
 			<summary>Orientation of the link preview</summary>
 		</key>
@@ -510,7 +510,7 @@
 		</key>
 	</schema>
 
-	<schema id="org.gnome.shell.extensions.spotlight.clipboard.character-item" path="/org/gnome/shell/extensions/spotlight/clipboard/character-item/">
+	<schema id="org.gnome.shell.extensions.raybar.clipboard.character-item" path="/org/gnome/shell/extensions/raybar/clipboard/character-item/">
 		<key name="max-characters" type="i">
 			<default>1</default>
 			<range min="1" max="4"/>
@@ -522,16 +522,16 @@
 		</key>
 	</schema>
 
-	<schema id="org.gnome.shell.extensions.spotlight.clipboard.theme" path="/org/gnome/shell/extensions/spotlight/clipboard/theme/">
-		<key name="theme" enum="org.gnome.shell.extensions.spotlight.clipboard.Theme">
+	<schema id="org.gnome.shell.extensions.raybar.clipboard.theme" path="/org/gnome/shell/extensions/raybar/clipboard/theme/">
+		<key name="theme" enum="org.gnome.shell.extensions.raybar.clipboard.Theme">
 			<default>'default'</default>
 			<summary>The preferred theme</summary>
 		</key>
-		<key name="color-scheme" enum="org.gnome.shell.extensions.spotlight.clipboard.ColorScheme">
+		<key name="color-scheme" enum="org.gnome.shell.extensions.raybar.clipboard.ColorScheme">
 			<default>'system'</default>
 			<summary>The color scheme of the theme</summary>
 		</key>
-		<key name="custom-color-scheme" enum="org.gnome.shell.extensions.spotlight.clipboard.CustomColorScheme">
+		<key name="custom-color-scheme" enum="org.gnome.shell.extensions.raybar.clipboard.CustomColorScheme">
 			<default>'dark'</default>
 			<summary>The color scheme of the custom theme</summary>
 		</key>

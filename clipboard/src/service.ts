@@ -301,7 +301,7 @@ export default class ClipboardService extends Extension {
 		this.settings = undefined!;
 	}
 
-	override getSettings(schema = 'org.gnome.shell.extensions.spotlight.clipboard'): Gio.Settings & ClipboardSettings {
+	override getSettings(schema = 'org.gnome.shell.extensions.raybar.clipboard'): Gio.Settings & ClipboardSettings {
 		return super.getSettings(schema) as Gio.Settings & ClipboardSettings;
 	}
 }

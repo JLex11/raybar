@@ -35,5 +35,5 @@ for po in resources/po/*.po; do
     locale="${po##*/}"
     messages="$output/locale/${locale%.po}/LC_MESSAGES"
     mkdir -p "$messages"
-    msgfmt "$po" -o "$messages/spotlight@nin.mo"
+    msgfmt "$po" -o "$messages/raybar@jlex11.mo"
 done

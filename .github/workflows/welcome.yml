@@ -15,10 +15,10 @@ jobs:
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           issue-message: >
-            Thank you for opening your first issue in Spotlight! We appreciate you taking
+            Thank you for opening your first issue in Raybar! We appreciate you taking
             the time to report this. Please make sure you've included your GNOME Shell
             version, distribution, and any relevant log output. A maintainer will review
             this shortly.
           pr-message: >
-            Thank you for your first contribution to Spotlight! Please make sure your
+            Thank you for your first contribution to Raybar! Please make sure your
             changes pass all CI checks. A maintainer will review your pull request shortly.

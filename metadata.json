@@ -1,7 +1,7 @@
 {
-  "uuid": "spotlight@nin",
-  "name": "Spotlight",
-  "description": "A compact Spotlight-inspired launcher for GNOME Shell. Press a shortcut, type, and results appear instantly - apps, files ranked by usage, calculator with clipboard copy, system actions like lock and suspend, GNOME Settings panels, and web search from your browser when installed.\n\nOptional clipboard history monitors copied content and stores it locally. Loading link details or remote preview images contacts the corresponding website only on request. You can disable clipboard history, use incognito mode, configure retention in preferences, or clear history from the clipboard popup.\n\nOpen with Ctrl+Space (configurable in preferences). Click outside or press Esc to close.",
+  "uuid": "raybar@jlex11",
+  "name": "Raybar",
+  "description": "A compact, keyboard-driven launcher for GNOME Shell. Press a shortcut to search apps, files, open windows, system and window commands, projects, and GNOME search providers in a single unified list ranked by usage.\n\nIncludes an inline calculator (=), window switcher (.), command palette (>), project launcher (p ), web search shortcuts, and an optional inline AI assistant (?) backed by local CLI tools.\n\nOptional clipboard history and emoji picker monitor copied content and store it locally. Loading link details or remote preview images contacts the corresponding website only on request. You can disable clipboard history, use incognito mode, configure retention in preferences, or clear history from the clipboard popup.\n\nOpen with Ctrl+Space (configurable in preferences). Click outside or press Esc to close.",
   "shell-version": [
     "45",
     "46",
@@ -11,8 +11,8 @@
     "50",
     "51"
   ],
-  "url": "https://github.com/itsnin/spotlight",
-  "settings-schema": "org.gnome.shell.extensions.spotlight",
-  "gettext-domain": "spotlight@nin",
-  "version-name": "2026.15"
+  "url": "https://github.com/JLex11/raybar",
+  "settings-schema": "org.gnome.shell.extensions.raybar",
+  "gettext-domain": "raybar@jlex11",
+  "version-name": "1.0.0"
 }

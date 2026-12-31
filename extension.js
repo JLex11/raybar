@@ -41,7 +41,7 @@ export default class SpotlightExtension extends Extension {
         const previous = this._keybindingManager.accelerator;
         if (previous)
             this._settings.set_strv('toggle-shortcut', [previous]);
-        console.warn(`Spotlight could not register ${requested}`);
+        console.warn(`Raybar could not register ${requested}`);
     }
 
     _toggle() {

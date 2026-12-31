@@ -1,4 +1,4 @@
-# Contributing to Spotlight
+# Contributing to Raybar
 
 Contributions of all types are welcome — bug fixes, new features, documentation improvements, design proposals, and test reports. Before starting, read this guide and [AGENTS.md](./AGENTS.md) which describes the project's design philosophy, architecture, code style, and verification discipline.
 
@@ -12,8 +12,8 @@ Contributions of all types are welcome — bug fixes, new features, documentatio
 ## Getting Started
 
 ```bash
-git clone https://github.com/itsnin/spotlight.git
-cd spotlight
+git clone https://github.com/JLex11/raybar.git
+cd raybar
 ```
 
 ### Install for local testing
@@ -21,13 +21,13 @@ cd spotlight
 ```bash
 # Build and install a development version
 gnome-extensions pack --force --extra-source=lib --extra-source=prefs --extra-source=schemas --extra-source=scripts --extra-source=LICENSE
-gnome-extensions install --force spotlight@nin.shell-extension.zip
+gnome-extensions install --force raybar@jlex11.shell-extension.zip
 
 # Or use the release installer script
 scripts/install.sh
 
 # Enable
-gnome-extensions enable spotlight@nin
+gnome-extensions enable raybar@jlex11
 ```
 
 Log out and back in on Wayland before enabling.
@@ -35,23 +35,23 @@ Log out and back in on Wayland before enabling.
 ### View logs
 
 ```bash
-journalctl -f /usr/bin/gnome-shell | grep -i spotlight
+journalctl -f /usr/bin/gnome-shell | grep -i raybar
 ```
 
 ## Architecture
 
-Spotlight permanently takes over GNOME Overview's search infrastructure. On enable, it steals the Overview's search entry and search controller widgets. When the popup opens, these already-stolen widgets are reparented into the popup. When the popup closes, they're removed from the popup but kept stolen and hidden. They're only returned to the Overview on disable.
+Raybar borrows GNOME Overview's search entry and search controller widgets while the popup is open and returns them to the Overview on close. Keeping them attached to the Overview when closed keeps the Overview itself functional.
 
-This approach means Spotlight automatically benefits from every search provider registered with GNOME Shell, with zero custom provider code.
+This approach means Raybar automatically benefits from every search provider registered with GNOME Shell, with zero custom provider code.
 
 ### Data Flow
 
-1. **Enable:** `extension.js` creates `SpotlightPopup` and `KeybindingManager`. The popup permanently steals the GNOME Overview search entry and controller.
+1. **Enable:** `extension.js` creates `SpotlightPopup` and `KeybindingManager`.
 2. **Shortcut pressed:** `KeybindingManager` catches the accelerator via Mutter's `grab_accelerator`, toggles the popup.
-3. **Popup opens:** Stolen widgets are reparented into the popup. Backdrop covers the target monitor. Positioner places the popup 25% from the top of the monitor with a subtle ease animation.
-4. **User types:** GNOME search providers feed results into the stolen controller, which renders inside the popup.
+3. **Popup opens:** Overview search widgets are borrowed and reparented into the popup. Backdrop covers the target monitor. Positioner places the popup relative to the top of the monitor with a subtle ease animation.
+4. **User types:** GNOME search providers feed results into the borrowed controller, which renders inside the popup.
 5. **Result activated:** Multi-layer close defense fires. Result launches in the appropriate application.
-6. **Disable:** Widgets returned to the Overview. All signals disconnected. All main loop sources removed.
+6. **Popup closes / Disable:** Widgets are returned to the Overview. On disable, all signals are disconnected and all main loop sources are removed.
 
 ## Code Style
 
@@ -123,7 +123,7 @@ Test on at least one supported GNOME Shell version (preferably 50 or 51):
 
 ### Debugging tips
 
-- **Looking Glass:** Press `Alt+F2`, type `lg`, go to Extensions tab. Inspect `Main.extensionManager.lookup('spotlight@nin').stateObj`
+- **Looking Glass:** Press `Alt+F2`, type `lg`, go to Extensions tab. Inspect `Main.extensionManager.lookup('raybar@jlex11').stateObj`
 - **Nested shell:** Run a nested Wayland session for safer testing: `dbus-run-session -- gnome-shell --nested --wayland`
 - **Schema reload:** After changing the schema XML, run `glib-compile-schemas schemas/` and restart the shell
 - **Signal leaks:** If you suspect a signal leak, check that every `connectObject` has a matching `disconnectObject` and every plain `connect` has a stored ID that gets `disconnect`ed
@@ -152,7 +152,7 @@ Open an issue on GitHub with:
 - Linux distribution and version
 - Display server (Wayland, which is required)
 - Exact steps to reproduce
-- Relevant log output: `journalctl -b /usr/bin/gnome-shell | grep -i spotlight`
+- Relevant log output: `journalctl -b /usr/bin/gnome-shell | grep -i raybar`
 - Screenshots or screen recordings when helpful
 
 ## Proposing Features
@@ -160,7 +160,7 @@ Open an issue on GitHub with:
 Open a feature request issue describing:
 - The problem you're solving
 - Your proposed solution
-- Why it belongs in Spotlight rather than a separate extension
+- Why it belongs in Raybar rather than a separate extension
 
 ## Review Standards
 

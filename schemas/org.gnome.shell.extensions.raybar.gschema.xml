@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.spotlight" path="/org/gnome/shell/extensions/spotlight/">
+  <schema id="org.gnome.shell.extensions.raybar" path="/org/gnome/shell/extensions/raybar/">
     <key name="clipboard-enabled" type="b">
       <default>false</default>
       <summary>Enable clipboard history and the emoji picker</summary>
@@ -17,18 +17,18 @@
     <key name="toggle-shortcut" type="as">
       <default>['&lt;Control&gt;space']</default>
       <summary>Toggle shortcut</summary>
-      <description>Keyboard shortcut to open Spotlight. Default is Ctrl+Space.</description>
+      <description>Keyboard shortcut to open Raybar. Default is Ctrl+Space.</description>
     </key>
     <!-- Appearance theme. Default follows the system style, dark forces dark, light forces light. -->
     <key name="theme-preference" type="s">
       <default>'default'</default>
       <summary>Theme preference</summary>
-      <description>Color theme for Spotlight. Values: default (follows system), dark, light.</description>
+      <description>Color theme for Raybar. Values: default (follows system), dark, light.</description>
     </key>
     <key name="blur-enabled" type="b">
       <default>true</default>
       <summary>Background blur</summary>
-      <description>Enable native GNOME background blur behind the Spotlight popup.</description>
+      <description>Enable native GNOME background blur behind the Raybar popup.</description>
     </key>
     <key name="blur-radius" type="i">
       <default>36</default>
@@ -46,7 +46,7 @@
       <default>640</default>
       <range min="480" max="900"/>
       <summary>Popup width</summary>
-      <description>Width of the Spotlight popup in logical pixels.</description>
+      <description>Width of the Raybar popup in logical pixels.</description>
     </key>
     <key name="compact-providers" type="b">
       <default>false</default>
@@ -55,8 +55,8 @@
     </key>
     <key name="liquid-glass-enabled" type="b">
       <default>false</default>
-      <summary>Liquid Glass (Blur my Shell)</summary>
-      <description>Use Blur my Shell's popup glass pipeline (bms-popup-blur-target) instead of native blur.</description>
+      <summary>Liquid Glass (external blur provider)</summary>
+      <description>Use an external popup blur provider pipeline (bms-popup-blur-target) instead of native blur.</description>
     </key>
     <key name="quick-keys-enabled" type="b">
       <default>true</default>
@@ -81,12 +81,12 @@
     <key name="search-history" type="as">
       <default>[]</default>
       <summary>Recent search queries</summary>
-      <description>Recent Spotlight search queries, newest first (up to 20 entries).</description>
+      <description>Recent Raybar search queries, newest first (up to 20 entries).</description>
     </key>
     <key name="target-monitor" type="s">
       <default>'cursor'</default>
       <summary>Target monitor</summary>
-      <description>Monitor where Spotlight opens: cursor, primary, or focused.</description>
+      <description>Monitor where Raybar opens: cursor, primary, or focused.</description>
     </key>
     <key name="vertical-position" type="i">
       <default>22</default>
@@ -98,7 +98,7 @@
       <default>18</default>
       <range min="0" max="40"/>
       <summary>Corner radius</summary>
-      <description>Popup border radius in logical pixels (shared with Blur my Shell Liquid Glass and native blur).</description>
+      <description>Popup border radius in logical pixels (shared with an external popup blur provider and native blur).</description>
     </key>
     <key name="calculator-enabled" type="b">
       <default>true</default>

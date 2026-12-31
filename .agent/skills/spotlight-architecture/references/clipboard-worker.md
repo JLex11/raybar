@@ -7,7 +7,7 @@
 - Compiles TypeScript (`tsc`) into `<output_dir>/clipboard/`, copying `NOTICE` and `saveImage.js`.
 - Builds the isolated AOT worker (`spotlight-worker.aot`) from `clipboard/worker/worker.ts` using Bun and copies `highlight.js.LICENSE`.
 - Compiles Sass themes into `theme.gresource` while stripping any top-level `stage { ... }` blocks so clipboard themes never restyle the Shell stage.
-- Compiles `resources.gresource` and `.po` translation catalogs into `locale/<lang>/LC_MESSAGES/spotlight@nin.mo`.
+- Compiles `resources.gresource` and `.po` translation catalogs into `locale/<lang>/LC_MESSAGES/raybar@jlex11.mo`.
 - Validates and compiles `schemas/` into `<output_dir>` via `glib-compile-schemas --strict`.
 
 ## GJS Subprocess and IPC Rules

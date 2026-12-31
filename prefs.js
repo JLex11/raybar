@@ -29,7 +29,7 @@ export default class SpotlightPreferences extends ExtensionPreferences {
         advanced.add(group);
         const migration = new Adw.ActionRow({
             title: _('Import a previous clipboard profile'),
-            subtitle: _('Import before first use. Saved history, images, settings and custom commands are copied into Spotlight. Save memory-only items before disabling the previous manager.'),
+            subtitle: _('Import before first use. Saved history, images, settings and custom commands are copied into Raybar. Save memory-only items before disabling the previous manager.'),
         });
         const button = new Gtk.Button({label: _('Import'), valign: Gtk.Align.CENTER});
         migration.add_suffix(button);

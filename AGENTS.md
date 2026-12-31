@@ -1,6 +1,6 @@
-# Agents Guide for Spotlight
+# Agents Guide for Raybar
 
-This is the entrypoint for agents working on Spotlight. Read it before touching code, then read the relevant skill files under `.agent/skills/`. The implementation and skills are the source of truth for details; this file keeps only the project contract, behavior rules, and routing.
+This is the entrypoint for agents working on Raybar. Read it before touching code, then read the relevant skill files under `.agent/skills/`. The implementation and skills are the source of truth for details; this file keeps only the project contract, behavior rules, and routing.
 
 ## Behavioral Guidelines
 
@@ -62,11 +62,11 @@ For multi-step tasks, state a brief plan:
 
 ## Project Contract
 
-Spotlight is a compact launcher for GNOME Shell. Press a shortcut, a translucent glass popup appears positioned 25 percent from the top of the monitor, type something and results show up in real time. It borrows the Overview search widgets while the popup is open and returns them on close — the Overview itself stays functional.
+Raybar is a compact launcher for GNOME Shell. Press a shortcut, a translucent glass popup appears positioned near the top of the monitor, type something and results show up in real time. It borrows the Overview search widgets while the popup is open and returns them on close — the Overview itself stays functional.
 
 Supported versions: GNOME Shell 45 through 51. Wayland only.
 
-Version format: `YYYY.PATCH` where patch resets to `01` each calendar year. Examples: `2026.01`, `2026.99`, `2026.100`, then `2027.01`.
+Version format: SemVer `MAJOR.MINOR.PATCH` starting at `1.0.0`.
 
 The durable architecture, popup behavior, overview search stealing, and animation approach live in the relevant skills listed below.
 

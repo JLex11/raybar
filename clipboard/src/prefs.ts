@@ -145,7 +145,7 @@ export default class Preferences extends ExtensionPreferences {
 		return Promise.resolve();
 	}
 
-	override getSettings(schema = 'org.gnome.shell.extensions.spotlight.clipboard'): Gio.Settings & ClipboardSettings {
+	override getSettings(schema = 'org.gnome.shell.extensions.raybar.clipboard'): Gio.Settings & ClipboardSettings {
 		return super.getSettings(schema) as Gio.Settings & ClipboardSettings;
 	}
 }

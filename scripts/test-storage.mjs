@@ -10,8 +10,8 @@ GLib.setenv('XDG_DATA_HOME', temp.get_path(), true);
 GLib.setenv('XDG_CACHE_HOME', temp.get_path(), true);
 GLib.setenv('GSETTINGS_BACKEND', 'memory', true);
 const source = Gio.SettingsSchemaSource.new_from_directory(path, null, false);
-const schema = source.lookup('org.gnome.shell.extensions.spotlight.clipboard', false);
-check(schema.get_path() === '/org/gnome/shell/extensions/spotlight/clipboard/', 'Wrong settings path');
+const schema = source.lookup('org.gnome.shell.extensions.raybar.clipboard', false);
+check(schema.get_path() === '/org/gnome/shell/extensions/raybar/clipboard/', 'Wrong settings path');
 const settings = new Gio.Settings({settings_schema: schema});
 settings.set_int('emoji-skin-tone', 3);
 check(settings.get_int('emoji-skin-tone') === 3, 'Skin tone readback failed');
@@ -29,7 +29,7 @@ const {ClipboardHistory} = await import(root + '/common/settings.js');
 const host = {
     path,
     settings,
-    uuid: 'spotlight@nin',
+    uuid: 'raybar@jlex11',
     logger: console,
 };
 const worker = new WorkerClient(host);

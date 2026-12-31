@@ -5,8 +5,8 @@ import System from 'system';
 
 const DATA = GLib.get_user_data_dir();
 const CONFIG = GLib.get_user_config_dir();
-const TARGET = 'spotlight@nin';
-const SCHEMA = 'org.gnome.shell.extensions.spotlight';
+const TARGET = 'raybar@jlex11';
+const SCHEMA = 'org.gnome.shell.extensions.raybar';
 const path = (...parts) => GLib.build_filenamev(parts);
 const file = name => Gio.File.new_for_path(name);
 const exists = name => file(name).query_exists(null);

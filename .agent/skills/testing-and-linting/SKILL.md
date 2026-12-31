@@ -41,7 +41,7 @@ The GitHub Actions workflow in `.github/workflows/ci.yml` runs these plus metada
 
 ## Debugging Aids
 
-- **Looking Glass**: Press `Alt+F2`, type `lg`, open Extensions, and inspect `Main.extensionManager.lookup('spotlight@nin').stateObj`.
+- **Looking Glass**: Press `Alt+F2`, type `lg`, open Extensions, and inspect `Main.extensionManager.lookup('raybar@jlex11').stateObj`.
 - **Nested Wayland shell**: `dbus-run-session -- gnome-shell --nested --wayland`.
 - **Journal logs**: `journalctl -f /usr/bin/gnome-shell | grep -i spotlight` (use `console.debug`, `console.info`, `console.warn`, or `console.error`).
 - **Schema reload**: Run `glib-compile-schemas schemas/` after editing schema XML and restart the shell.

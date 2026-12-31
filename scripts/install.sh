@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-EXT_DIR="${HOME}/.local/share/gnome-shell/extensions/spotlight@nin"
+EXT_DIR="${HOME}/.local/share/gnome-shell/extensions/raybar@jlex11"
 
 cd "$REPO_DIR"
 

@@ -1,10 +1,10 @@
-## Getting help with Spotlight
+## Getting help with Raybar
 
-If Spotlight isn't working as expected, check these first:
+If Raybar isn't working as expected, check these first:
 
 - Read the README for installation and usage instructions.
 - Check the Issues tab for existing reports of the same problem.
-- Run `journalctl -b /usr/bin/gnome-shell | grep spotlight` and check for errors.
+- Run `journalctl -b /usr/bin/gnome-shell | grep -i raybar` and check for errors.
 
 ## Reporting a bug
 

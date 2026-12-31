@@ -75,7 +75,7 @@ export const DefaultColors = {
 	'custom-search-bg-color': ['rgb(71,71,76)', 'rgb(255,255,255)'],
 } as const;
 
-export const UserAgent = 'Mozilla/5.0 (compatible; SpotlightBot/1.0; +https://github.com/itsnin/spotlight)';
+export const UserAgent = 'Mozilla/5.0 (compatible; RaybarBot/1.0; +https://github.com/JLex11/raybar)';
 
 export function getCachePath(ext: Extension | ExtensionPreferences): Gio.File {
 	return Gio.file_new_build_filenamev([GLib.get_user_cache_dir(), ext.uuid]);

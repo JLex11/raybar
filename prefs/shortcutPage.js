@@ -11,7 +11,7 @@ import {watch} from './rows.js';
 export function buildShortcutPage(settings) {
     const group = new Adw.PreferencesGroup({
         title: _('Keyboard Shortcut'),
-        description: _('Set the shortcut to open Spotlight'),
+        description: _('Set the shortcut to open Raybar'),
     });
 
     const shortcutRow = new Adw.ActionRow({

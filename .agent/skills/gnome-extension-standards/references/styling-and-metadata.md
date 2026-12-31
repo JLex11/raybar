@@ -16,5 +16,5 @@
 - `uuid` uses an email-like format matching the install directory name (`~/.local/share/gnome-shell/extensions/<uuid>/`).
 - `shell-version` lists supported versions as strings (`"45"` through `"51"`).
 - `settings-schema` is optional and defaults to `org.gnome.shell.extensions.<uuid>`.
-- `version-name` is a string up to 16 characters shown on EGO (format: `YYYY.PATCH`).
+- `version-name` is a string up to 16 characters shown on EGO (format: SemVer `MAJOR.MINOR.PATCH`).
 - `gettext-domain` is required for translations.

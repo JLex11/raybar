@@ -19,7 +19,7 @@ class ImportTest(unittest.TestCase):
         self.uuid = "fixture@boerdereinar.dev"
         self.old = self.root / self.uuid
         self.old.mkdir()
-        self.dest = self.root / "spotlight@nin"
+        self.dest = self.root / "raybar@jlex11"
         self.source = self.root / "gnome-shell/extensions" / self.uuid
         self.extension = self.root / "install"
         for folder in (self.source, self.extension):
@@ -29,7 +29,7 @@ class ImportTest(unittest.TestCase):
         for f in Path("schemas").glob("*.gschema.xml"):
             (self.extension / "schemas" / f.name).write_bytes(f.read_bytes())
             if "clipboard" in f.name:
-                xml = f.read_text().replace("spotlight.clipboard", "fixture").replace("spotlight/clipboard", "fixture")
+                xml = f.read_text().replace("raybar.clipboard", "fixture").replace("raybar/clipboard", "fixture")
                 xml = xml.replace('<key name="show-image-info"',
                                   '<key name="ocr-enabled" type="b"><default>true</default></key>'
                                   '<key name="show-image-info"')
@@ -80,7 +80,7 @@ class ImportTest(unittest.TestCase):
                          unquote(new_image.as_uri()))
         self.assertEqual(new_image.read_bytes(), image.read_bytes())
         self.assertEqual(self.dest.stat().st_mode & 0o077, 0)
-        schema = "org.gnome.shell.extensions.spotlight"
+        schema = "org.gnome.shell.extensions.raybar"
         self.assertEqual(self.settings(self.extension, "get", schema, "previous-clipboard-interface"), "'Fixture'")
         self.assertEqual(self.settings(self.extension, "get", schema + ".clipboard", "emoji-skin-tone"), "3")
         self.assertEqual(self.settings(self.extension, "get", schema + ".clipboard.image-item", "show-image-info"), "true")
@@ -243,7 +243,7 @@ class ImportTest(unittest.TestCase):
         saved = json.loads((self.dest / "clipboard.json").read_text())
         item = saved["entries"][0]["metadata"]["items"][0]
         self.assertEqual(unquote(item["content"]), unquote((self.dest / "images/test.png").as_uri()))
-        self.assertTrue((self.root / "config/spotlight@nin/actions.json").is_file())
+        self.assertTrue((self.root / "config/raybar@jlex11/actions.json").is_file())
 
     def test_corrupt_profile(self):
         (self.old / "clipboard.json").write_text("{")

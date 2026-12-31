@@ -10,7 +10,7 @@ description: >-
 
 ## Versioning
 
-- Update `version-name` in `metadata.json` using `YYYY.PATCH` (max 16 characters, reset patch to `01` each calendar year).
+- Update `version-name` in `metadata.json` using SemVer `MAJOR.MINOR.PATCH` (max 16 characters, starting at `1.0.0`).
 - Confirm `shell-version` includes only supported releases (`"45"` through `"51"`).
 - Confirm `uuid`, `settings-schema`, and `gettext-domain` match `schemas/*.gschema.xml` and compiled locale catalogs.
 
@@ -22,7 +22,7 @@ Run the local build and install script:
 bash scripts/install.sh
 ```
 
-This runs `scripts/test.mjs`, builds `clipboard/` via `scripts/build-clipboard.sh`, executes `scripts/test-worker.mjs` and `scripts/test-storage.mjs`, checks JS syntax with `node --check`, validates schemas with `glib-compile-schemas --strict --dry-run`, checks CSS brace balance, and syncs the runtime files to `~/.local/share/gnome-shell/extensions/spotlight@nin`.
+This runs `scripts/test.mjs`, builds `clipboard/` via `scripts/build-clipboard.sh`, executes `scripts/test-worker.mjs` and `scripts/test-storage.mjs`, checks JS syntax with `node --check`, validates schemas with `glib-compile-schemas --strict --dry-run`, checks CSS brace balance, and syncs the runtime files to `~/.local/share/gnome-shell/extensions/raybar@jlex11`.
 
 When import or OCR behavior changed, also run:
 

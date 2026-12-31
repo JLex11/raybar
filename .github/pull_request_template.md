@@ -18,6 +18,6 @@ Reviewer must verify against `.agent/skills/code-review-checklist/SKILL.md`. Min
 - [ ] Shell files do not import `Gtk`/`Gdk`/`Adw`; prefs files do not import `St`/`Clutter`/`Meta`/`Shell`
 - [ ] No JS-only properties in GObject constructors
 - [ ] Tested on GNOME Shell 45-51 Wayland
-- [ ] Tested opening Spotlight inside Overview and App Grid, no black screen when typing
+- [ ] Tested opening Raybar inside Overview and App Grid, no black screen when typing
 ## Testing
 How did you test? Which GNOME Shell versions?

@@ -20,7 +20,7 @@ async function waitFor(predicate, message) {
 export async function run() {
     if (GLib.getenv('GSETTINGS_BACKEND') !== 'keyfile' || !GLib.getenv('SHELL_PERF_OUTPUT'))
         throw new Error('Use an isolated shell test with --perf-output');
-    const getExtension = () => Main.extensionManager.lookup('spotlight@nin')?.stateObj;
+    const getExtension = () => Main.extensionManager.lookup('raybar@jlex11')?.stateObj;
     await waitFor(() => getExtension()?._popup, 'Launcher unavailable');
     const extension = getExtension();
     if (!extension._popup._prefs.homeViewEnabled)
@@ -43,7 +43,7 @@ export async function run() {
         throw new Error('Available shortcut was not registered');
     extension._settings.reset('toggle-shortcut');
     const actions = Gio.File.new_for_path(GLib.get_user_config_dir())
-        .get_child('spotlight@nin').get_child('actions.json');
+        .get_child('raybar@jlex11').get_child('actions.json');
     if (!actions.get_parent().query_exists(null))
         actions.get_parent().make_directory_with_parents(null);
     const config = actions.create(Gio.FileCreateFlags.PRIVATE, null);

@@ -15,7 +15,7 @@ mkdir -m 700 "$HOME" "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME"
 unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS
 export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
 bash scripts/install.sh
-runtime="$HOME/.local/share/gnome-shell/extensions/spotlight@nin"
+runtime="$HOME/.local/share/gnome-shell/extensions/raybar@jlex11"
 export TEST_WORKER="$runtime/worker/worker.js"
 if [[ "${TEST_HIGHLIGHTER:-prism-standalone}" == prism-standalone ]]; then
     test ! -e "$runtime/worker/classic.js"
@@ -41,7 +41,7 @@ if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
 fi
 /usr/bin/python3 scripts/test-import.py
 (
-    cd "$HOME/.local/share/gnome-shell/extensions/spotlight@nin"
+    cd "$HOME/.local/share/gnome-shell/extensions/raybar@jlex11"
     zip -qr "$work/spotlight.zip" . -x 'schemas/gschemas.compiled'
 )
 export SHELL_BACKGROUND_IMAGE="$PWD/icons/ai-codex-symbolic.svg"
@@ -60,7 +60,7 @@ check_session "$work/shell.log"
 if [[ "${TEST_MONITORS:-1}" == 2 ]]; then
     export GSETTINGS_BACKEND=keyfile SHELL_PERF_OUTPUT="$work/dual.json"
     gnome-extensions install "$work/spotlight.zip"
-    gsettings set org.gnome.shell enabled-extensions "['spotlight@nin']"
+    gsettings set org.gnome.shell enabled-extensions "['raybar@jlex11']"
     timeout 60s dbus-run-session -- gnome-shell --headless --no-x11 \
         --virtual-monitor 1280x720 --virtual-monitor 1024x600 \
         --wayland-display gnome-shell-test-display --force-animations \
@@ -69,7 +69,7 @@ if [[ "${TEST_MONITORS:-1}" == 2 ]]; then
     check_session "$work/dual.log"
 fi
 if [[ -n "${TEST_PACKAGE_DIR:-}" ]]; then
-    archive=spotlight@nin.zip
+    archive=raybar@jlex11.zip
     if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
         archive=spotlight-local-rust.zip
     elif [[ "${TEST_HIGHLIGHTER:-prism-standalone}" != prism-standalone ]]; then

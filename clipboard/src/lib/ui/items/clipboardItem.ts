@@ -144,6 +144,8 @@ export class ClipboardItem extends St.Button {
 	}
 
 	public setSelectionIndex(index: number): void {
+		if (index === this._selectionIndex && this._header &&
+			(index > 0 ? this._selectionBadge !== null : !this.has_style_class_name('batch-selected'))) return;
 		this._selectionIndex = index;
 		if (!this._header) return;
 		if (index > 0) {

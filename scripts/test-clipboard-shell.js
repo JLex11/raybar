@@ -486,6 +486,18 @@ export async function run() {
         throw new Error('Unpinned row retained its pin');
     rows.loadMore(50);
     const adjustment = dialog._scrollView.vadjustment;
+    const focusOlder = i => rows._items.get(older[i].id).grab_key_focus();
+    focusOlder(0);
+    await waitFor(() => dialog._updateText && !dialog._previewLater, 'Missing compact text preview');
+    const textVisual = dialog._visual;
+    focusOlder(1);
+    focusOlder(2);
+    if (dialog._current?.entry !== older[2])
+        throw new Error('Rapid navigation left actions on the wrong entry');
+    await waitFor(() => !dialog._previewLater, 'Pending preview did not finish');
+    const paragraph = dialog._visual.child.child.get_first_child();
+    if (dialog._visual !== textVisual || paragraph.text !== older[2].content)
+        throw new Error('Plain text navigation rebuilt the card or displayed stale text');
     // The focused preview is deliberately exempt from virtualization.
     rows.selectItem(0);
     await waitFor(() => adjustment.upper > adjustment.page_size * 4 &&

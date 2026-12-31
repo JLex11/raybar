@@ -135,7 +135,9 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 		box.add_child(actor);
 		view.set_child(box);
 		visual.child = view;
+		return view;
 	};
+	let updateText: ((next: ClipboardEntry) => void) | null = null;
 	const failed = (error: unknown) => {
 		if (!cancel.is_cancelled()) ext.logger.error(error);
 	};
@@ -204,11 +206,23 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			const settings = ext.settings.get_child('text-item');
 			watch(settings);
 			ext.settings.connectObject('changed::tab-width', refresh, head);
-			const text = content.slice(0, expanded ? 65536 : 2048).replaceAll('\t', ' '.repeat(ext.settings.get_int('tab-width')));
-			scroll(paragraph(text));
-			if (settings.get_boolean('show-text-info'))
-				panel.add_child(new TextInfo(content, settings.get_enum('text-count-mode')));
+			const spaces = ' '.repeat(ext.settings.get_int('tab-width'));
+			const format = (value: string) => value.slice(0, expanded ? 65536 : 2048).replaceAll('\t', spaces);
+			const body = paragraph(format(content));
+			const view = scroll(body);
+			const counts = settings.get_boolean('show-text-info')
+				? new TextInfo(content, settings.get_enum('text-count-mode')) : null;
+			if (counts) panel.add_child(counts);
 			if (!expanded) info(_('Format'), _('Plain text'));
+			if (!expanded && !entry.title && entry.datetime) {
+				updateText = next => {
+					body.text = format(next.content);
+					view.vadjustment.value = 0;
+					if (counts) counts.text = next.content;
+					if (copied) copied.text = next.datetime?.to_local()?.format('%x  %H:%M') || '—';
+					reveal(ext, panel);
+				};
+			}
 			break;
 		}
 		case ItemType.Link: {
@@ -250,8 +264,9 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 					image.set_size(150, 110);
 					layout.insert_child_at_index(image, 0);
 				};
-				if (cached?.query_exists(cancel)) showImage(cached);
-				else if (/^https?:\/\//i.test(imageUrl) && linkPreviewAllowed(settings, imageUrl)) {
+				const offerDownload = () => {
+					if (cancel.is_cancelled() || !/^https?:\/\//i.test(imageUrl) ||
+						!linkPreviewAllowed(settings, imageUrl)) return;
 					const load = button(_('Load preview image'), '', () => {
 						load.reactive = false;
 						tryGetLinkImage(ext, imageUrl, cancel).then(file => {
@@ -265,7 +280,13 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 						}).catch(failed);
 					});
 					link.add_child(load);
-				}
+				};
+				if (cached) {
+					cached.query_info_async('standard::type', Gio.FileQueryInfoFlags.NONE,
+						GLib.PRIORITY_DEFAULT, cancel).then(() => {
+						if (!cancel.is_cancelled()) showImage(cached);
+					}).catch(offerDownload);
+				} else offerDownload();
 			}
 			scroll(layout);
 			if (!expanded) info(_('Protocol'), content.split(':')[0]!.toUpperCase());
@@ -405,8 +426,8 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			break;
 		}
 	}
-	if (!expanded && entry.datetime && type !== ItemType.Color)
-		info(_('Copied'), entry.datetime.to_local()?.format('%x  %H:%M') || '—');
+	const copied = !expanded && entry.datetime && type !== ItemType.Color
+		? info(_('Copied'), entry.datetime.to_local()?.format('%x  %H:%M') || '—') : null;
 	reveal(ext, panel, 0, expanded ? 0.96 : 1);
-	return visual;
+	return { visual, updateText };
 }

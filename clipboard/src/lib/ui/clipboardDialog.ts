@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 import Graphene from 'gi://Graphene';
@@ -400,6 +401,8 @@ export class ClipboardDialog extends Clutter.Actor {
 	private readonly _pasteButton = button(_('Paste'), '', () => this._current?.activatePrimary(false, false), '↵');
 	private _current: ClipboardItem | null = null;
 	private _visual: St.Bin | null = null;
+	private _updateText: ReturnType<typeof renderPreview>['updateText'] = null;
+	private _previewLater = 0;
 	private _expanded = false;
 	private _returnToSearch = true;
 	private _emojiPickerView: EmojiPickerView | null = null;
@@ -890,7 +893,7 @@ export class ClipboardDialog extends Clutter.Actor {
 
 		// Connect edit and preview
 		item.connect('key-focus-in', () => {
-			if (this._launcher && this._mode === 'clipboard') this.selectPreview(item);
+			if (this._launcher && this._mode === 'clipboard') this.selectPreview(item, true);
 		});
 		item.connect('destroy', () => {
 			if (item === this._current) this.selectPreview(null);
@@ -973,7 +976,7 @@ export class ClipboardDialog extends Clutter.Actor {
 		this._card.set_pivot_point(1, 0.5);
 	}
 
-	private selectPreview(item: ClipboardItem | null) {
+	private selectPreview(item: ClipboardItem | null, fromFocus = false) {
 		if (this._current === item) return;
 		this._actions.dismiss(false);
 		if (this._current) {
@@ -990,19 +993,40 @@ export class ClipboardDialog extends Clutter.Actor {
 			this._expanded = false;
 			this.layoutPreview();
 		}
-		this.drawPreview();
+		// Key repeats can move focus several times before the next frame.
+		// Keep actions bound to the current row, but only build the last card.
+		if (fromFocus && this._visual && !this._expanded) {
+			if (!this._previewLater) {
+				this._previewLater = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
+					this._previewLater = 0;
+					const entry = this._current?.entry;
+					if (this._updateText && entry?.type === ItemType.Text && !entry.title && entry.datetime)
+						this._updateText(entry);
+					else this.drawPreview();
+					return GLib.SOURCE_REMOVE;
+				});
+			}
+		} else this.drawPreview();
 	}
 
 	private drawPreview() {
+		if (this._previewLater) {
+			global.compositor.get_laters().remove(this._previewLater);
+			this._previewLater = 0;
+		}
 		this._visual = null;
+		this._updateText = null;
 		this._card.destroy_all_children();
 		this._card.visible = !!this._launcher && this._mode === 'clipboard' && !!this._current;
 		this._pasteButton.visible = !!this._current;
 		this._expandButton.visible = !!this._current && !this._expanded;
 		this._status.text = _('Clipboard');
-		if (this._current)
-			this._visual = renderPreview(this.ext, this._card, this._current, this._expanded,
+		if (this._current) {
+			const preview = renderPreview(this.ext, this._card, this._current, this._expanded,
 				() => this.togglePreview(), this._status, () => this.drawPreview());
+			this._visual = preview.visual;
+			this._updateText = preview.updateText;
+		}
 	}
 
 	private restoreFocus() {

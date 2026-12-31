@@ -41,7 +41,7 @@ export async function tryGetMetadata(
 		const [contentType] = message.response_headers.get_content_type();
 		if (contentType && Gio.content_type_is_a(contentType, 'image/*')) {
 			// Since the response has already been received, write image to cache
-			const imagePath = getLinkImagePath(ext, url);
+			const imagePath = getLinkImagePath(ext, url, true);
 			if (imagePath == null) return empty;
 
 			// Write to cache
@@ -158,12 +158,12 @@ function decodeHtml(html: string): string {
 		.replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(+n));
 }
 
-export function getLinkImagePath(ext: Extension, url: string): Gio.File | null {
+export function getLinkImagePath(ext: Extension, url: string, forWrite = false): Gio.File | null {
 	const checksum = GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, url, -1);
 	if (checksum == null) return null;
 
 	const cacheDir = getCachePath(ext);
-	if (!cacheDir.query_exists(null)) cacheDir.make_directory_with_parents(null);
+	if (forWrite && !cacheDir.query_exists(null)) cacheDir.make_directory_with_parents(null);
 
 	return cacheDir.get_child(checksum);
 }
@@ -179,7 +179,7 @@ export async function tryGetLinkImage(
 		const uri = GLib.uri_parse(url, GLib.UriFlags.NONE);
 
 		// Check if image is already cached
-		const imagePath = getLinkImagePath(ext, url);
+		const imagePath = getLinkImagePath(ext, url, true);
 		if (imagePath == null) return null;
 		if (imagePath.query_exists(cancellable)) return imagePath;
 

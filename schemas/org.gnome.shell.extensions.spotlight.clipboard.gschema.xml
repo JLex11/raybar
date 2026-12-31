@@ -459,14 +459,6 @@
 			<default>'cover'</default>
 			<summary>Background size of the image</summary>
 		</key>
-		<key name="ocr-enabled" type="b">
-			<default>true</default>
-			<summary>Index text inside copied images for search</summary>
-		</key>
-		<key name="ocr-languages" type="s">
-			<default>'eng+spa'</default>
-			<summary>Tesseract languages for image text indexing</summary>
-		</key>
 	</schema>
 
 	<schema id="org.gnome.shell.extensions.spotlight.clipboard.file-item" path="/org/gnome/shell/extensions/spotlight/clipboard/file-item/">

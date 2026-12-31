@@ -72,8 +72,6 @@ export const Settings = {
 	ImageItem: {
 		ShowImageInfo: 'show-image-info',
 		BackgroundSize: 'background-size',
-		OcrEnabled: 'ocr-enabled',
-		OcrLanguages: 'ocr-languages',
 	},
 
 	FileItem: {
@@ -232,8 +230,6 @@ export const SettingsTypes = {
 	[ChildKeys.ImageItem]: {
 		[Settings.ImageItem.ShowImageInfo]: 'boolean',
 		[Settings.ImageItem.BackgroundSize]: 'enum',
-		[Settings.ImageItem.OcrEnabled]: 'boolean',
-		[Settings.ImageItem.OcrLanguages]: 'string',
 	},
 
 	[ChildKeys.FileItem]: {

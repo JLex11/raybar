@@ -14,7 +14,6 @@ import { ItemType } from '../../common/constants.js';
 import { registerClass } from '../../common/gjs.js';
 import { CustomColorScheme } from '../../common/settings.js';
 import { ClipboardEntry, CodeMetadata, GroupMetadata, GroupSubItem } from '../../database/database.js';
-import type { OcrEntryStatus } from '../../misc/bunWorkerProtocol.js';
 import { ensurePreviewFile, getImageInfoAsync, getPreviewFileForDisplay } from './contentPreview.js';
 import { EditDialog } from './editDialog.js';
 
@@ -123,8 +122,6 @@ export class PreviewDialog extends ModalDialog.ModalDialog {
 	private readonly _matchLabel: St.Label;
 	private readonly _imageToolbar: St.BoxLayout;
 	private readonly _zoomLabelButton: St.Button;
-	private readonly _toggleImageTextButton: St.Button;
-	private readonly _copyImageTextButton: St.Button;
 	private readonly _scrollView: St.ScrollView;
 	private readonly _bodyBox: St.BoxLayout;
 	private readonly _expandButton: St.Button;
@@ -136,12 +133,6 @@ export class PreviewDialog extends ModalDialog.ModalDialog {
 
 	private _label: St.Label | null = null;
 	private _imageCanvas: St.Widget | null = null;
-	private _imageTextBox: St.BoxLayout | null = null;
-	private _imageTextLabel: St.Label | null = null;
-	private _imageOcrText: string = '';
-	private _imageOcrAvailable: boolean = false;
-	private _imageOcrStatus: OcrEntryStatus = 'none';
-	private _imageTextVisible: boolean = false;
 	private _imageWidth: number = 0;
 	private _imageHeight: number = 0;
 	private _imageZoom: number | null = null; // null = Fit
@@ -286,26 +277,6 @@ export class PreviewDialog extends ModalDialog.ModalDialog {
 		});
 		zoomInBtn.connect('clicked', () => this.stepZoom(1));
 		this._imageToolbar.add_child(zoomInBtn);
-
-		this._toggleImageTextButton = new St.Button({
-			style_class: 'clipboard-item-preview-zoom-button text-action',
-			label: _('Show Text'),
-			can_focus: true,
-			visible: false,
-		});
-		this._toggleImageTextButton.connect('clicked', () => this.toggleImageText());
-		this._imageToolbar.add_child(this._toggleImageTextButton);
-
-		this._copyImageTextButton = new St.Button({
-			style_class: 'clipboard-item-preview-zoom-button text-action',
-			label: _('Copy Text'),
-			can_focus: true,
-			visible: false,
-		});
-		this._copyImageTextButton.connect('clicked', () => {
-			void this.copyImageText();
-		});
-		this._imageToolbar.add_child(this._copyImageTextButton);
 
 		// Scrollable preview body
 		this._scrollView = new St.ScrollView({
@@ -459,10 +430,6 @@ export class PreviewDialog extends ModalDialog.ModalDialog {
 		this._imageZoom = null;
 		this._imageWidth = 0;
 		this._imageHeight = 0;
-		this._imageOcrText = '';
-		this._imageOcrAvailable = false;
-		this._imageOcrStatus = 'none';
-		this._imageTextVisible = false;
 		this._searchEntry.text = '';
 		this._matchLabel.text = '';
 		this._scrollView.vadjustment.value = 0;
@@ -487,17 +454,6 @@ export class PreviewDialog extends ModalDialog.ModalDialog {
 		this._bodyBox.destroy_all_children();
 		this._label = null;
 		this._imageCanvas = null;
-		this._imageTextBox = null;
-		this._imageTextLabel = null;
-		this._imageOcrText = '';
-		this._imageOcrAvailable = false;
-		this._imageOcrStatus = 'none';
-		this._imageTextVisible = false;
-		this._toggleImageTextButton.visible = false;
-		this._toggleImageTextButton.label = _('Show Text');
-		this._copyImageTextButton.visible = false;
-		this._copyImageTextButton.label = _('Copy Text');
-		this._copyImageTextButton.reactive = true;
 	}
 
 	private loadCurrentEntry(): void {
@@ -619,109 +575,6 @@ export class PreviewDialog extends ModalDialog.ModalDialog {
 		this._imageCanvas = canvas;
 		this._bodyBox.add_child(canvas);
 		this.applyImageZoom();
-
-		if (this.ext.bunWorker?.isAvailable) {
-			this.ext.bunWorker
-				.getOcrText(entry.id, false)
-				.then((res) => {
-					if (this._destroyed || seq !== this._loadSeq || cancellable.is_cancelled()) return;
-					this._imageOcrAvailable = res.available;
-					this._imageOcrStatus = res.status;
-					this._imageOcrText = res.text;
-					this.updateImageTextControls();
-				})
-				.catch(() => {});
-		}
-	}
-
-	private updateImageTextControls(): void {
-		const hasText = this._imageOcrText.length > 0;
-		this._toggleImageTextButton.visible = hasText;
-		this._toggleImageTextButton.label = this._imageTextVisible ? _('Hide Text') : _('Show Text');
-		this._copyImageTextButton.visible = hasText || (this._imageOcrAvailable && this._imageOcrStatus !== 'empty');
-	}
-
-	private ensureImageTextBox(): void {
-		if (this._imageTextBox) {
-			if (this._imageTextLabel) this._imageTextLabel.text = this._imageOcrText;
-			return;
-		}
-
-		const box = new St.BoxLayout({
-			style_class: 'clipboard-item-preview-image-text',
-			orientation: Clutter.Orientation.VERTICAL,
-			x_expand: true,
-		});
-		const label = new St.Label({
-			style_class: 'clipboard-item-preview-text',
-			text: this._imageOcrText,
-			x_expand: true,
-			reactive: true,
-		});
-		label.clutter_text.line_wrap = true;
-		label.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
-		label.clutter_text.selectable = true;
-		box.add_child(label);
-		this._bodyBox.add_child(box);
-		this._imageTextBox = box;
-		this._imageTextLabel = label;
-	}
-
-	private toggleImageText(): void {
-		if (this._imageOcrText.length === 0) return;
-		this._imageTextVisible = !this._imageTextVisible;
-		this.ensureImageTextBox();
-		if (this._imageTextBox) {
-			this._imageTextBox.visible = this._imageTextVisible;
-		}
-		this.updateImageTextControls();
-		this.applyImageZoom();
-	}
-
-	private flashCopyImageTextLabel(label: string): void {
-		this._copyImageTextButton.label = label;
-		const timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1400, () => {
-			this._copyFeedbackTimers = this._copyFeedbackTimers.filter((t) => t !== timerId);
-			if (!this._destroyed) {
-				this._copyImageTextButton.label = _('Copy Text');
-				this._copyImageTextButton.reactive = true;
-			}
-			return GLib.SOURCE_REMOVE;
-		});
-		this._copyFeedbackTimers.push(timerId);
-	}
-
-	private async copyImageText(): Promise<void> {
-		if (this._imageOcrText.length > 0) {
-			this.ext.clipboardManager?.copyText(this._imageOcrText);
-			this.flashCopyImageTextLabel(_('Copied'));
-			return;
-		}
-
-		if (!this.ext.bunWorker?.isAvailable) return;
-		const seq = this._loadSeq;
-		const entryId = this._entry.id;
-		this._copyImageTextButton.reactive = false;
-		this._copyImageTextButton.label = _('Extracting text…');
-
-		try {
-			const res = await this.ext.bunWorker.getOcrText(entryId, true);
-			if (this._destroyed || seq !== this._loadSeq) return;
-			this._imageOcrAvailable = res.available;
-			this._imageOcrStatus = res.status;
-			this._imageOcrText = res.text;
-			this.updateImageTextControls();
-
-			if (res.text.length > 0) {
-				this.ext.clipboardManager?.copyText(res.text);
-				this.flashCopyImageTextLabel(_('Copied'));
-			} else {
-				this.flashCopyImageTextLabel(_('No text found'));
-			}
-		} catch {
-			if (this._destroyed || seq !== this._loadSeq) return;
-			this.flashCopyImageTextLabel(_('No text found'));
-		}
 	}
 
 	private setZoom(zoom: number | null): void {
@@ -748,7 +601,7 @@ export class PreviewDialog extends ModalDialog.ModalDialog {
 
 		if (this._imageZoom === null) {
 			this._scrollView.hscrollbar_policy = St.PolicyType.NEVER;
-			this._scrollView.vscrollbar_policy = this._imageTextVisible ? St.PolicyType.AUTOMATIC : St.PolicyType.NEVER;
+			this._scrollView.vscrollbar_policy = St.PolicyType.NEVER;
 			const scale = Math.min(1, IMAGE_FIT_WIDTH / this._imageWidth, IMAGE_FIT_HEIGHT / this._imageHeight);
 			this._imageCanvas.width = Math.max(1, Math.round(this._imageWidth * scale));
 			this._imageCanvas.height = Math.max(1, Math.round(this._imageHeight * scale));

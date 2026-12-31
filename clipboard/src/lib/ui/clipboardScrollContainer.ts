@@ -263,13 +263,11 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 
 	private getSnippetForEntry(entry: ClipboardEntry): SearchSnippet | null {
 		if (!this._lastQuery?.parsed.hasTextCriteria) return null;
-		if (entry.type !== ItemType.Text && entry.type !== ItemType.Code && entry.type !== ItemType.Image) return null;
+		if (entry.type !== ItemType.Text && entry.type !== ItemType.Code) return null;
 
 		if (this._matchedIds !== null) {
 			return this._searchSnippets.get(entry.id) ?? null;
 		}
-
-		if (entry.type === ItemType.Image) return null;
 
 		if (this._searchSnippets.has(entry.id)) {
 			return this._searchSnippets.get(entry.id) ?? null;

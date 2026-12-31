@@ -16,25 +16,6 @@ export interface EmojiResultItem {
 	hasSkinTones: boolean;
 }
 
-export type OcrEntryStatus = 'none' | 'pending' | 'done' | 'empty' | 'failed';
-
-export interface OcrTextResult {
-	available: boolean;
-	status: OcrEntryStatus;
-	text: string;
-	lang: string;
-}
-
-export interface OcrStatusResult {
-	available: boolean;
-	enabled: boolean;
-	languages: string;
-	pending: number;
-	done: number;
-	empty: number;
-	failed: number;
-}
-
 export type UpdateableProperty = 'type' | 'content' | 'pinned' | 'tag' | 'datetime' | 'metadata' | 'title';
 
 export interface WorkerEntryDto {
@@ -123,18 +104,6 @@ export interface WorkerRequestMap {
 	'emoji.recordUsage': {
 		params: { char: string; kind: PickerMode };
 		result: { ok: true };
-	};
-	'ocr.configure': {
-		params: { enabled: boolean; languages: string; backfill?: boolean };
-		result: { available: boolean; enabled: boolean; languages: string };
-	};
-	'ocr.getText': {
-		params: { id: number; runNow?: boolean };
-		result: OcrTextResult;
-	};
-	'ocr.status': {
-		params: Record<string, never>;
-		result: OcrStatusResult;
 	};
 }
 

@@ -31,17 +31,9 @@ function resolveAotPath(ext: ClipboardHost): string | null {
 	return null;
 }
 
-function resolveOcrAotPath(ext: ClipboardHost): string | null {
-	const aotPath = GLib.build_filenamev([ext.path, 'worker', 'spotlight-ocr.aot']);
-	if (GLib.file_test(aotPath, GLib.FileTest.IS_REGULAR)) return aotPath;
-
-	return null;
-}
-
 export class BunWorkerClient {
 	private readonly _bunPath: string | null;
 	private readonly _aotPath: string | null;
-	private readonly _ocrAotPath: string | null;
 	private readonly _encoder = new TextEncoder();
 	private readonly _decoder = new TextDecoder();
 	private readonly _pending = new Map<number, PendingRequest>();
@@ -60,7 +52,6 @@ export class BunWorkerClient {
 	private _hasBeenReady: boolean = false;
 	private _lastDbPath: string | null | undefined = undefined;
 	private _databaseNeedsRestore: boolean = false;
-	private _ocrConfig: { enabled: boolean; languages: string } | null = null;
 	private _reinitPromise: Promise<void> | null = null;
 	private _destroyed: boolean = false;
 	private _disabled: boolean = false;
@@ -68,7 +59,6 @@ export class BunWorkerClient {
 	constructor(private ext: ClipboardHost) {
 		this._bunPath = resolveBunPath();
 		this._aotPath = resolveAotPath(ext);
-		this._ocrAotPath = resolveOcrAotPath(ext);
 	}
 
 	get isAvailable(): boolean {
@@ -100,12 +90,7 @@ export class BunWorkerClient {
 
 			const flags =
 				Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE;
-			const launcher = Gio.SubprocessLauncher.new(flags);
-			launcher.setenv('OMP_THREAD_LIMIT', '1', false);
-			if (this._ocrAotPath) {
-				launcher.setenv('SPOTLIGHT_OCR_AOT', this._ocrAotPath, true);
-			}
-			const proc = launcher.spawnv([this._bunPath!, '--aot-program-file', this._aotPath!]);
+			const proc = Gio.Subprocess.new([this._bunPath!, '--aot-program-file', this._aotPath!], flags);
 			this._process = proc;
 			this._stdin = proc.get_stdin_pipe();
 			this._stdout = new Gio.DataInputStream({ base_stream: proc.get_stdout_pipe()! });
@@ -180,7 +165,6 @@ export class BunWorkerClient {
 		if (isLifecycleDbOp) {
 			this._lastDbPath = undefined;
 			this._databaseNeedsRestore = false;
-			this._ocrConfig = null;
 		}
 
 		if (!this._process) {
@@ -205,9 +189,7 @@ export class BunWorkerClient {
 	private async ensureDbInitialized(path: string | null): Promise<void> {
 		if (!this._reinitPromise) {
 			this._reinitPromise = this.sendRequest('db.init', { path }, 15000)
-				.then(async () => {
-					if (this._ocrConfig)
-						await this.sendRequest('ocr.configure', { ...this._ocrConfig, backfill: false }, 15000);
+				.then(() => {
 					this._databaseNeedsRestore = false;
 				})
 				.finally(() => {
@@ -299,24 +281,6 @@ export class BunWorkerClient {
 		kind: PickerMode,
 	): Promise<WorkerRequestMap['emoji.recordUsage']['result']> {
 		return this.request('emoji.recordUsage', { char, kind });
-	}
-
-	public async configureOcr(
-		enabled: boolean,
-		languages: string,
-		backfill: boolean = false,
-	): Promise<WorkerRequestMap['ocr.configure']['result']> {
-		const result = await this.request('ocr.configure', { enabled, languages, backfill });
-		this._ocrConfig = { enabled, languages };
-		return result;
-	}
-
-	public async getOcrText(id: number, runNow: boolean = false): Promise<WorkerRequestMap['ocr.getText']['result']> {
-		return this.request('ocr.getText', { id, runNow }, runNow ? 20000 : 15000);
-	}
-
-	public async getOcrStatus(): Promise<WorkerRequestMap['ocr.status']['result']> {
-		return this.request('ocr.status', {});
 	}
 
 	public destroy(): void {

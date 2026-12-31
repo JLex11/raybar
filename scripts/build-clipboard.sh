@@ -12,14 +12,8 @@ node_modules/.bin/tsc --outDir "$output/clipboard"
 cp NOTICE "$output/clipboard/"
 cp saveImage.js "$output/clipboard/"
 mkdir -p "$output/worker"
-for worker in worker ocr; do
-    source=worker/worker.ts
-    if [[ "$worker" == ocr ]]; then
-        source=worker/ocrWorker.ts
-    fi
-    bun build --compile --aot --no-compile-runtime --no-compile-function-source \
-        --outfile="$output/worker/spotlight-$worker.aot" "$source"
-done
+bun build --compile --aot --no-compile-runtime --no-compile-function-source \
+    --outfile="$output/worker/spotlight-worker.aot" worker/worker.ts
 cp node_modules/highlight.js/LICENSE "$output/worker/highlight.js.LICENSE"
 
 mkdir -p "$output/css"

@@ -62,25 +62,6 @@ function subpage(window: Adw.PreferencesWindow, group: Adw.PreferencesGroup, tit
 	return row;
 }
 
-function recognition(window: Adw.PreferencesWindow, settings: Gio.Settings) {
-	const group = new Adw.PreferencesGroup({ title: _('Image text recognition') });
-	const enabled = new Adw.SwitchRow({ title: _('Index text in copied images') });
-	const languages = new Adw.EntryRow({ title: _('Languages (eng+spa)'), show_apply_button: true });
-	settings.bind('ocr-enabled', enabled, 'active', Gio.SettingsBindFlags.DEFAULT);
-	settings.bind('ocr-enabled', languages, 'sensitive', Gio.SettingsBindFlags.GET);
-	settings.bind('ocr-languages', languages, 'text', Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.NO_SENSITIVITY);
-	languages.connect('apply', () => {
-		const value = languages.text.trim();
-		if (!value) settings.reset('ocr-languages');
-		else if (/^[a-zA-Z0-9_]+(?:\+[a-zA-Z0-9_]+)*$/.test(value)) settings.set_string('ocr-languages', value);
-		else window.add_toast(new Adw.Toast({ title: _('Separate language codes with +') }));
-		languages.text = settings.get_string('ocr-languages');
-	});
-	group.add(enabled);
-	group.add(languages);
-	return group;
-}
-
 export default class Preferences extends ExtensionPreferences {
 	private actionsPage?: ActionsPage;
 
@@ -114,7 +95,6 @@ export default class Preferences extends ExtensionPreferences {
 		clipboard.add(history);
 		clipboard.add(new BehaviorSettings(this));
 		clipboard.add(new AppExclusionSettings(this, window));
-		clipboard.add(recognition(window, settings.get_child('image-item')));
 		const items = new ItemsCustomization(this, window);
 		dependenciesButton.bind_property('highlight-available', items, 'hljs', GObject.BindingFlags.SYNC_CREATE);
 		clipboard.add(items);

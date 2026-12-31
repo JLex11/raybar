@@ -30,6 +30,9 @@ class ImportTest(unittest.TestCase):
             (self.extension / "schemas" / f.name).write_bytes(f.read_bytes())
             if "clipboard" in f.name:
                 xml = f.read_text().replace("spotlight.clipboard", "fixture").replace("spotlight/clipboard", "fixture")
+                xml = xml.replace('<key name="show-image-info"',
+                                  '<key name="ocr-enabled" type="b"><default>true</default></key>'
+                                  '<key name="show-image-info"')
                 (self.source / "schemas/fixture.gschema.xml").write_text(xml)
         for folder in (self.source, self.extension):
             subprocess.run(["glib-compile-schemas", "--strict", folder / "schemas"], check=True)
@@ -50,6 +53,7 @@ class ImportTest(unittest.TestCase):
         original = self.root / "custom.db"
         self.settings(self.source, "set", self.schema, "database-location", str(original))
         self.settings(self.source, "set", self.schema + ".image-item", "ocr-enabled", "false")
+        self.settings(self.source, "set", self.schema + ".image-item", "show-image-info", "true")
         self.settings(self.source, "set", self.schema, "emoji-skin-tone", "3")
         image = self.old / "images/sample.png"
         image.parent.mkdir()
@@ -78,7 +82,7 @@ class ImportTest(unittest.TestCase):
         schema = "org.gnome.shell.extensions.spotlight"
         self.assertEqual(self.settings(self.extension, "get", schema, "previous-clipboard-interface"), "'Fixture'")
         self.assertEqual(self.settings(self.extension, "get", schema + ".clipboard", "emoji-skin-tone"), "3")
-        self.assertEqual(self.settings(self.extension, "get", schema + ".clipboard.image-item", "ocr-enabled"), "false")
+        self.assertEqual(self.settings(self.extension, "get", schema + ".clipboard.image-item", "show-image-info"), "true")
         self.assertIn("conflict", self.migrate(False))
 
     @unittest.skipUnless(os.getenv("TEST_WORKER"), "requires compiled worker")
@@ -107,6 +111,17 @@ class ImportTest(unittest.TestCase):
             ("db.insert", dict(type="Image", content=image.as_uri(), datetime=date, metadata=None)),
             ("emoji.recordUsage", dict(char="🐶", kind="emoji")),
         ])
+        with sqlite3.connect(self.old / "clipboard.db") as source:
+            if source.execute("SELECT version FROM clipboard_version").fetchone() == (7,):
+                source.executescript("""
+                    UPDATE clipboard_version SET version=6;
+                    CREATE TABLE image_ocr(entry_id INTEGER PRIMARY KEY, search_text TEXT);
+                    CREATE VIRTUAL TABLE image_ocr_fts USING fts5(search_text, content='image_ocr', content_rowid='entry_id');
+                    CREATE TRIGGER clipboard_ad_ocr AFTER DELETE ON clipboard BEGIN
+                        DELETE FROM image_ocr WHERE entry_id = old.id;
+                    END;
+                    INSERT INTO image_ocr SELECT id, 'derived' FROM clipboard WHERE type='Image';
+                """)
         self.migrate()
         db, search, picker = run(worker, self.dest, [
             ("db.search", dict(query="transfer", pinned=False, excludePinned=False,
@@ -117,6 +132,12 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(search["ids"], [entries["Text"]["id"]])
         self.assertEqual(picker["items"][0]["baseChar"], "🐶")
         self.assertEqual(unquote(entries["Image"]["content"]), unquote((self.dest / "images/example.png").as_uri()))
+
+        with sqlite3.connect(self.dest / "clipboard.db") as migrated:
+            self.assertEqual(migrated.execute("SELECT version FROM clipboard_version").fetchone(), (7,))
+            self.assertFalse(migrated.execute("SELECT name FROM sqlite_master WHERE name LIKE '%ocr%'").fetchall())
+            migrated.execute("DELETE FROM clipboard WHERE type='Image'")
+            self.assertEqual(migrated.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
     def test_json_group(self):
         entry = {"type": "Image", "content": (self.old / "images/test.png").as_uri()}

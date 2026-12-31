@@ -15,8 +15,8 @@ const settings = new Gio.Settings({settings_schema: schema});
 settings.set_int('emoji-skin-tone', 3);
 check(settings.get_int('emoji-skin-tone') === 3, 'Skin tone readback failed');
 const image = settings.get_child('image-item');
-image.set_boolean('ocr-enabled', false);
-check(!image.get_boolean('ocr-enabled'), 'OCR readback failed');
+image.set_boolean('show-image-info', true);
+check(image.get_boolean('show-image-info'), 'Image setting readback failed');
 const root = Gio.File.new_for_path(path).get_child('clipboard/lib').get_uri();
 const {BunWorkerClient} = await import(root + '/misc/bunWorker.js');
 const {BunSqliteDatabase} = await import(root + '/database/bunSqlite.js');
@@ -109,7 +109,6 @@ try {
     await recovery.entries();
     check(worker.canSearchDatabase, 'Open SQLite database is not searchable');
     await recovery.insert('Text', 'survives restart');
-    await worker.configureOcr(true, 'eng');
     worker._process.force_exit();
     const deadline = GLib.get_monotonic_time() + 5 * GLib.USEC_PER_SEC;
     while (worker._process && GLib.get_monotonic_time() < deadline) {
@@ -119,13 +118,11 @@ try {
         }));
     }
     check(!worker._process, 'Worker did not exit');
-    const [, entries, ocr] = await Promise.all([
+    const [, entries] = await Promise.all([
         worker.detectLanguage('const answer = 42;'),
         recovery.entries(),
-        worker.getOcrStatus(),
     ]);
     check(entries.some(entry => entry.content === 'survives restart'), 'SQLite was not restored');
-    check(ocr.enabled && ocr.languages === 'eng', 'OCR settings were not restored');
     await recovery.close();
     check(!worker.canSearchDatabase, 'Database search remains available after close');
     if (GLib.getenv('TEST_GDA')) {

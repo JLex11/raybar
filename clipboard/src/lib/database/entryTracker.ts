@@ -4,7 +4,7 @@ import Gio from 'gi://Gio';
 
 import type { ClipboardHost } from '../common/host.js';
 import { ItemType, getDefaultDatabaseFile, getImagePreviewPath, getImagesPath } from '../common/constants.js';
-import { ClipboardHistory, DatabaseBackend, ImageItemSettings } from '../common/settings.js';
+import { ClipboardHistory, DatabaseBackend } from '../common/settings.js';
 import { getLinkImagePath } from '../misc/link.js';
 import { BunSqliteDatabase } from './bunSqlite.js';
 import { ClipboardEntry, Database, GroupSubItem, Metadata } from './database.js';
@@ -20,7 +20,6 @@ export class ClipboardEntryTracker {
 	private _fromDefault: boolean = false;
 	private _initializing: Promise<void> | undefined;
 	private _destroyed: boolean = false;
-	private _imageItemSettings: ImageItemSettings | undefined;
 
 	constructor(private ext: ClipboardHost) {}
 
@@ -141,7 +140,6 @@ export class ClipboardEntryTracker {
 				this._database = new BunSqliteDatabase(this.ext, this.ext.bunWorker, file);
 				await this._database.init();
 				this.throwIfDestroyed();
-				this.configureImageOcr();
 				return await this._database.entries();
 			} catch (err) {
 				this.throwIfDestroyed();
@@ -231,37 +229,8 @@ export class ClipboardEntryTracker {
 		deleted.forEach((id) => this.deleteFromDatabase(id));
 	}
 
-	private configureImageOcr(): void {
-		const worker = this.ext.bunWorker;
-		if (!worker?.isAvailable) return;
-
-		if (!this._imageItemSettings) {
-			this._imageItemSettings = this.ext.settings.get_child('image-item');
-			this._imageItemSettings.connectObject(
-				'changed::ocr-enabled',
-				() => this.syncImageOcrConfig(),
-				'changed::ocr-languages',
-				() => this.syncImageOcrConfig(),
-				this,
-			);
-		}
-		this.syncImageOcrConfig();
-	}
-
-	private syncImageOcrConfig(): void {
-		const settings = this._imageItemSettings;
-		const worker = this.ext.bunWorker;
-		if (!settings || !worker?.isAvailable) return;
-
-		const enabled = settings.get_boolean('ocr-enabled');
-		const languages = settings.get_string('ocr-languages');
-		worker.configureOcr(enabled, languages, false).catch(() => {});
-	}
-
 	public async destroy() {
 		this._destroyed = true;
-		this._imageItemSettings?.disconnectObject(this);
-		this._imageItemSettings = undefined;
 		// Closing a database that is still being opened makes the initialization fail
 		await this._initializing;
 		await this.close();

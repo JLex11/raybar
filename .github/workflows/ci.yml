@@ -21,10 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install GJS and OCR dependencies
+      - name: Install GJS and image test dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq gjs gir1.2-soup-3.0 gettext libglib2.0-dev libxml2-utils imagemagick fonts-dejavu-core tesseract-ocr-eng tesseract-ocr python3-gi gnome-shell-common
+          sudo apt-get install -y -qq gjs gir1.2-soup-3.0 gettext libglib2.0-dev libxml2-utils imagemagick fonts-dejavu-core python3-gi gnome-shell-common
       - name: Compile and test the storage backends and isolated workers
         run: |
           bash scripts/build-clipboard.sh "$RUNNER_TEMP"

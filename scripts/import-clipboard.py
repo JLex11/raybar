@@ -47,7 +47,7 @@ def setting_changes(old, new):
     schema = new.props.settings_schema
     for key in old.props.settings_schema.list_keys():
         value = old.get_user_value(key)
-        if value is None or key == "database-location":
+        if value is None or key in ("database-location", "ocr-enabled", "ocr-languages"):
             continue
         if not schema.has_key(key) or not schema.get_key(key).range_check(value):
             raise ValueError(f"Incompatible setting {key}")
@@ -87,7 +87,7 @@ def copy_database(source, target, old_images, new_images):
 
     with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as src, \
             closing(sqlite3.connect(target)) as db:
-        # A backup includes committed WAL pages, OCR, usage scores and FTS indexes.
+        # A backup includes committed WAL pages, usage scores and FTS indexes.
         src.backup(db)
         count = db.execute("SELECT count(*) FROM clipboard").fetchone()[0]
         with db:
@@ -139,7 +139,7 @@ def import_profile(extension):
     with tempfile.TemporaryDirectory(dir=DATA) as tmp:
         stage = Path(tmp) / "profile"
         stage.mkdir()
-        for folder in ("images", "tessdata", "languages"):
+        for folder in ("images", "languages"):
             if (source / folder).is_dir():
                 shutil.copytree(source / folder, stage / folder)
         if (source / "highlight.min.js").is_file():

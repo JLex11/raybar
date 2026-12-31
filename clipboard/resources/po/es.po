@@ -475,18 +475,6 @@ msgstr "Numerar los resultados y abrirlos con Alt+1 a Alt+9"
 msgid "Not set (will default to Ctrl+Space)"
 msgstr "Sin asignar (se usará Ctrl+Espacio)"
 
-msgid "Image text recognition"
-msgstr "Reconocimiento de texto en imágenes"
-
-msgid "Index text in copied images"
-msgstr "Indexar el texto de las imágenes copiadas"
-
-msgid "Languages (eng+spa)"
-msgstr "Idiomas (eng+spa)"
-
-msgid "Separate language codes with +"
-msgstr "Separa los códigos de idioma con +"
-
 msgid "Cards"
 msgstr "Tarjetas"
 

@@ -100,14 +100,6 @@
 			border-radius: $base_border_radius;
 		}
 
-		.clipboard-item-preview-image-text {
-			margin-top: $base_padding * 1.5;
-			padding: $base_padding * 1.5;
-			border-radius: $base_border_radius * 1.25;
-			background-color: transparentize($fg_color, 0.94);
-			border: 1px solid transparentize($fg_color, 0.88);
-		}
-
 		.clipboard-item-preview-group-list {
 			spacing: $base_padding * 1.5;
 		}

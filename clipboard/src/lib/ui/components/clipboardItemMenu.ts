@@ -67,7 +67,6 @@ export class ClipboardItemMenu extends PopupMenu.PopupMenu<ActionPopupMenuSectio
 	private _entry: ClipboardEntry | null = null;
 
 	private readonly _tagsItem: TagsItem;
-	private readonly _copyImageTextSection: PopupMenu.PopupMenuSection;
 	private readonly _previewSection: PopupMenu.PopupMenuSection;
 	private readonly _editSection: PopupMenu.PopupMenuSection;
 	private readonly _actionMenuSection: ActionPopupMenuSection;
@@ -101,26 +100,6 @@ export class ClipboardItemMenu extends PopupMenu.PopupMenu<ActionPopupMenuSectio
 			}
 		});
 		this.addMenuItem(copyItem);
-
-		// Copy text from image
-		this._copyImageTextSection = new PopupMenu.PopupMenuSection();
-		this.addMenuItem(this._copyImageTextSection);
-
-		const copyImageTextItem = new PopupMenu.PopupMenuItem(_('Copy Text'));
-		copyImageTextItem.connect('activate', () => {
-			const entry = this._entry;
-			if (!entry || entry.type !== ItemType.Image || !this.ext.bunWorker?.isAvailable) return;
-			this.ext.bunWorker
-				.getOcrText(entry.id, true)
-				.then((res) => {
-					if (res.text.length > 0) {
-						this.ext.clipboardManager?.copyText(res.text);
-						this._onPreviewDone?.();
-					}
-				})
-				.catch(() => {});
-		});
-		this._copyImageTextSection.addMenuItem(copyImageTextItem);
 
 		// Preview
 		this._previewSection = new PopupMenu.PopupMenuSection();
@@ -214,8 +193,6 @@ export class ClipboardItemMenu extends PopupMenu.PopupMenu<ActionPopupMenuSectio
 		this._actionMenuSection.entry = entry;
 
 		this._tagsItem.tag = entry.tag;
-		this._copyImageTextSection.actor.visible =
-			entry.type === ItemType.Image && Boolean(this.ext.bunWorker?.isAvailable);
 		this._previewSection.actor.visible = canPreview(entry);
 		this._editSection.actor.visible = canEdit(entry);
 	}

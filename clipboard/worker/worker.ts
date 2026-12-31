@@ -1,18 +1,13 @@
 import { Database } from 'bun:sqlite';
 import hljs from 'highlight.js/lib/common';
 import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
 
 import { detectCode, splitTerminalPrompt } from '../src/lib/common/codeDetection.js';
 import type { ItemType, Tag } from '../src/lib/common/constants.js';
 import type { Language, LinkMetadata, Metadata } from '../src/lib/database/database.js';
 import type {
 	EmojiResultItem,
-	OcrEntryStatus,
-	OcrStatusResult,
-	OcrTextResult,
 	PickerMode,
 	SearchSnippet,
 	UpdateableProperty,
@@ -23,7 +18,6 @@ import type {
 	WorkerResponse,
 } from '../src/lib/misc/bunWorkerProtocol.js';
 import {
-	type ParsedSearchQuery,
 	buildSearchSnippet,
 	matchesLanguage,
 	parseSearchQuery,
@@ -32,49 +26,7 @@ import { EMOJI_DATA, type EmojiTuple } from './emojiData.js';
 import { KAOMOJI_DATA, type KaomojiTuple } from './kaomojiData.js';
 import { Colors, applyTheme, escapeMarkup } from './themeMap.js';
 
-const DATABASE_VERSION = 6;
-
-const OCR_MAX_FILE_BYTES = 20 * 1024 * 1024;
-const OCR_MIN_DIMENSION = 32;
-const OCR_MAX_TEXT_LEN = 65536;
-const OCR_TIMEOUT_MS = 15000;
-const OCR_STARTUP_DELAY_MS = 2000;
-const OCR_INSERT_DEBOUNCE_MS = 15;
-const OCR_IDLE_UNLOAD_MS = 3 * 60 * 1000;
-
-const tesseractPath = Bun.which('tesseract');
-const nicePath = Bun.which('nice');
-const localTessdataDir = join(
-	process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'),
-	'spotlight@nin',
-	'tessdata',
-);
-
-let ocrEnabled = false;
-let ocrLanguages = 'eng+spa';
-let ocrRunning = false;
-let ocrStartTimer: ReturnType<typeof setTimeout> | null = null;
-const ocrInFlight = new Map<number, Promise<OcrTextResult>>();
-
-const OCR_PROTO_PREFIX = 'SPOTLIGHT_OCR:';
-const OCR_SHUTDOWN_TIMEOUT_MS = 500;
-
-interface OcrFfiPending {
-	resolve: (text: string | null | undefined) => void;
-	timer: ReturnType<typeof setTimeout>;
-}
-
-interface OcrFfiChild {
-	proc: ReturnType<typeof Bun.spawn>;
-	stdin: NonNullable<ReturnType<typeof Bun.spawn>['stdin']>;
-	shuttingDown: boolean;
-}
-
-let ocrFfiChild: OcrFfiChild | null = null;
-let ocrFfiDisabled = false;
-let ocrFfiNextId = 1;
-const ocrFfiPending = new Map<number, OcrFfiPending>();
-let ocrIdleTimer: ReturnType<typeof setTimeout> | null = null;
+const DATABASE_VERSION = 7;
 
 const HIGHLIGHT_CACHE_MAX_ENTRIES = 256;
 const HIGHLIGHT_CACHE_MAX_CODE_LEN = 32768;
@@ -174,8 +126,6 @@ function selectConflict(type: ItemType, content: string): number | null {
 }
 
 function initDb(path: string | null): { entries: WorkerEntryDto[] } {
-	cancelOcrTimer();
-	unloadOcrFfiWorker(true);
 	if (db) {
 		db.close();
 		db = null;
@@ -317,47 +267,20 @@ function initDb(path: string | null): { entries: WorkerEntryDto[] } {
 				CREATE INDEX IF NOT EXISTS idx_emoji_usage_kind ON emoji_usage (kind, last_used DESC);
 			`);
 		}
-		/* falls through */
-		case 5: {
-			database.run(`
-				CREATE TABLE IF NOT EXISTS 'image_ocr' (
-					'entry_id'    integer NOT NULL PRIMARY KEY,
-					'text'        text    NOT NULL DEFAULT '',
-					'search_text' text    NOT NULL DEFAULT '',
-					'status'      text    NOT NULL DEFAULT 'pending',
-					'lang'        text    NOT NULL DEFAULT '',
-					'updated_at'  integer NOT NULL
-				);
-				CREATE INDEX IF NOT EXISTS idx_image_ocr_status ON image_ocr (status, entry_id DESC);
-
-				CREATE VIRTUAL TABLE IF NOT EXISTS image_ocr_fts USING fts5(
-					search_text,
-					content='image_ocr',
-					content_rowid='entry_id',
-					tokenize='trigram case_sensitive 0'
-				);
-
-				CREATE TRIGGER IF NOT EXISTS image_ocr_ai AFTER INSERT ON image_ocr BEGIN
-					INSERT INTO image_ocr_fts(rowid, search_text) VALUES (new.entry_id, new.search_text);
-				END;
-				CREATE TRIGGER IF NOT EXISTS image_ocr_ad AFTER DELETE ON image_ocr BEGIN
-					INSERT INTO image_ocr_fts(image_ocr_fts, rowid, search_text)
-					VALUES ('delete', old.entry_id, old.search_text);
-				END;
-				CREATE TRIGGER IF NOT EXISTS image_ocr_au AFTER UPDATE ON image_ocr BEGIN
-					INSERT INTO image_ocr_fts(image_ocr_fts, rowid, search_text)
-					VALUES ('delete', old.entry_id, old.search_text);
-					INSERT INTO image_ocr_fts(rowid, search_text) VALUES (new.entry_id, new.search_text);
-				END;
-				CREATE TRIGGER IF NOT EXISTS clipboard_ad_ocr AFTER DELETE ON clipboard BEGIN
-					DELETE FROM image_ocr WHERE entry_id = old.id;
-				END;
-			`);
-		}
 	}
 
-	if (version !== DATABASE_VERSION) {
-		database.query('UPDATE clipboard_version SET version = ? WHERE id = 1').run(DATABASE_VERSION);
+	if (version < DATABASE_VERSION) {
+		database.transaction(() => {
+			if (version === 6) {
+				// The derived image index has its own delete trigger on the history table.
+				database.run(`
+					DROP TRIGGER IF EXISTS clipboard_ad_ocr;
+					DROP TABLE IF EXISTS image_ocr_fts;
+					DROP TABLE IF EXISTS image_ocr;
+				`);
+			}
+			database.query('UPDATE clipboard_version SET version = ? WHERE id = 1').run(DATABASE_VERSION);
+		})();
 	}
 
 	return { entries: getEntries() };
@@ -371,19 +294,6 @@ function insertEntry(params: WorkerRequestMap['db.insert']['params']): WorkerReq
 	);
 	const row = stmt.get(params.type, params.content, 0, params.datetime, metadataJson);
 	if (!row) return { entry: null };
-
-	if (params.type === 'Image' && ocrEnabled && tesseractPath !== null) {
-		try {
-			database
-				.query(
-					"INSERT OR IGNORE INTO image_ocr (entry_id, text, search_text, status, lang, updated_at) VALUES (?, '', '', 'pending', ?, ?)",
-				)
-				.run(row.id, ocrLanguages, Date.now());
-			scheduleOcrDrain(OCR_INSERT_DEBOUNCE_MS);
-		} catch (err) {
-			process.stderr.write(`[OCR] enqueue failed: ${String(err)}\n`);
-		}
-	}
 
 	return {
 		entry: {
@@ -502,14 +412,8 @@ function getSearchableTexts(
 	content: string,
 	title: string,
 	metadata: Metadata | null,
-	ocrText: string | null = null,
 ): string[] {
-	if (type === 'Image') {
-		const texts: string[] = [];
-		if (title) texts.push(title);
-		if (ocrText) texts.push(ocrText);
-		return texts;
-	}
+	if (type === 'Image') return title ? [title] : [];
 
 	const texts: string[] = [content];
 	if (title) texts.push(title);
@@ -521,107 +425,6 @@ function getSearchableTexts(
 	}
 
 	return texts;
-}
-
-function buildAccentInsensitiveFlatSnippet(
-	flat: string,
-	parsed: ParsedSearchQuery,
-	maxChars: number = 140,
-): SearchSnippet | null {
-	if (parsed.terms.length === 0 || flat.length === 0) return null;
-
-	const normChars: string[] = [];
-	const origStarts: number[] = [];
-	const origEnds: number[] = [];
-	for (let i = 0; i < flat.length; i++) {
-		const code = flat.charCodeAt(i);
-		let charStr: string;
-		let charLen = 1;
-		if (code >= 0xd800 && code <= 0xdbff && i + 1 < flat.length) {
-			charStr = flat.slice(i, i + 2);
-			charLen = 2;
-		} else {
-			charStr = flat[i]!;
-		}
-
-		const stripped = charStr
-			.normalize('NFD')
-			.replace(/[\u0300-\u036f]/g, '')
-			.toLowerCase();
-		for (let j = 0; j < stripped.length; j++) {
-			normChars.push(stripped[j]!);
-			origStarts.push(i);
-			origEnds.push(i + charLen);
-		}
-		if (charLen === 2) i++;
-	}
-
-	const normStr = normChars.join('');
-	const normTerms = parsed.terms.map((t) => normalizeSearchText(t)).filter((t) => t.length > 0);
-	if (normTerms.length === 0) return null;
-
-	let firstNormIdx = -1;
-	for (const nt of normTerms) {
-		const idx = normStr.indexOf(nt);
-		if (idx !== -1 && (firstNormIdx === -1 || idx < firstNormIdx)) {
-			firstNormIdx = idx;
-		}
-	}
-	if (firstNormIdx === -1) return null;
-
-	const firstOrig = origStarts[firstNormIdx]!;
-	const windowStart = Math.max(0, firstOrig - 36);
-	const windowEnd = Math.min(flat.length, windowStart + maxChars);
-	const prefix = windowStart > 0 ? '…' : '';
-	const prefixOffset = prefix.length;
-	const sliceText = prefix + flat.slice(windowStart, windowEnd);
-
-	const ranges: [number, number][] = [];
-	for (const nt of normTerms) {
-		let from = 0;
-		while (ranges.length < 16) {
-			const idx = normStr.indexOf(nt, from);
-			if (idx === -1) break;
-			const start = origStarts[idx]!;
-			const end = origEnds[idx + nt.length - 1]!;
-			if (end > windowStart && start < windowEnd) {
-				ranges.push([
-					Math.max(windowStart, start) - windowStart + prefixOffset,
-					Math.min(windowEnd, end) - windowStart + prefixOffset,
-				]);
-			}
-			from = idx + nt.length;
-		}
-	}
-
-	if (ranges.length > 1) {
-		ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
-		const merged: [number, number][] = [ranges[0]!];
-		for (let i = 1; i < ranges.length; i++) {
-			const prev = merged[merged.length - 1]!;
-			const curr = ranges[i]!;
-			if (curr[0] <= prev[1]) {
-				if (curr[1] > prev[1]) prev[1] = curr[1];
-			} else {
-				merged.push(curr);
-			}
-		}
-		return { text: sliceText, startLine: 1, matchRanges: merged };
-	}
-
-	return { text: sliceText, startLine: 1, matchRanges: ranges };
-}
-
-function buildOcrSnippet(ocrText: string, parsed: ParsedSearchQuery): SearchSnippet | null {
-	const flat = ocrText.replace(/\s+/g, ' ').trim();
-	if (flat.length === 0) return null;
-
-	const direct = buildSearchSnippet(flat, parsed, 1, 140);
-	if (direct) {
-		return { text: direct.text, startLine: 1, matchRanges: direct.matchRanges };
-	}
-
-	return buildAccentInsensitiveFlatSnippet(flat, parsed, 140);
 }
 
 function searchEntries(params: WorkerRequestMap['db.search']['params']): WorkerRequestMap['db.search']['result'] {
@@ -667,53 +470,22 @@ function searchEntries(params: WorkerRequestMap['db.search']['params']): WorkerR
 	}
 
 	for (const term of parsed.terms) {
-		const normTerm = normalizeSearchText(term);
 		if (term.length >= 3) {
 			const phrase = `"${term.replaceAll('"', '""')}"`;
 			const contentTitleExpr = `{content title} : ${phrase}`;
-			if (normTerm.length >= 3) {
-				const normPhrase = `"${normTerm.replaceAll('"', '""')}"`;
-				clauses.push(
-					`(
-						(c.type = 'Link' AND c.id IN (SELECT rowid FROM clipboard_fts WHERE clipboard_fts MATCH ?))
-						OR (c.type = 'Image' AND (
-							c.id IN (SELECT rowid FROM clipboard_fts WHERE title MATCH ?)
-							OR c.id IN (SELECT rowid FROM image_ocr_fts WHERE image_ocr_fts MATCH ?)
-						))
-						OR (c.type NOT IN ('Link', 'Image') AND c.id IN (SELECT rowid FROM clipboard_fts WHERE clipboard_fts MATCH ?))
-					)`,
-				);
-				bindings.push(phrase, phrase, normPhrase, contentTitleExpr);
-			} else {
-				const fallbackTerm = normTerm || term.toLowerCase();
-				clauses.push(
-					`(
-						(c.type = 'Link' AND c.id IN (SELECT rowid FROM clipboard_fts WHERE clipboard_fts MATCH ?))
-						OR (c.type = 'Image' AND (
-							c.id IN (SELECT rowid FROM clipboard_fts WHERE title MATCH ?)
-							OR EXISTS (SELECT 1 FROM image_ocr o WHERE o.entry_id = c.id AND instr(o.search_text, ?) > 0)
-						))
-						OR (c.type NOT IN ('Link', 'Image') AND c.id IN (SELECT rowid FROM clipboard_fts WHERE clipboard_fts MATCH ?))
-					)`,
-				);
-				bindings.push(phrase, phrase, fallbackTerm, contentTitleExpr);
-			}
+			clauses.push(`(
+				(c.type = 'Link' AND c.id IN (SELECT rowid FROM clipboard_fts WHERE clipboard_fts MATCH ?))
+				OR (c.type = 'Image' AND c.id IN (SELECT rowid FROM clipboard_fts WHERE title MATCH ?))
+				OR (c.type NOT IN ('Link', 'Image') AND c.id IN (SELECT rowid FROM clipboard_fts WHERE clipboard_fts MATCH ?))
+			)`);
+			bindings.push(phrase, phrase, contentTitleExpr);
 		} else if (term.length > 0) {
-			const lowerNorm = normTerm || term.toLowerCase();
-			clauses.push(
-				`(
-					(c.type != 'Image' AND (
-						instr(lower(c.content), lower(?)) > 0
-						OR instr(lower(COALESCE(c.title, '')), lower(?)) > 0
-						OR (c.type = 'Link' AND instr(lower(COALESCE(c.metadata, '')), lower(?)) > 0)
-					))
-					OR (c.type = 'Image' AND (
-						instr(lower(COALESCE(c.title, '')), lower(?)) > 0
-						OR EXISTS (SELECT 1 FROM image_ocr o WHERE o.entry_id = c.id AND instr(o.search_text, ?) > 0)
-					))
-				)`,
-			);
-			bindings.push(term, term, term, term, lowerNorm);
+			clauses.push(`(
+				instr(lower(COALESCE(c.title, '')), lower(?)) > 0
+				OR (c.type != 'Image' AND instr(lower(c.content), lower(?)) > 0)
+				OR (c.type = 'Link' AND instr(lower(COALESCE(c.metadata, '')), lower(?)) > 0)
+			)`);
+			bindings.push(term, term, term);
 		}
 	}
 
@@ -738,13 +510,11 @@ function searchEntries(params: WorkerRequestMap['db.search']['params']): WorkerR
 				content: string;
 				title: string | null;
 				metadata: string | null;
-				ocr_text: string | null;
 			},
 			(string | number)[]
 		>(
-			`SELECT c.id, c.type, c.content, c.title, c.metadata, o.text AS ocr_text
+			`SELECT c.id, c.type, c.content, c.title, c.metadata
 			 FROM clipboard c
-			 LEFT JOIN image_ocr o ON o.entry_id = c.id
 			 ${whereSql}
 			 ORDER BY c.datetime DESC`,
 		)
@@ -769,7 +539,7 @@ function searchEntries(params: WorkerRequestMap['db.search']['params']): WorkerR
 		}
 
 		if (compiledRegexes.length > 0) {
-			const texts = getSearchableTexts(row.type, row.content, row.title ?? '', metadata, row.ocr_text);
+			const texts = getSearchableTexts(row.type, row.content, row.title ?? '', metadata);
 			const allMatch = compiledRegexes.every((re) => texts.some((t) => re.test(t)));
 			if (!allMatch) continue;
 		}
@@ -778,9 +548,6 @@ function searchEntries(params: WorkerRequestMap['db.search']['params']): WorkerR
 
 		if (parsed.hasTextCriteria && (row.type === 'Text' || row.type === 'Code')) {
 			const snippet = buildSearchSnippet(row.content, parsed);
-			if (snippet) snippets[row.id] = snippet;
-		} else if (parsed.hasTextCriteria && row.type === 'Image' && row.ocr_text) {
-			const snippet = buildOcrSnippet(row.ocr_text, parsed);
 			if (snippet) snippets[row.id] = snippet;
 		}
 	}
@@ -1245,541 +1012,6 @@ function recordEmojiUsage(
 	return { ok: true };
 }
 
-function cancelOcrTimer(): void {
-	if (ocrStartTimer !== null) {
-		clearTimeout(ocrStartTimer);
-		ocrStartTimer = null;
-	}
-}
-
-function uriToFilePath(uri: string): string | null {
-	if (!uri.startsWith('file://')) return null;
-	try {
-		return fileURLToPath(uri);
-	} catch {
-		return null;
-	}
-}
-
-function cleanOcrText(raw: string): string {
-	const normalized = raw
-		.replace(/\r\n/g, '\n')
-		.replace(/\r/g, '\n')
-		// eslint-disable-next-line no-control-regex
-		.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')
-		.split('\n')
-		.map((line) => line.trim())
-		.join('\n')
-		.replace(/\n{3,}/g, '\n\n')
-		.trim();
-	return normalized.length > OCR_MAX_TEXT_LEN ? normalized.slice(0, OCR_MAX_TEXT_LEN) : normalized;
-}
-
-function resolveTessdataDir(langs: string): string | null {
-	const parts = langs
-		.split('+')
-		.map((s) => s.trim())
-		.filter((s) => s.length > 0);
-	if (parts.length === 0) return null;
-	for (const lang of parts) {
-		if (!existsSync(join(localTessdataDir, `${lang}.traineddata`))) {
-			return null;
-		}
-	}
-	return localTessdataDir;
-}
-
-function clearOcrIdleTimer(): void {
-	if (ocrIdleTimer !== null) {
-		clearTimeout(ocrIdleTimer);
-		ocrIdleTimer = null;
-	}
-}
-
-function resolveAllFfiPending(value: string | null | undefined): void {
-	for (const pending of ocrFfiPending.values()) {
-		clearTimeout(pending.timer);
-		pending.resolve(value);
-	}
-	ocrFfiPending.clear();
-}
-
-function resolveOcrChildCommand(): string[] | null {
-	const envAot = process.env.SPOTLIGHT_OCR_AOT;
-	if (envAot && existsSync(envAot)) {
-		return [process.execPath, '--aot-program-file', envAot];
-	}
-
-	if (!import.meta.dir.startsWith('/$bunfs')) {
-		const siblingAot = join(import.meta.dir, 'spotlight-ocr.aot');
-		if (existsSync(siblingAot)) {
-			return [process.execPath, '--aot-program-file', siblingAot];
-		}
-
-		const siblingTs = join(import.meta.dir, 'ocrWorker.ts');
-		if (existsSync(siblingTs)) {
-			return [process.execPath, siblingTs];
-		}
-	}
-
-	return null;
-}
-
-function killOcrChildProc(child: OcrFfiChild): void {
-	try {
-		if (typeof child.stdin !== 'number') child.stdin.end();
-	} catch {
-		// Ignore stdin close error
-	}
-	try {
-		child.proc.kill();
-	} catch {
-		// Ignore kill error
-	}
-}
-
-function terminateOcrFfiWorker(): void {
-	clearOcrIdleTimer();
-	const child = ocrFfiChild;
-	ocrFfiChild = null;
-	if (child) killOcrChildProc(child);
-}
-
-function unloadOcrFfiWorker(immediate: boolean = false): void {
-	clearOcrIdleTimer();
-	const child = ocrFfiChild;
-	if (!child) return;
-	if (immediate || ocrFfiPending.size > 0) {
-		resolveAllFfiPending(null);
-		terminateOcrFfiWorker();
-		return;
-	}
-
-	ocrFfiChild = null;
-	child.shuttingDown = true;
-	const killTimer = setTimeout(() => {
-		killOcrChildProc(child);
-	}, OCR_SHUTDOWN_TIMEOUT_MS);
-	void child.proc.exited.finally(() => {
-		clearTimeout(killTimer);
-	});
-
-	try {
-		if (typeof child.stdin !== 'number') {
-			child.stdin.write(`${JSON.stringify({ op: 'shutdown' })}\n`);
-			child.stdin.end();
-		} else {
-			clearTimeout(killTimer);
-			killOcrChildProc(child);
-		}
-	} catch {
-		clearTimeout(killTimer);
-		killOcrChildProc(child);
-	}
-}
-
-function scheduleOcrIdleUnload(): void {
-	clearOcrIdleTimer();
-	if (!ocrFfiChild || ocrFfiPending.size > 0) return;
-	ocrIdleTimer = setTimeout(() => {
-		ocrIdleTimer = null;
-		unloadOcrFfiWorker(false);
-	}, OCR_IDLE_UNLOAD_MS);
-}
-
-function handleOcrChildLine(child: OcrFfiChild, line: string): void {
-	if (!line.startsWith(OCR_PROTO_PREFIX)) return;
-
-	let msg: {
-		op?: string;
-		id?: number;
-		ok?: boolean;
-		fatal?: boolean;
-		text?: string;
-	};
-	try {
-		msg = JSON.parse(line.slice(OCR_PROTO_PREFIX.length)) as typeof msg;
-	} catch {
-		return;
-	}
-	if (!msg || typeof msg !== 'object') return;
-	if (msg.op === 'shutdown-ok') {
-		if (ocrFfiChild === child) terminateOcrFfiWorker();
-		return;
-	}
-	if (ocrFfiChild !== child || typeof msg.id !== 'number') return;
-
-	const pending = ocrFfiPending.get(msg.id);
-	if (!pending) return;
-	ocrFfiPending.delete(msg.id);
-	clearTimeout(pending.timer);
-
-	if (msg.ok) {
-		pending.resolve(cleanOcrText(msg.text ?? ''));
-	} else if (msg.fatal) {
-		ocrFfiDisabled = true;
-		terminateOcrFfiWorker();
-		pending.resolve(undefined);
-	} else {
-		pending.resolve(null);
-	}
-	scheduleOcrIdleUnload();
-}
-
-async function readOcrChildStdout(child: OcrFfiChild): Promise<void> {
-	const stdout = child.proc.stdout;
-	if (!stdout || typeof stdout === 'number') return;
-
-	const reader = stdout.getReader();
-	const decoder = new TextDecoder();
-	let buffer = '';
-
-	try {
-		while (true) {
-			const { value, done } = await reader.read();
-			if (done) break;
-			buffer += decoder.decode(value, { stream: true });
-
-			let newlineIndex = buffer.indexOf('\n');
-			while (newlineIndex !== -1) {
-				const line = buffer.slice(0, newlineIndex);
-				buffer = buffer.slice(newlineIndex + 1);
-				handleOcrChildLine(child, line);
-				newlineIndex = buffer.indexOf('\n');
-			}
-		}
-
-		buffer += decoder.decode();
-		if (buffer.length > 0) handleOcrChildLine(child, buffer);
-	} catch {
-		// Stream closed or terminated
-	} finally {
-		if (ocrFfiChild === child && !child.shuttingDown) {
-			ocrFfiChild = null;
-			clearOcrIdleTimer();
-			resolveAllFfiPending(undefined);
-		}
-	}
-}
-
-function getOrStartOcrFfiWorker(): OcrFfiChild | null {
-	if (ocrFfiDisabled) return null;
-	if (ocrFfiChild && !ocrFfiChild.shuttingDown) return ocrFfiChild;
-
-	const cmd = resolveOcrChildCommand();
-	if (!cmd) {
-		ocrFfiDisabled = true;
-		return null;
-	}
-
-	try {
-		const proc = Bun.spawn(cmd, {
-			stdin: 'pipe',
-			stdout: 'pipe',
-			stderr: 'ignore',
-			env: { ...process.env, OMP_THREAD_LIMIT: '1' },
-		});
-		if (!proc.stdin || typeof proc.stdin === 'number') {
-			proc.kill();
-			ocrFfiDisabled = true;
-			return null;
-		}
-
-		const child: OcrFfiChild = {
-			proc,
-			stdin: proc.stdin,
-			shuttingDown: false,
-		};
-		ocrFfiChild = child;
-		void readOcrChildStdout(child);
-		return child;
-	} catch {
-		ocrFfiDisabled = true;
-		return null;
-	}
-}
-
-function runTesseractFfi(
-	filePath: string,
-	langs: string,
-	tessdataDir: string | null,
-): Promise<string | null | undefined> {
-	const child = getOrStartOcrFfiWorker();
-	if (!child) return Promise.resolve(undefined);
-
-	clearOcrIdleTimer();
-	const id = ocrFfiNextId++;
-
-	return new Promise<string | null | undefined>((resolve) => {
-		const timer = setTimeout(() => {
-			if (ocrFfiPending.delete(id)) {
-				if (ocrFfiChild === child) terminateOcrFfiWorker();
-				resolve(null);
-			}
-		}, OCR_TIMEOUT_MS);
-
-		ocrFfiPending.set(id, { resolve, timer });
-		try {
-			if (typeof child.stdin === 'number') throw new Error('OCR child stdin is unavailable');
-			child.stdin.write(`${JSON.stringify({ id, filePath, langs, tessdataDir })}\n`);
-		} catch {
-			clearTimeout(timer);
-			ocrFfiPending.delete(id);
-			if (ocrFfiChild === child) terminateOcrFfiWorker();
-			resolve(undefined);
-		}
-	});
-}
-
-async function runTesseractCli(filePath: string, langs: string, tessdataDir: string | null): Promise<string | null> {
-	if (!tesseractPath) return null;
-
-	const baseArgs = [tesseractPath, filePath, 'stdout', '-l', langs, '--oem', '1', '--psm', '3'];
-	if (tessdataDir) baseArgs.push('--tessdata-dir', tessdataDir);
-	const cmd = nicePath ? [nicePath, '-n', '10', ...baseArgs] : baseArgs;
-
-	let proc: ReturnType<typeof Bun.spawn> | null = null;
-	let timer: ReturnType<typeof setTimeout> | null = null;
-	let timedOut = false;
-
-	try {
-		proc = Bun.spawn(cmd, {
-			stdout: 'pipe',
-			stderr: 'pipe',
-			env: { ...process.env, OMP_THREAD_LIMIT: '1' },
-		});
-
-		timer = setTimeout(() => {
-			timedOut = true;
-			try {
-				proc?.kill();
-			} catch {
-				// Ignore kill error
-			}
-		}, OCR_TIMEOUT_MS);
-
-		const stdout = proc.stdout && typeof proc.stdout !== 'number' ? await new Response(proc.stdout).text() : '';
-		const stderr = proc.stderr && typeof proc.stderr !== 'number' ? await new Response(proc.stderr).text() : '';
-		const exitCode = await proc.exited;
-		if (timedOut || exitCode !== 0) {
-			if (stderr.trim().length > 0 && !timedOut) {
-				process.stderr.write(`[OCR] exit=${exitCode} ${stderr.trim().slice(0, 200)}\n`);
-			}
-			return null;
-		}
-		return cleanOcrText(stdout);
-	} catch {
-		return null;
-	} finally {
-		if (timer !== null) clearTimeout(timer);
-	}
-}
-
-async function runTesseract(filePath: string, langs: string): Promise<string | null> {
-	if (!tesseractPath && ocrFfiDisabled) return null;
-
-	const info = getImageInfo(filePath);
-	if (
-		!info.exists ||
-		info.size <= 0 ||
-		info.size > OCR_MAX_FILE_BYTES ||
-		(info.width > 0 && info.width < OCR_MIN_DIMENSION) ||
-		(info.height > 0 && info.height < OCR_MIN_DIMENSION)
-	) {
-		return '';
-	}
-
-	const tessdataDir = resolveTessdataDir(langs);
-	const ffiResult = await runTesseractFfi(filePath, langs, tessdataDir);
-	if (ffiResult !== undefined) return ffiResult;
-
-	return runTesseractCli(filePath, langs, tessdataDir);
-}
-
-function saveOcrResult(targetDb: Database, entryId: number, status: OcrEntryStatus, text: string, lang: string): void {
-	if (db !== targetDb) return;
-	const searchText = status === 'done' ? normalizeSearchText(text) : '';
-	try {
-		const exists = targetDb
-			.query<{ id: number }, [number]>('SELECT id FROM clipboard WHERE id = ? LIMIT 1')
-			.get(entryId);
-		if (!exists) return;
-		targetDb
-			.query(
-				'INSERT OR REPLACE INTO image_ocr (entry_id, text, search_text, status, lang, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-			)
-			.run(entryId, text, searchText, status, lang, Date.now());
-	} catch {
-		// Database may have been closed concurrently
-	}
-}
-
-function processOcrEntry(entryId: number): Promise<OcrTextResult> {
-	const existing = ocrInFlight.get(entryId);
-	if (existing) return existing;
-
-	const task = (async (): Promise<OcrTextResult> => {
-		const activeDb = db;
-		const available = tesseractPath !== null;
-		if (!activeDb || !available) {
-			return { available, status: 'none', text: '', lang: '' };
-		}
-
-		const row = activeDb
-			.query<{ content: string }, [number]>(
-				"SELECT content FROM clipboard WHERE id = ? AND type = 'Image' LIMIT 1",
-			)
-			.get(entryId);
-		if (!row) {
-			try {
-				activeDb.query('DELETE FROM image_ocr WHERE entry_id = ?').run(entryId);
-			} catch {
-				// Ignore cleanup error
-			}
-			return { available, status: 'none', text: '', lang: '' };
-		}
-
-		const lang = ocrLanguages;
-		const filePath = uriToFilePath(row.content);
-		if (!filePath) {
-			saveOcrResult(activeDb, entryId, 'empty', '', lang);
-			return { available, status: 'empty', text: '', lang };
-		}
-
-		const extracted = await runTesseract(filePath, lang);
-		if (extracted === null) {
-			saveOcrResult(activeDb, entryId, 'failed', '', lang);
-			return { available, status: 'failed', text: '', lang };
-		}
-		if (extracted.length === 0) {
-			saveOcrResult(activeDb, entryId, 'empty', '', lang);
-			return { available, status: 'empty', text: '', lang };
-		}
-
-		saveOcrResult(activeDb, entryId, 'done', extracted, lang);
-		return { available, status: 'done', text: extracted, lang };
-	})().finally(() => {
-		ocrInFlight.delete(entryId);
-	});
-
-	ocrInFlight.set(entryId, task);
-	return task;
-}
-
-async function drainOcrQueue(): Promise<void> {
-	if (ocrRunning || !ocrEnabled || !tesseractPath || !db) return;
-	ocrRunning = true;
-	try {
-		while (ocrEnabled && tesseractPath && db) {
-			const activeDb = db;
-			const row = activeDb
-				.query<{ entry_id: number }, []>(
-					"SELECT o.entry_id FROM image_ocr o JOIN clipboard c ON c.id = o.entry_id WHERE o.status = 'pending' ORDER BY o.entry_id DESC LIMIT 1",
-				)
-				.get();
-			if (!row) break;
-			await processOcrEntry(row.entry_id);
-		}
-	} finally {
-		ocrRunning = false;
-	}
-}
-
-function scheduleOcrDrain(delayMs: number = 0): void {
-	if (!tesseractPath || !ocrEnabled || !db || ocrRunning) return;
-	cancelOcrTimer();
-	if (delayMs > 0) {
-		ocrStartTimer = setTimeout(() => {
-			ocrStartTimer = null;
-			void drainOcrQueue();
-		}, delayMs);
-	} else {
-		void drainOcrQueue();
-	}
-}
-
-function configureOcr(
-	params: WorkerRequestMap['ocr.configure']['params'],
-): WorkerRequestMap['ocr.configure']['result'] {
-	ocrEnabled = params.enabled;
-	ocrLanguages = params.languages.trim() || 'eng+spa';
-
-	if (!ocrEnabled) {
-		cancelOcrTimer();
-		unloadOcrFfiWorker(false);
-	} else if (tesseractPath && db) {
-		if (params.backfill === true) {
-			db.query(
-				`INSERT OR IGNORE INTO image_ocr (entry_id, text, search_text, status, lang, updated_at)
-				 SELECT id, '', '', 'pending', ?, ? FROM clipboard
-				 WHERE type = 'Image' AND id NOT IN (SELECT entry_id FROM image_ocr)`,
-			).run(ocrLanguages, Date.now());
-		}
-		scheduleOcrDrain(OCR_STARTUP_DELAY_MS);
-	}
-
-	return {
-		available: tesseractPath !== null,
-		enabled: ocrEnabled,
-		languages: ocrLanguages,
-	};
-}
-
-function getOcrText(params: WorkerRequestMap['ocr.getText']['params']): OcrTextResult | Promise<OcrTextResult> {
-	const available = tesseractPath !== null;
-	if (!db) return { available, status: 'none', text: '', lang: '' };
-
-	const row = db
-		.query<{ status: OcrEntryStatus; text: string; lang: string }, [number]>(
-			'SELECT status, text, lang FROM image_ocr WHERE entry_id = ? LIMIT 1',
-		)
-		.get(params.id);
-
-	if (row && (row.status === 'done' || row.status === 'empty')) {
-		return { available, status: row.status, text: row.text, lang: row.lang };
-	}
-
-	if (params.runNow && available) {
-		return processOcrEntry(params.id);
-	}
-
-	return {
-		available,
-		status: row?.status ?? 'none',
-		text: row?.text ?? '',
-		lang: row?.lang ?? '',
-	};
-}
-
-function getOcrStatus(): OcrStatusResult {
-	let pending = 0;
-	let done = 0;
-	let empty = 0;
-	let failed = 0;
-	if (db) {
-		const rows = db
-			.query<{ status: string; count: number }, []>(
-				'SELECT status, COUNT(*) AS count FROM image_ocr GROUP BY status',
-			)
-			.all();
-		for (const row of rows) {
-			if (row.status === 'pending') pending = row.count;
-			else if (row.status === 'done') done = row.count;
-			else if (row.status === 'empty') empty = row.count;
-			else if (row.status === 'failed') failed = row.count;
-		}
-	}
-	return {
-		available: tesseractPath !== null,
-		enabled: ocrEnabled,
-		languages: ocrLanguages,
-		pending,
-		done,
-		empty,
-		failed,
-	};
-}
-
 function dispatch(req: WorkerRequest): unknown {
 	switch (req.op as WorkerOp) {
 		case 'ping':
@@ -1806,8 +1038,6 @@ function dispatch(req: WorkerRequest): unknown {
 		case 'db.clear':
 			return clearDb(req.params as WorkerRequestMap['db.clear']['params']);
 		case 'db.close':
-			cancelOcrTimer();
-			unloadOcrFfiWorker(true);
 			if (db) {
 				db.close();
 				db = null;
@@ -1837,16 +1067,6 @@ function dispatch(req: WorkerRequest): unknown {
 			const p = req.params as WorkerRequestMap['emoji.recordUsage']['params'];
 			return recordEmojiUsage(p);
 		}
-		case 'ocr.configure': {
-			const p = req.params as WorkerRequestMap['ocr.configure']['params'];
-			return configureOcr(p);
-		}
-		case 'ocr.getText': {
-			const p = req.params as WorkerRequestMap['ocr.getText']['params'];
-			return getOcrText(p);
-		}
-		case 'ocr.status':
-			return getOcrStatus();
 		default:
 			throw new Error(`Unknown op: ${String(req.op)}`);
 	}
@@ -1867,16 +1087,7 @@ function handleLine(line: string): void {
 	}
 
 	try {
-		const result = dispatch(req);
-		if (result instanceof Promise) {
-			result.then(
-				(resolved) => writeMessage({ id: req.id, ok: true, result: resolved }),
-				(err) =>
-					writeMessage({ id: req.id, ok: false, error: err instanceof Error ? err.message : String(err) }),
-			);
-		} else {
-			writeMessage({ id: req.id, ok: true, result });
-		}
+		writeMessage({ id: req.id, ok: true, result: dispatch(req) });
 	} catch (err) {
 		writeMessage({ id: req.id, ok: false, error: err instanceof Error ? err.message : String(err) });
 	}
@@ -1909,8 +1120,6 @@ async function main(): Promise<void> {
 			handleLine(buffer);
 		}
 	} finally {
-		cancelOcrTimer();
-		unloadOcrFfiWorker(true);
 		if (db) {
 			db.close();
 			db = null;

@@ -12,8 +12,7 @@ assert(program, 'Pass the compiled worker path');
 const folder = mkdtempSync(join(tmpdir(), 'spotlight-test-'));
 const path = join(folder, 'history.db');
 const child = spawn('bun', ['--aot-program-file', resolve(program)], {
-    env: {...process.env, XDG_DATA_HOME: folder, OMP_THREAD_LIMIT: '1',
-        SPOTLIGHT_OCR_AOT: resolve(program, '..', 'spotlight-ocr.aot')},
+    env: {...process.env, XDG_DATA_HOME: folder},
     stdio: ['pipe', 'pipe', 'inherit'],
     timeout: 30000,
 });
@@ -65,16 +64,14 @@ try {
     assert.equal(entries.find(item => item.id === group.id).metadata.items[0].content, text.content);
     assert.equal((await picker('emoji', '')).items[0].baseChar, dog.baseChar);
     assert.equal((await request('img.info', {path: join(folder, 'missing')})).exists, false);
-    await request('ocr.configure', {enabled: Boolean(image), languages: 'eng'});
-    assert.equal((await request('ocr.status')).enabled, Boolean(image));
-    if (image) {
+    if (image)
         assert((await request('img.info', {path: resolve(image)})).width > 32);
-        const entry = await insert('Image', pathToFileURL(image).href);
-        const result = await request('ocr.getText', {id: entry.id, runNow: true});
-        assert.match(result.text, /SPOTLIGHT/i);
-        assert.deepEqual((await search('spotlight')).ids, [entry.id]);
-        assert((await request('db.delete', {id: entry.id})).deleted);
-    }
+    const picture = await insert('Image', pathToFileURL(join(folder, 'private-filename.png')).href);
+    await request('db.updateProperty', {id: picture.id, property: 'title', value: 'Landscape'});
+    assert.deepEqual((await search('landscape')).ids, [picture.id]);
+    assert.deepEqual((await search('type:image la')).ids, [picture.id]);
+    assert.deepEqual((await search('private')).ids, []);
+    assert((await request('db.delete', {id: picture.id})).deleted);
     for (let i = 0; i < 100; i++)
         await insert('Text', `Sample ${i}`);
     for (const [name, query] of [['FTS', () => search('mensual')], ['emoji', () => picker('emoji', 'perro')]]) {

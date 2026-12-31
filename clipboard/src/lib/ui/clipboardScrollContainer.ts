@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
@@ -17,6 +18,7 @@ import {
 import { SearchSnippet, buildSearchSnippet } from '../misc/searchParser.js';
 import { ClipboardItem } from './items/clipboardItem.js';
 import { State, StatusItem } from './items/statusItem.js';
+import { loadThumbnail, ThumbnailCache } from './items/thumbnailCache.js';
 import { SearchQuery } from './searchEntry.js';
 
 // Two viewports cover the launcher and all ten numeric shortcuts before scrolling.
@@ -48,6 +50,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	private _viewportIdleId = 0;
 	private _thumbnailId = 0;
 	private _hasImageRows = false;
+	private readonly _thumbnails = new ThumbnailCache();
+	private _thumbnailLoad: Gio.Cancellable | null = null;
 	private _searchSeq: number = 0;
 	private _pendingSearch: Promise<void> | null = null;
 	private _hasMore: boolean = false;
@@ -394,12 +398,14 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 
 	public queueViewportUpdate(): void {
 		if (!this.mapped) return;
+		this._thumbnailLoad?.cancel();
+		this._thumbnailLoad = null;
 		// St can decode a full screenshot for a small icon. Skip rows crossed during a fast scroll.
 		if (this._hasImageRows) {
 			if (this._thumbnailId) GLib.source_remove(this._thumbnailId);
 			this._thumbnailId = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, THUMBNAIL_SETTLE_MS, () => {
 				this._thumbnailId = 0;
-				this.showVisibleThumbnails();
+				void this.showVisibleThumbnails();
 				return GLib.SOURCE_REMOVE;
 			});
 		}
@@ -411,12 +417,31 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		});
 	}
 
-	private showVisibleThumbnails(): void {
+	private async showVisibleThumbnails(): Promise<void> {
+		const token = new Gio.Cancellable();
+		this._thumbnailLoad = token;
+		const size = Math.min(256, 32 * St.ThemeContext.get_for_stage(global.stage).scale_factor);
 		const { value, page_size: page } = this.vadjustment;
 		for (const row of this._items.values()) {
 			if (row.entry.type !== ItemType.Image || !row.visible || !row.has_allocation()) continue;
 			const { y1, y2 } = row.get_allocation_box();
-			if (y2 > value && y1 < value + page) row.showThumbnail();
+			if (y2 <= value || y1 >= value + page) continue;
+			const uri = row.entry.content;
+			const file = Gio.File.new_for_uri(uri);
+			const path = file.get_path();
+			if (!path) continue;
+			const key = size + ':' + uri;
+			let icon = this._thumbnails.get(key);
+			if (!icon) {
+				const bytes = await loadThumbnail(this.ext.path, path, size, token).catch(() => null);
+				if (token.is_cancelled()) return;
+				if (row.entry.content !== uri) continue;
+				if (bytes) {
+					this._thumbnails.put(key, bytes);
+					icon = Gio.BytesIcon.new(bytes);
+				}
+			}
+			row.setThumbnail(icon ?? new Gio.FileIcon({ file }));
 		}
 	}
 
@@ -440,6 +465,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	private cancelViewportUpdate(): void {
+		this._thumbnailLoad?.cancel();
+		this._thumbnailLoad = null;
 		if (this._thumbnailId) GLib.source_remove(this._thumbnailId);
 		this._thumbnailId = 0;
 		if (!this._viewportIdleId) return;
@@ -491,6 +518,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	public clearItems(): void {
+		this._thumbnails.clear();
 		this.cancelIncrementalLoad();
 		this.cancelViewportUpdate();
 		this._hasImageRows = false;
@@ -823,6 +851,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	override destroy(): void {
+		this._thumbnails.clear();
 		this._searchSeq++;
 		this.cancelViewportUpdate();
 		this.cancelIncrementalLoad();

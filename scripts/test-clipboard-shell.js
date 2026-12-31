@@ -455,7 +455,7 @@ export async function run() {
         throw new Error('Restoring a row lost its batch badge');
     top.setSelectionIndex(0);
     const imageRow = rows._items.get(examples.find(example => example.type === 'Image').id);
-    await waitFor(() => imageRow._header?._headerIcon.gicon?.get_file?.().get_uri() === image,
+    await waitFor(() => imageRow._header?._headerIcon.gicon instanceof Gio.BytesIcon,
         'Image thumbnail did not return after scrolling');
     const previousWidth = popup.width;
     popup.set_width(previousWidth - 40);

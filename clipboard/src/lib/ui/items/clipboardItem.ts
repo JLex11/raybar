@@ -38,7 +38,7 @@ export class ClipboardItem extends St.Button {
 	private _selectionIndex = 0;
 	private _selectionBadge: St.Label | null = null;
 	private _header: ClipboardItemHeader | null = null;
-	private _showThumbnail = false;
+	private _thumbnail: Gio.Icon | null = null;
 
 	constructor(
 		protected ext: ClipboardService,
@@ -61,7 +61,13 @@ export class ClipboardItem extends St.Button {
 			'changed::middle-click-action', this.updateMiddleClickAction.bind(this),
 			'changed::header-controls-visibility', this.updateHeader.bind(this),
 			this);
-		entry.connectObject('notify::content', () => this.updateSummary(), this);
+		entry.connectObject('notify::content', () => {
+			if (this._thumbnail) {
+				const file = Gio.File.new_for_uri(entry.content);
+				this._thumbnail = file.is_native() ? new Gio.FileIcon({ file }) : null;
+			}
+			this.updateSummary();
+		}, this);
 		this.connect('notify::hover', () => this._header?.setHovered(this.hover));
 		this.connect('key-focus-in', () => this.restoreContent());
 		this.updateMiddleClickAction();
@@ -74,7 +80,7 @@ export class ClipboardItem extends St.Button {
 		if (!this._header || this._header.isEditing || this.hover || (focus && this.contains(focus)) ||
 			this.has_style_pseudo_class('previewing')) return;
 		this.height = height;
-		this._showThumbnail = false;
+		this._thumbnail = null;
 		this._header = null;
 		this._selectionBadge = null;
 		this.child?.destroy();
@@ -166,27 +172,22 @@ export class ClipboardItem extends St.Button {
 		this.updateSummary();
 	}
 
-	public showThumbnail() {
-		if (!this._header || this._showThumbnail || this.entry.type !== ItemType.Image) return;
-		this._showThumbnail = true;
+	public setThumbnail(icon: Gio.Icon | null) {
+		if (!this._header || this._thumbnail === icon || (icon && this._thumbnail?.equal(icon))) return;
+		this._thumbnail = icon;
 		this.updateSummary();
 	}
 
 	private updateSummary() {
 		if (!this._header) return;
 		let text = this._rowSnippet?.text ?? this.entry.content;
-		let thumbnail: Gio.Icon | undefined;
 		if (this.entry.type === ItemType.Image) {
-			if (this._showThumbnail) {
-				const file = Gio.File.new_for_uri(this.entry.content);
-				if (file.is_native()) thumbnail = new Gio.FileIcon({ file });
-			}
 			text = this._rowSnippet?.text ?? '';
 		} else if (this.entry.type === ItemType.File || this.entry.type === ItemType.Files) {
 			text = text.split('\n', 4).map(uri => Gio.File.new_for_uri(uri).get_basename() ?? uri).join(', ');
 		}
 		const color = this.entry.type === ItemType.Color ? Color.parse(this.entry.content.trim())?.hex().toString() : undefined;
-		this._header.setSummary(text.slice(0, 256).replace(/\s+/g, ' ').trim(), thumbnail, color);
+		this._header.setSummary(text.slice(0, 256).replace(/\s+/g, ' ').trim(), this._thumbnail ?? undefined, color);
 	}
 
 	private updateProtection() {

@@ -43,7 +43,7 @@ async function dispatch({ op, params }) {
 			return { languages: availableLanguages };
 		case 'hljs.detect': {
 			const { detectLanguage } = await import('./highlight.js');
-			return { language: detectLanguage(params.code) };
+			return { language: await detectLanguage(params.code) };
 		}
 		case 'hljs.highlight': {
 			const { highlightCode } = await import('./highlight.js');

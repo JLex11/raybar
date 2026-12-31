@@ -18,3 +18,15 @@ done
 cp node_modules/highlight.js/LICENSE "$output/highlight.js.LICENSE"
 cp worker/emojibase-data.LICENSE worker/unicode.LICENSE "$output/"
 cp NOTICE "$output/NOTICE"
+
+case "${TEST_HIGHLIGHTER:-highlight}" in
+    highlight) ;;
+    prism)
+        bun worker/prism/build.ts "$output"
+        cp node_modules/prismjs/LICENSE "$output/prism.LICENSE"
+        mv "$output/highlight.js" "$output/classic.js"
+        bun build --target=browser --format=esm --outfile="$output/highlight.js" \
+            --external './prism.*' --external './classic.*' worker/prism/preview.ts
+        ;;
+    *) echo "Unknown test highlighter" >&2; exit 1 ;;
+esac

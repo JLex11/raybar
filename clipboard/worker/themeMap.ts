@@ -198,25 +198,19 @@ export function escapeMarkup(text: string): string {
 		.replaceAll("'", '&#39;');
 }
 
-/**
- * Applies a theme to highlight.js output, returning Pango markup attributes.
- */
-export function applyTheme(light: boolean, highlighted: string): string {
+export function themeAttributes(light: boolean, id: string): string {
 	const theme = light ? Light : Dark;
+	if (!Object.hasOwn(theme, id)) return '';
+	return Object.entries(theme[id]!)
+		.map(([key, value]) => `${key}="${Colors[value] ?? value}"`)
+		.join(' ');
+}
+
+export function applyTheme(light: boolean, highlighted: string): string {
 	return highlighted.replace(/class="([^"]*)"/gm, (_, classes: string) => {
 		if (!classes.startsWith('hljs-')) return '';
 
 		const id = classes.substring(5).replace(' ', '.');
-		const style = theme[id];
-		if (style) {
-			return Object.entries(style)
-				.map(([key, value]) => {
-					const resolved = Colors[value] ?? value;
-					return `${key}="${resolved}"`;
-				})
-				.join(' ');
-		}
-
-		return '';
+		return themeAttributes(light, id);
 	});
 }

@@ -15,6 +15,9 @@ export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME=
 bash scripts/install.sh
 runtime="$HOME/.local/share/gnome-shell/extensions/spotlight@nin"
 export TEST_WORKER="$runtime/worker/worker.js"
+if [[ "${TEST_HIGHLIGHTER:-highlight}" != highlight ]]; then
+    gjs -m scripts/test-prism.mjs "$TEST_WORKER"
+fi
 if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
     cargo build --manifest-path clipboard/native/Cargo.toml --locked --release --target-dir clipboard/native/target
     mv "$runtime/worker" "$work/source"
@@ -63,6 +66,8 @@ if [[ -n "${TEST_PACKAGE_DIR:-}" ]]; then
     archive=spotlight@nin.zip
     if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
         archive=spotlight-local-rust.zip
+    elif [[ "${TEST_HIGHLIGHTER:-highlight}" != highlight ]]; then
+        archive="spotlight-test-${TEST_HIGHLIGHTER}.zip"
     fi
     mkdir -p "$TEST_PACKAGE_DIR"
     cp "$work/spotlight.zip" "$TEST_PACKAGE_DIR/$archive"

@@ -48,6 +48,16 @@ def compare(script, native, images):
     requests += [('emoji.recordUsage', dict(char='🐶', kind='emoji')),
                  ('emoji.query', dict(mode='emoji', query='', category='recent', skinTone=0))]
     code = 'function sum(a, b) { return a + b; } // <test> & 🎨'
+    # Exercise embedded grammars before automatic detection initializes the full set.
+    for language, sample in [
+        ('javascript', 'const q = gql`query { user { id } }`; const el = <span id="word"/>;'),
+        ('typescript', 'const rules = css`p { color: red; }`;'),
+        ('xml', '<style>p { color: red }</style><script>const n = 1;</script>'),
+        ('shell', '$ echo "hello"\nhello'), ('python', 'def f(): return 1'),
+        ('sql', 'SELECT * FROM items'), ('json', '{"text": "🐶"}'),
+    ]:
+        for light in [False, True]:
+            requests.append(('hljs.highlight', dict(language=language, code=sample, light=light)))
     for language in [None, *(lang['id'] for lang in languages)]:
         for light in [False, True]:
             requests.append(('hljs.highlight', dict(language=language, code=code, light=light)))

@@ -51,8 +51,13 @@ const syntax: [string, RegExp][] = [
 	['java', /^\s*public\s+(?:class\s+\w+|static\s+void\s+main\s*\()/m],
 ];
 
+interface Detector {
+	getLanguage(id: string): { name?: string } | undefined;
+	highlightAuto: HLJSApi['highlightAuto'];
+}
+
 /** Identify bounded code samples without changing the copied text. */
-export function detectCode(text: string, highlighter?: HLJSApi | null): Language | null {
+export function detectCode(text: string, highlighter?: Detector | null): Language | null {
 	const sample = text.slice(0, 10000).trim();
 	const language = (id: string): Language => ({ id, name: highlighter?.getLanguage(id)?.name ?? names[id] ?? id });
 	const fence = sample.match(/^(`{3,}|~{3,})([\w+-]*)[^\S\r\n]*\r?\n([\s\S]*?)\r?\n\1\s*$/);

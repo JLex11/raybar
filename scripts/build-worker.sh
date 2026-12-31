@@ -15,9 +15,9 @@ else
     cp node_modules/highlight.js/LICENSE "$output/highlight.js.LICENSE"
 fi
 bun build --target=browser --format=esm --entry-naming '[name].[ext]' --outdir="$output" \
-    --external './emojiData.*' --external './kaomojiData.*' \
-    "${entries[@]}" worker/highlightLanguages.ts worker/search.ts \
-    worker/emoji.ts worker/emojiData.ts worker/kaomojiData.ts
+    --external 'gi://Gio' "${entries[@]}" worker/highlightLanguages.ts worker/search.ts worker/emoji.ts
+bun ../scripts/build-emoji.ts "$output"
+rm -f "$output"/{emojiData,kaomojiData}.js
 
 shopt -s nullglob
 for source in worker/*.js; do

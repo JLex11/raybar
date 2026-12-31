@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import Gio from 'gi://Gio';
 import type { EmojiResultItem, WorkerRequestMap } from '../src/lib/misc/workerProtocol.js';
-import { EMOJI_DATA, type EmojiTuple } from './emojiData.js';
-import { KAOMOJI_DATA, type KaomojiTuple } from './kaomojiData.js';
+import type { EmojiTuple } from './emojiData.js';
+import type { KaomojiTuple } from './kaomojiData.js';
 
 const DEFAULT_RECENT_EMOJIS = [
 	'😀',
@@ -49,14 +50,22 @@ const DEFAULT_RECENT_KAOMOJIS = [
 	'(⌐■_■)',
 ];
 
-const emojiByBaseChar = new Map<string, EmojiTuple>();
-for (const tuple of EMOJI_DATA) {
-	emojiByBaseChar.set(tuple[0], tuple);
+let emojis: readonly EmojiTuple[] | undefined;
+let kaomojis: readonly KaomojiTuple[] | undefined;
+let emojiByBaseChar: Map<string, EmojiTuple> | undefined;
+let kaomojiByChar: Map<string, KaomojiTuple> | undefined;
+
+// Read packaged data in the worker so the JS engine need not compile thousands of literals.
+function readCatalog<T>(name: string): readonly T[] {
+	const file = Gio.File.new_for_uri(import.meta.url).get_parent()!.get_child(name);
+	const [, bytes] = file.load_contents(null);
+	return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-const kaomojiByChar = new Map<string, KaomojiTuple>();
-for (const tuple of KAOMOJI_DATA) {
-	kaomojiByChar.set(tuple[0], tuple);
+function indexByChar<T extends EmojiTuple | KaomojiTuple>(data: readonly T[]): Map<string, T> {
+	const index = new Map<string, T>();
+	for (const tuple of data) index.set(tuple[0], tuple);
+	return index;
 }
 
 function normalizeSearchText(s: string): string {
@@ -110,8 +119,12 @@ export function queryEmojis(params: WorkerRequestMap['emoji.query']['params'], u
 	const limit = params.limit ?? defaultLimit;
 
 	if (mode === 'emoji') {
-		const exact = emojiByBaseChar.get(query.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, ''));
-		if (exact) return { items: [toEmojiResult(exact, skinTone)], total: 1 };
+		const EMOJI_DATA = emojis ??= readCatalog<EmojiTuple>('emojiData.json');
+		if (query) {
+			emojiByBaseChar ??= indexByChar(EMOJI_DATA);
+			const exact = emojiByBaseChar.get(query.replace(/[\u{1F3FB}-\u{1F3FF}]/gu, ''));
+			if (exact) return { items: [toEmojiResult(exact, skinTone)], total: 1 };
+		}
 		if (normQuery.length > 0) {
 			const usageMap = usageMapFor(usage);
 			const terms = normQuery.split(/\s+/).filter((t) => t.length > 0);
@@ -139,6 +152,7 @@ export function queryEmojis(params: WorkerRequestMap['emoji.query']['params'], u
 		}
 
 		if (category === 'recent') {
+			emojiByBaseChar ??= indexByChar(EMOJI_DATA);
 			const usedChars = Array.from(usageMapFor(usage).entries())
 				.map(([ch, u]) => ({ ch, score: computeFrecency(u, nowMs) }))
 				.sort((a, b) => b.score - a.score);
@@ -170,6 +184,7 @@ export function queryEmojis(params: WorkerRequestMap['emoji.query']['params'], u
 	}
 
 	// kaomoji mode
+	const KAOMOJI_DATA = kaomojis ??= readCatalog<KaomojiTuple>('kaomojiData.json');
 	if (normQuery.length > 0) {
 		const usageMap = usageMapFor(usage);
 		const terms = normQuery.split(/\s+/).filter((t) => t.length > 0);
@@ -197,6 +212,7 @@ export function queryEmojis(params: WorkerRequestMap['emoji.query']['params'], u
 	}
 
 	if (category === 'recent') {
+		kaomojiByChar ??= indexByChar(KAOMOJI_DATA);
 		const usedChars = Array.from(usageMapFor(usage).entries())
 			.map(([ch, u]) => ({ ch, score: computeFrecency(u, nowMs) }))
 			.sort((a, b) => b.score - a.score);

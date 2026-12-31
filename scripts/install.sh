@@ -13,6 +13,7 @@ build_dir="$(mktemp -d)"
 trap 'rm -rf "$build_dir"' EXIT
 bash scripts/build-clipboard.sh "$build_dir"
 node scripts/test-worker.mjs "$build_dir/worker/worker.js"
+node scripts/test-emoji-lazy.mjs "$build_dir/worker"
 GIO_USE_VFS=local gjs -m scripts/test-storage.mjs "$build_dir"
 
 echo "==> Checking JS syntax"
@@ -42,7 +43,7 @@ for module in classic.js highlight.js.LICENSE prism.js prism-extra.js prism.LICE
         rm -f -- "$EXT_DIR/worker/$module"
     fi
 done
-rm -f -- "$EXT_DIR"/worker/{spotlight-ocr.aot,spotlight-worker.aot,spotlight-worker} \
+rm -f -- "$EXT_DIR"/worker/{spotlight-ocr.aot,spotlight-worker.aot,spotlight-worker,emojiData.js,kaomojiData.js} \
     "$EXT_DIR/clipboard/import-clipboard.py" "$EXT_DIR"/clipboard/lib/misc/bunWorker{,Protocol}.js \
     "$EXT_DIR"/clipboard/lib/database/{bunSqlite,gda}.js \
     "$EXT_DIR/clipboard/lib/preferences/dependencies/dependenciesSettings.js"

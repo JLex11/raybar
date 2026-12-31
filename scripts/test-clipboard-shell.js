@@ -59,6 +59,9 @@ export async function run() {
     if (extension._clipboard?.clipboardDialog !== dialog)
         throw new Error('An unchanged setting started a second clipboard manager');
     const popup = extension._popup;
+    const panels = ['_unifiedResults', '_calculatorCard', '_windowSwitcher', '_aiView'];
+    if (panels.some(key => popup[key]))
+        throw new Error('A secondary panel was created before opening the launcher');
     if (popup._prefs.homeViewEnabled)
         throw new Error('Expected compact launcher');
     extension._settings.set_boolean('home-view-enabled', true);
@@ -118,6 +121,8 @@ export async function run() {
     const emojiButton = popup._quickModes.get_first_child();
     const entry = popup._stealer.entry;
     const originalHint = entry.hint_text;
+    if (panels.some(key => popup[key]))
+        throw new Error('Opening the empty launcher constructed secondary panels');
     emojiButton.set_hover(true);
     if (entry.hint_text !== emojiButton.accessible_name)
         throw new Error('Missing pointer hint');
@@ -138,6 +143,9 @@ export async function run() {
         !popup._quickModes.get_children().every(button => button.has_style_class_name(glassTarget)))
         throw new Error('Glass mode needs separate surfaces for search and each shortcut');
     popup._applyQueryText('test');
+    await waitFor(() => popup._unifiedResults?.mapped, 'First search did not create results');
+    if (panels.slice(1).some(key => popup[key]))
+        throw new Error('Plain search created unrelated panels');
     await waitFor(() => !popup._quickModes.visible, 'Buttons remained visible');
     if (St.Settings.get().enable_animations !== popup.has_clip)
         throw new Error('Search transition ignored animation settings');
@@ -154,6 +162,20 @@ export async function run() {
     } finally {
         animationSettings.uninhibit_animations();
     }
+    const calculator = popup._calculatorCard;
+    for (const [query, key] of [['2+3', '_calculatorCard'], ['.', '_windowSwitcher'], ['?', '_aiView']]) {
+        popup._applyQueryText(query);
+        await waitFor(() => popup[key]?.mapped, 'Missing panel for ' + query);
+    }
+    if (!calculator || calculator !== popup._calculatorCard)
+        throw new Error('Implicit calculation did not reuse the explicit calculator');
+    const created = panels.map(key => popup[key]);
+    popup.close();
+    await waitFor(() => !popup.mapped, 'Launcher did not close from the AI panel');
+    popup.open();
+    await waitFor(() => popup._visible && popup._quickModes.mapped, 'Quick modes did not reopen');
+    if (panels.some((key, i) => popup[key] !== created[i]))
+        throw new Error('Reopening discarded an initialized panel');
     settings.set_int('dialog-animation-duration', 250);
     emojiButton.emit('clicked', 1);
     if (St.Settings.get().enable_animations !== popup.has_clip)

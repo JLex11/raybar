@@ -64,8 +64,13 @@ export class WorkerClient {
 			return;
 		}
 		this.cancelIdle();
-		// Overlap a suspended worker's startup with the reveal of the cached rows.
-		if (this._databaseNeedsRestore && !this._process) this.start();
+		// Queue the restore while cached rows animate in. Background detection alone
+		// still starts a worker without opening the history database.
+		if (this._databaseNeedsRestore && typeof this._lastDbPath === 'string' && this.start()) {
+			void this.ensureDbInitialized(this._lastDbPath).catch(error => {
+				if (!this._destroyed) this.ext.logger.warn('Could not prepare clipboard history', error);
+			});
+		}
 	}
 
 	private cancelIdle(): void {

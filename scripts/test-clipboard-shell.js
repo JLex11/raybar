@@ -566,7 +566,8 @@ time.sleep(1)
         throw new Error('Preparing the picker started a query or displaced history');
     fresh.close();
     await waitFor(() => !popup.mapped, 'History remained visible');
-    extension._settings.set_boolean('clipboard-enabled', false);
-    await sleep(300);
+    // Exercise normal Shell shutdown with history still populated.
+    if (!fresh._scrollView.firstResult || fresh.visible || fresh.get_parent() !== popup._content || !fresh.get_stage())
+        throw new Error('Closed history lost its stage owner');
     console.log('Spotlight shell checks passed');
 }

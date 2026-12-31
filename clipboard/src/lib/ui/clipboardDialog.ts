@@ -87,7 +87,6 @@ export type DialogMode = 'clipboard' | 'emoji' | 'kaomoji';
 
 interface LauncherHost {
 	width: number;
-	container: St.BoxLayout;
 	height: number;
 	collapse(duration: number): void;
 	onClose(goBack: boolean): void;
@@ -656,7 +655,6 @@ export class ClipboardDialog extends Clutter.Actor {
 		if (!launcher) return;
 		this._launcher = launcher;
 		this._dialog.height = launcher.height;
-		launcher.container.add_child(this);
 		this.syncHistory();
 
 		// Capture whether the focused application is a terminal
@@ -711,7 +709,6 @@ export class ClipboardDialog extends Clutter.Actor {
 		if (!launcher) return;
 		this.selectPreview(null);
 		this._launcher = null;
-		launcher.container.remove_child(this);
 		launcher.onClose(goBack);
 	}
 

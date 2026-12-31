@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 import Graphene from 'gi://Graphene';
@@ -405,6 +406,7 @@ export class ClipboardDialog extends Clutter.Actor {
 	private _expanded = false;
 	private _returnToSearch = true;
 	private _emojiPickerView: EmojiPickerView | null = null;
+	private _pickerPrepareIdleId = 0;
 	private _historyCount = { matched: 0, total: 0 };
 	private _mode: DialogMode = 'clipboard';
 	private readonly _batchBarContainer: St.Widget;
@@ -612,6 +614,7 @@ export class ClipboardDialog extends Clutter.Actor {
 	}
 
 	override destroy() {
+		this.cancelPickerPreparation();
 		this._dialog.remove_all_transitions();
 		this._scrollView.onResults = null;
 		this.selectPreview(null);
@@ -686,7 +689,21 @@ export class ClipboardDialog extends Clutter.Actor {
 			translationY: 0,
 			duration: Math.max(1, duration),
 			mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+			onComplete: () => {
+				if (this._mode !== 'clipboard' || this._emojiPickerView) return;
+				this._pickerPrepareIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+					this._pickerPrepareIdleId = 0;
+					if (this.opened && this._mode === 'clipboard') this.prepareEmojiPicker();
+					return GLib.SOURCE_REMOVE;
+				});
+			},
 		});
+	}
+
+	private cancelPickerPreparation(): void {
+		if (!this._pickerPrepareIdleId) return;
+		GLib.source_remove(this._pickerPrepareIdleId);
+		this._pickerPrepareIdleId = 0;
 	}
 
 	private leaveLauncher(goBack: boolean) {
@@ -701,6 +718,7 @@ export class ClipboardDialog extends Clutter.Actor {
 	public close(goBack = false) {
 		if (!this.opened) return;
 
+		this.cancelPickerPreparation();
 		this.clearSelection(false);
 		this._quickCycling = false;
 		this._cycleModifiers = 0;

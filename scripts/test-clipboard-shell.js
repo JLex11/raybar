@@ -558,6 +558,14 @@ time.sleep(1)
     await extension._clipboard.ready;
     if (![...extension._clipboard.entryTracker._entries.values()].some(e => e.content === last.content))
         throw new Error('Rapid restart lost the latest JSON entry');
+    const fresh = extension._clipboard.clipboardDialog;
+    fresh.openInMode('clipboard');
+    await waitFor(() => fresh._emojiPickerView, 'Picker was not prepared after opening history');
+    if (fresh._emojiPickerView.visible || fresh._emojiPickerView._querySeq ||
+        !fresh._header.searchEntry.clutter_text.has_key_focus())
+        throw new Error('Preparing the picker started a query or displaced history');
+    fresh.close();
+    await waitFor(() => !popup.mapped, 'History remained visible');
     extension._settings.set_boolean('clipboard-enabled', false);
     await sleep(300);
     console.log('Spotlight shell checks passed');

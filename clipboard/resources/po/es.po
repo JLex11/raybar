@@ -4,6 +4,249 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "Copy something to see it here"
+msgstr "Copia algo para verlo aquí"
+
+msgid "No matching items"
+msgstr "Sin coincidencias"
+
+msgid "Try a different search or filter"
+msgstr "Prueba con otra búsqueda o filtro"
+
+msgid "No matches found."
+msgstr "Sin coincidencias."
+
+msgid "No recent items yet."
+msgstr "Aún no hay elementos recientes."
+
+msgid "No Items"
+msgstr "Sin elementos"
+
+msgid "Spotlight Search"
+msgstr "Buscar en Spotlight"
+
+msgid "Emojis and kaomojis"
+msgstr "Emojis y kaomojis"
+
+msgid "p + Space"
+msgstr "p + Espacio"
+
+msgid "Clipboard history"
+msgstr "Historial del portapapeles"
+
+msgid "Recent kaomojis"
+msgstr "Kaomojis recientes"
+
+msgid "Happy"
+msgstr "Alegría"
+
+msgid "Love"
+msgstr "Amor"
+
+msgid "Sad"
+msgstr "Tristeza"
+
+msgid "Angry"
+msgstr "Enfado"
+
+msgid "Surprise"
+msgstr "Sorpresa"
+
+msgid "Shrug & Actions"
+msgstr "Gestos y acciones"
+
+msgid "Animals"
+msgstr "Animales"
+
+msgid "Default tone"
+msgstr "Tono predeterminado"
+
+msgid "Light tone"
+msgstr "Tono claro"
+
+msgid "Medium-light tone"
+msgstr "Tono medio claro"
+
+msgid "Medium tone"
+msgstr "Tono medio"
+
+msgid "Medium-dark tone"
+msgstr "Tono medio oscuro"
+
+msgid "Dark tone"
+msgstr "Tono oscuro"
+
+msgid "Project"
+msgstr "Proyecto"
+
+msgid "Application"
+msgstr "Aplicación"
+
+msgid "Applications"
+msgstr "Aplicaciones"
+
+msgid "Windows"
+msgstr "Ventanas"
+
+msgid "Commands"
+msgstr "Comandos"
+
+msgid "Setting"
+msgstr "Ajuste"
+
+msgid "Other"
+msgstr "Otros"
+
+msgid "No results found"
+msgstr "Sin resultados"
+
+msgid "No matching commands"
+msgstr "Ningún comando coincide"
+
+msgid "No commands available"
+msgstr "No hay comandos disponibles"
+
+msgid "No matching projects"
+msgstr "Ningún proyecto coincide"
+
+msgid "No projects found"
+msgstr "No se encontraron proyectos"
+
+msgid "git repository"
+msgstr "Repositorio Git"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "Switch Windows"
+msgstr "Cambiar de ventana"
+
+msgid "Clear Search History"
+msgstr "Borrar el historial de búsqueda"
+
+msgid "Copy File Path"
+msgstr "Copiar ruta del archivo"
+
+msgid "Open Containing Folder"
+msgstr "Abrir carpeta contenedora"
+
+msgid "Copy Text"
+msgstr "Copiar texto"
+
+msgid "Expression"
+msgstr "Expresión"
+
+msgid "Conversion"
+msgstr "Conversión"
+
+msgid "↵ Enter to copy"
+msgstr "↵ Intro para copiar"
+
+msgid "Type a calculation, conversion, or dev util"
+msgstr "Escribe una operación, conversión o función"
+
+msgid "Invalid expression"
+msgstr "Expresión no válida"
+
+msgid "Ask"
+msgstr "Preguntar"
+
+msgid "Follow up"
+msgstr "Continuar"
+
+msgid "Submit code"
+msgstr "Enviar código"
+
+msgid "Copy Last Response"
+msgstr "Copiar última respuesta"
+
+msgid "Stop Generation"
+msgstr "Detener generación"
+
+msgid "New AI Chat"
+msgstr "Nuevo chat de IA"
+
+msgid "Select Model…"
+msgstr "Seleccionar modelo…"
+
+msgid "Emojis"
+msgstr "Emojis"
+
+msgid "Kaomojis"
+msgstr "Kaomojis"
+
+msgid "%d window"
+msgid_plural "%d windows"
+msgstr[0] "%d ventana"
+msgstr[1] "%d ventanas"
+
+msgid "%d command"
+msgid_plural "%d commands"
+msgstr[0] "%d comando"
+msgstr[1] "%d comandos"
+
+msgid "%d project"
+msgid_plural "%d projects"
+msgstr[0] "%d proyecto"
+msgstr[1] "%d proyectos"
+
+msgid "Result"
+msgstr "Resultado"
+
+msgid "Run"
+msgstr "Ejecutar"
+
+msgid "Focus"
+msgstr "Enfocar"
+
+msgid "Folder"
+msgstr "Carpeta"
+
+msgid "Copy result"
+msgstr "Copiar resultado"
+
+msgid "Copy Result"
+msgstr "Copiar resultado"
+
+msgid "Copy Expression & Result"
+msgstr "Copiar expresión y resultado"
+
+msgid "Copy Project Path"
+msgstr "Copiar ruta del proyecto"
+
+msgid "Copy Window Title"
+msgstr "Copiar título de la ventana"
+
+msgid "Focus Window"
+msgstr "Enfocar ventana"
+
+msgid "Close Window"
+msgstr "Cerrar ventana"
+
+msgid "Open in Editor"
+msgstr "Abrir en el editor"
+
+msgid "Open in Files"
+msgstr "Abrir en Archivos"
+
+msgid "Open in Terminal"
+msgstr "Abrir en la terminal"
+
+msgid "Run Command"
+msgstr "Ejecutar comando"
+
+msgid "Continue in Terminal"
+msgstr "Continuar en la terminal"
+
+msgid "Delete This Chat"
+msgstr "Eliminar este chat"
+
+msgid "Clear AI Chat History"
+msgstr "Borrar historial de chats de IA"
+
 msgid "Search clipboard history…"
 msgstr "Buscar en el portapapeles…"
 

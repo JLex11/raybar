@@ -124,11 +124,11 @@ export async function run() {
     if (panels.some(key => popup[key]))
         throw new Error('Opening the empty launcher constructed secondary panels');
     emojiButton.set_hover(true);
-    if (entry.hint_text !== emojiButton.accessible_name)
+    if (entry.hint_text !== emojiButton.accessible_name + '  ·  Alt + 2')
         throw new Error('Missing pointer hint');
     emojiButton.set_hover(false);
     emojiButton.grab_key_focus();
-    if (entry.hint_text !== emojiButton.accessible_name)
+    if (entry.hint_text !== emojiButton.accessible_name + '  ·  Alt + 2')
         throw new Error('Missing keyboard hint');
     entry.grab_key_focus();
     if (entry.hint_text !== originalHint)
@@ -262,8 +262,8 @@ export async function run() {
     await waitFor(() => popup._visible && popup._quickModes.mapped, 'Launcher did not return after collapse');
     if (popup.has_clip || popup.opacity !== 255 || popup.get_transition('opacity'))
         throw new Error('Returning to search restarted the launcher animation');
-    emojiButton.emit('clicked', 1);
-    await waitFor(() => dialog.opened && !popup.has_clip, 'Picker failed to reopen');
+    chord(Clutter.KEY_Alt_L, Clutter.KEY_2);
+    await waitFor(() => dialog.opened && dialog._mode === 'emoji' && !popup.has_clip, 'Picker failed to reopen');
     settings.set_int('dialog-animation-duration', 0);
     dialog.openInMode('kaomoji');
     if (body.translation_x || body.opacity !== 255)
@@ -318,7 +318,45 @@ export async function run() {
     await pickerView._pendingQuery;
     if (pickerView._querySeq !== beforeRecents + 1)
         throw new Error('Recent emoji usage was not refreshed');
-    dialog.openInMode('clipboard');
+    const initialType = header.searchEntry.type;
+    header.searchEntry.grab_key_focus();
+    chord(Clutter.KEY_Shift_L, Clutter.KEY_Left);
+    await waitFor(() => dialog._mode === 'clipboard', 'Shift+Left missed history');
+    chord(Clutter.KEY_Shift_L, Clutter.KEY_Right);
+    await waitFor(() => dialog._mode === 'emoji', 'Shift+Right missed emojis');
+    await pickerView._pendingQuery;
+    pickerView.focusFirst();
+    chord(Clutter.KEY_Right);
+    await waitFor(() => pickerView._cellButtons[1]?.has_key_focus(), 'Right did not focus the next emoji');
+    chord(Clutter.KEY_Tab);
+    await waitFor(() => !pickerView._gridBox.contains(global.stage.get_key_focus()),
+        'Tab stepped through individual emoji');
+    pickerView.focusFirst();
+    chord(Clutter.KEY_Control_L, Clutter.KEY_Tab);
+    await waitFor(() => pickerView._category !== 'recent', 'Ctrl+Tab missed the next category');
+    chord(Clutter.KEY_Control_L, Clutter.KEY_Shift_L, Clutter.KEY_Tab);
+    await waitFor(() => pickerView._category === 'recent', 'Ctrl+Shift+Tab missed the previous category');
+    if (header.searchEntry.type !== initialType)
+        throw new Error('Picker navigation changed history filters');
+    header.searchEntry.grab_key_focus();
+    const pinnedBefore = header.searchEntry.pinned;
+    chord(Clutter.KEY_Alt_L, Clutter.KEY_3);
+    await waitFor(() => dialog._mode === 'kaomoji', 'Alt+3 typed into the picker');
+    chord(Clutter.KEY_Alt_L, Clutter.KEY_1);
+    await waitFor(() => dialog._mode === 'clipboard' && dialog._scrollView.mapped, 'Alt+1 missed history');
+    chord(Clutter.KEY_Alt_L, Clutter.KEY_2);
+    await waitFor(() => dialog._mode === 'emoji' && !header.searchEntry.text, 'Alt+2 typed into history');
+    if (header.searchEntry.pinned !== pinnedBefore)
+        throw new Error('Alt+2 changed the pinned filter');
+    chord(Clutter.KEY_Alt_L, Clutter.KEY_1);
+    await waitFor(() => dialog._mode === 'clipboard' && dialog._scrollView.mapped, 'History did not return');
+    if (header.searchEntry.pinned !== pinnedBefore)
+        throw new Error('Alt+1 changed the pinned filter');
+    chord(Clutter.KEY_Alt_L);
+    await waitFor(() => header.searchEntry.pinned !== pinnedBefore, 'Bare Alt did not filter pinned rows');
+    chord(Clutter.KEY_Alt_L);
+    await waitFor(() => header.searchEntry.pinned === pinnedBefore && rows.firstResult && dialog._card.mapped,
+        'Bare Alt did not restore history');
     header.searchEntry.grab_key_focus();
     chord(Clutter.KEY_Down);
     await waitFor(() => dialog._current?.has_key_focus() && dialog._current !== rows.firstResult,
@@ -329,6 +367,11 @@ export async function run() {
         'Ctrl P did not expand the preview');
     chord(Clutter.KEY_Control_L, Clutter.KEY_k);
     await waitFor(() => dialog._actions.search.clutter_text.has_key_focus(), 'Ctrl K did not focus actions');
+    chord(Clutter.KEY_Tab);
+    await waitFor(() => dialog._actions.index === 1 && dialog._actions.search.clutter_text.has_key_focus(),
+        'Tab escaped the actions menu');
+    chord(Clutter.KEY_Shift_L, Clutter.KEY_Tab);
+    await waitFor(() => dialog._actions.index === 0, 'Shift+Tab did not move back inside actions');
     dialog._actions.search.text = dialog._actions.rows[1].accessible_name;
     await waitFor(() => dialog._actions.rows.length === 1, 'Action filtering failed');
     chord(Clutter.KEY_Escape);
@@ -523,6 +566,8 @@ export async function run() {
     header.searchEntry.grab_key_focus();
     header.searchEntry.text = 'no-such-history-item';
     await waitFor(() => !dialog._current && !dialog._visual, 'Old preview survived an empty search');
+    if (dialog._pasteButton.visible || dialog._expandButton.visible || dialog._card.visible)
+        throw new Error('Empty results still offer item actions or an empty card');
     if (imageRow._thumbnail)
         throw new Error('Hidden row retained its decoded icon');
     header.searchEntry.text = 'Second sample';

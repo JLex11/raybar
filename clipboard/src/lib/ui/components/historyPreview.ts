@@ -17,7 +17,7 @@ import { getEmojiCategories } from '../emojiPickerView.js';
 import type { ClipboardItem } from '../items/clipboardItem.js';
 import { CodeItem } from '../items/codeItem.js';
 import { linkPreviewAllowed } from '../items/linkItem.js';
-import { tryGetLinkImage } from '../../misc/link.js';
+import { getLinkImagePath, tryGetLinkImage, tryGetMetadata } from '../../misc/link.js';
 import { CodeLabel } from './codeLabel.js';
 import { CodeInfo, ImageInfo, TextInfo } from './contentInfo.js';
 import { countLines } from './previewDialog.js';
@@ -211,6 +211,20 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			const allowed = linkPreviewAllowed(settings, content);
 			if (allowed && metadata && 'description' in metadata && metadata.description)
 				link.add_child(paragraph(metadata.description.slice(0, 1024)));
+			if (allowed && (!metadata || ('description' in metadata && !metadata.title && !metadata.description && !metadata.image))) {
+				const load = button(_('Load link details'), '', () => {
+					load.reactive = false;
+					const url = content.trim();
+					tryGetMetadata(ext, url, cancel).then(result => {
+						if (cancel.is_cancelled()) return;
+						load.reactive = true;
+						if (entry.content.trim() === url && entry.metadata === metadata &&
+							linkPreviewAllowed(settings, url) && (result.title || result.description || result.image))
+							entry.metadata = result;
+					}).catch(failed);
+				});
+				link.add_child(load);
+			}
 
 			link.add_child(paragraph(content));
 			const layout = new St.BoxLayout({ orientation: settings.get_enum('link-preview-orientation'),
@@ -218,13 +232,31 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			layout.add_child(link);
 			if (allowed && settings.get_boolean('show-link-preview-image') &&
 				metadata && 'image' in metadata && metadata.image) {
-				tryGetLinkImage(ext, metadata.image, cancel).then(file => {
-					if (!file || cancel.is_cancelled()) return;
+				const imageUrl = metadata.image;
+				const local = Gio.File.new_for_uri(imageUrl);
+				const cached = local.is_native() ? local : getLinkImagePath(ext, imageUrl);
+				const showImage = (file: Gio.File) => {
 					const image = new ImagePreview(ext, file);
 					image.backgroundSize = settings.get_enum('link-preview-image-background-size');
 					image.set_size(150, 110);
 					layout.insert_child_at_index(image, 0);
-				}).catch(failed);
+				};
+				if (cached?.query_exists(cancel)) showImage(cached);
+				else if (/^https?:\/\//i.test(imageUrl) && linkPreviewAllowed(settings, imageUrl)) {
+					const load = button(_('Load preview image'), '', () => {
+						load.reactive = false;
+						tryGetLinkImage(ext, imageUrl, cancel).then(file => {
+							if (cancel.is_cancelled()) return;
+							if (!file) {
+								load.reactive = true;
+								return;
+							}
+							showImage(file);
+							load.destroy();
+						}).catch(failed);
+					});
+					link.add_child(load);
+				}
 			}
 			scroll(layout);
 			if (!expanded) info(_('Protocol'), content.split(':')[0]!.toUpperCase());

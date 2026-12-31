@@ -112,6 +112,7 @@ export async function tryGetMetadata(
 			try {
 				// Resolve relative image paths
 				image = uri.parse_relative(image, GLib.UriFlags.NONE).to_string();
+				if (!/^https?:\/\//i.test(image)) image = null;
 			} catch {
 				image = null;
 			}

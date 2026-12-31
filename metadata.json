@@ -1,7 +1,7 @@
 {
   "uuid": "spotlight@nin",
   "name": "Spotlight",
-  "description": "A compact Spotlight-inspired launcher for GNOME Shell. Press a shortcut, type, and results appear instantly - apps, files ranked by usage, calculator with clipboard copy, system actions like lock and suspend, GNOME Settings panels, and web search from your browser when installed.\n\nOpen with Ctrl+Space (configurable in preferences). Click outside or press Esc to close.",
+  "description": "A compact Spotlight-inspired launcher for GNOME Shell. Press a shortcut, type, and results appear instantly - apps, files ranked by usage, calculator with clipboard copy, system actions like lock and suspend, GNOME Settings panels, and web search from your browser when installed.\n\nOptional clipboard history monitors copied content and stores it locally. Loading link details or remote preview images contacts the corresponding website only on request. You can disable clipboard history, use incognito mode, configure retention in preferences, or clear history from the clipboard popup.\n\nOpen with Ctrl+Space (configurable in preferences). Click outside or press Esc to close.",
   "shell-version": [
     "45",
     "46",

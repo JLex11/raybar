@@ -4,6 +4,7 @@ import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
+import Soup from 'gi://Soup?version=3.0';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {sleep} from 'resource:///org/gnome/shell/ui/scripting.js';
 
@@ -308,6 +309,19 @@ export async function run() {
     const previewFile = actions.get_parent().get_child('preview.txt');
     previewFile.replace_contents(new TextEncoder().encode('first\nsecond\n'), null, false,
         Gio.FileCreateFlags.PRIVATE, null);
+    const server = new Soup.Server();
+    const requests = [];
+    server.add_handler(null, (_server, message, path) => {
+        requests.push(path);
+        message.set_status(200, null);
+        if (path === '/image')
+            message.set_response('image/svg+xml', Soup.MemoryUse.COPY, GLib.file_get_contents(GLib.getenv('SHELL_BACKGROUND_IMAGE'))[1]);
+        else
+            message.set_response('text/html', Soup.MemoryUse.COPY,
+                new TextEncoder().encode('<title>Local preview</title><meta property="og:image" content="/image">'));
+    });
+    server.listen_local(0, Soup.ServerListenOptions.IPV4_ONLY);
+    const localUrl = server.get_uris()[0].to_string();
     const fixtures = [
         ['Text', 'Keep the selection when switching views.\n\nCheck contrast on light and dark backgrounds.', null, 'Design notes'],
         ['Code', 'const filter = (items, q) => {\n  const term = q.toLowerCase()\n  return items.filter(item =>\n    item.title.toLowerCase()\n      .includes(term)\n  )\n}', {language: {id: 'typescript', name: 'TypeScript'}}, 'Filter results'],
@@ -319,6 +333,7 @@ export async function run() {
         ['File', previewFile.get_uri()],
         ['Files', image + '\n' + image],
         ['Group', '', {items: [{type: 'Color', content: '#8671F2'}, {type: 'Text', content: 'Design notes'}]}, 'Project resources'],
+        ['Link', localUrl],
     ];
     const now = GLib.DateTime.new_now_local();
     const examples = fixtures.map(([type, content, metadata, title], i) =>
@@ -366,6 +381,18 @@ export async function run() {
         await sleep(80);
         if (!dialog._visual?.child?.mapped || dialog._card.height > dialog.height)
             throw new Error('Missing or overflowing preview for ' + type);
+        if (example.content === localUrl) {
+            const findButton = actor => actor instanceof St.Button ? actor :
+                actor.get_children().map(findButton).find(Boolean);
+            if (requests.length) throw new Error('Link preview made an automatic request');
+            findButton(dialog._visual).emit('clicked', 1);
+            await waitFor(() => example.metadata?.title === 'Local preview' && findButton(dialog._visual),
+                'Link details did not load on request');
+            if (requests.join() !== '/') throw new Error('Image loaded without permission');
+            findButton(dialog._visual).emit('clicked', 1);
+            await waitFor(() => requests.join() === '/,/image' && !findButton(dialog._visual),
+                'Remote image did not load on request');
+        }
         if (example.content === previewFile.get_uri()) {
             const fileSettings = settings.get_child('file-item');
             const initial = fileSettings.get_boolean('show-line-numbers');
@@ -380,6 +407,7 @@ export async function run() {
             throw new Error('Missing expanded preview for ' + type);
         dialog.togglePreview();
     }
+    server.disconnect();
     selected.grab_key_focus();
     for (const example of examples)
         rows.removeEntry(example);

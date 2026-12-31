@@ -341,11 +341,11 @@
 
 		<!-- Shortcuts -->
 		<key name="open-clipboard-dialog-shortcut" type="as">
-			<default>['&lt;Super&gt;&lt;Shift&gt;v']</default>
+			<default>[]</default>
 			<summary>Shortcut to open the clipboard dialog</summary>
 		</key>
 		<key name="open-emoji-picker-shortcut" type="as">
-			<default>['&lt;Super&gt;period']</default>
+			<default>[]</default>
 			<summary>Shortcut to open the emoji picker</summary>
 		</key>
 		<key name="emoji-skin-tone" type="i">
@@ -354,11 +354,11 @@
 			<summary>Default emoji skin tone modifier (0 = default, 1..5 = Fitzpatrick tones)</summary>
 		</key>
 		<key name="toggle-incognito-mode-shortcut" type="as">
-			<default>['&lt;Super&gt;&lt;Control&gt;&lt;Shift&gt;v']</default>
+			<default>[]</default>
 			<summary>Shortcut to toggle incognito mode</summary>
 		</key>
 		<key name="toggle-batch-copy-shortcut" type="as">
-			<default>['&lt;Super&gt;&lt;Shift&gt;b']</default>
+			<default>[]</default>
 			<summary>Shortcut to toggle batch copy recording mode</summary>
 		</key>
 		<key name="batch-paste-delay" type="i">

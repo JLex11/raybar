@@ -27,7 +27,6 @@ export class LinkItem extends ClipboardItem {
 
 	constructor(ext: ClipboardService, entry: ClipboardEntry) {
 		super(ext, entry, Icon.Link, _('Link'));
-		this.add_style_class_name('link-item');
 		this.linkSettings = ext.settings.get_child('link-item');
 		this.linkSettings.connectObject(
 			'changed::show-link-preview', () => this.loadMetadata(),

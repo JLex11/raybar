@@ -27,7 +27,7 @@ import { ClipboardItemHeader } from './clipboardItemHeader.js';
 		'toggle-select': {},
 		'edit': {},
 		'preview': {},
-		'open-menu': { param_types: [GObject.TYPE_INT, GObject.TYPE_INT, GObject.TYPE_INT, GObject.TYPE_INT] },
+		'open-menu': {},
 	},
 })
 export class ClipboardItem extends St.Button {
@@ -48,7 +48,7 @@ export class ClipboardItem extends St.Button {
 		title: string,
 	) {
 		super({
-			style_class: 'clipboard-item',
+			style_class: `clipboard-item ${entry.type.toLowerCase()}-item`,
 			button_mask: ButtonMask.PRIMARY | ButtonMask.SECONDARY,
 			x_expand: true,
 			y_expand: false,
@@ -83,7 +83,6 @@ export class ClipboardItem extends St.Button {
 
 		this._header = new ClipboardItemHeader(ext, icon, title);
 		this._box.add_child(this._header);
-
 
 		// Bind properties
 		entry.bind_property(
@@ -127,7 +126,7 @@ export class ClipboardItem extends St.Button {
 		this.connect('notify::hover', () => this.notify('active'));
 		this.connect('style-changed', () => this.notify('active'));
 		this._header.connect('delete', () => this.forceDelete());
-		this._header.connect('open-menu', (_, x, y, w, h) => this.emit('open-menu', x, y, w, h));
+		this._header.connect('open-menu', () => this.emit('open-menu'));
 		this._header.connect('editing-finished', () => this.grab_key_focus());
 	}
 
@@ -236,8 +235,7 @@ export class ClipboardItem extends St.Button {
 				}
 			}
 		} else if (clicked_button === 3) {
-			const [x, y] = global.get_pointer();
-			this.emit('open-menu', x, y, 0, 0);
+			this.emit('open-menu');
 			this.fake_release();
 		}
 	}
@@ -307,8 +305,7 @@ export class ClipboardItem extends St.Button {
 
 		// Menu
 		if (action === Shortcut.Menu) {
-			const [x, y] = this.get_transformed_position();
-			this.emit('open-menu', x + 6, y, 0, 0);
+			this.emit('open-menu');
 			return Clutter.EVENT_STOP;
 		}
 

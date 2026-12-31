@@ -6,6 +6,7 @@ import Gtk from 'gi://Gtk';
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
+import {watch} from './rows.js';
 
 export function buildShortcutPage(settings) {
     const group = new Adw.PreferencesGroup({
@@ -19,7 +20,6 @@ export function buildShortcutPage(settings) {
     });
 
     const shortcutLabel = new Gtk.Label({
-        label: formatShortcut(settings.get_strv('toggle-shortcut')),
         halign: Gtk.Align.END,
         valign: Gtk.Align.CENTER,
     });
@@ -28,6 +28,10 @@ export function buildShortcutPage(settings) {
 
     const eventController = new Gtk.EventControllerKey();
     let capturing = false;
+    watch(shortcutRow, settings, ['toggle-shortcut'], () => {
+        capturing = false;
+        shortcutLabel.label = formatShortcut(settings.get_strv('toggle-shortcut'));
+    });
 
     shortcutRow.connect('activated', () => {
         capturing = true;
@@ -65,7 +69,7 @@ export function buildShortcutPage(settings) {
         if (!binding)
             return true;
         settings.set_strv('toggle-shortcut', [binding]);
-        shortcutLabel.label = formatShortcut([binding]);
+        shortcutLabel.label = formatShortcut(settings.get_strv('toggle-shortcut'));
         capturing = false;
         return true;
     });

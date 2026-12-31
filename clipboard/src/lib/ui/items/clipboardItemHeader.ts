@@ -83,9 +83,7 @@ class TimeLabel extends St.Label {
 	},
 	Signals: {
 		'delete': {},
-		'open-menu': {
-			param_types: [GObject.TYPE_INT, GObject.TYPE_INT, GObject.TYPE_INT, GObject.TYPE_INT],
-		},
+		'open-menu': {},
 		'editing-finished': {},
 	},
 })
@@ -198,10 +196,7 @@ export class ClipboardItemHeader extends St.BoxLayout {
 			y_align: Clutter.ActorAlign.CENTER,
 			child: new St.Icon({ gicon: loadIcon(ext, Icon.ViewMore) }),
 		});
-		this._menuButton.connect('clicked', () => {
-			const box = this._menuButton.get_transformed_extents();
-			this.emit('open-menu', box.get_x(), box.get_y(), box.get_width(), box.get_height());
-		});
+		this._menuButton.connect('clicked', () => this.emit('open-menu'));
 		this.buttons.add_child(this._menuButton);
 
 		this._deleteButton = new St.Button({

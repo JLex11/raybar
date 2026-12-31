@@ -15,18 +15,9 @@ export default class SpotlightExtension extends Extension {
         this._settings.connectObject('changed::clipboard-enabled', () => this._syncClipboard(), this);
         this._syncClipboard();
         this._keybindingManager = new KeybindingManager();
-        this._keybindingManager.enable();
-        const shortcuts = this._settings.get_strv('toggle-shortcut');
-        const accelerator = shortcuts.length > 0 ? shortcuts[0] : '<Control>space';
-        if (shortcuts.length === 0)
-            this._settings.set_strv('toggle-shortcut', [accelerator]);
-        this._grabShortcut(accelerator);
-        this._settings.connectObject('changed::toggle-shortcut', () => {
-            this._keybindingManager.unlisten();
-            const arr = this._settings.get_strv('toggle-shortcut');
-            if (arr.length > 0)
-                this._grabShortcut(arr[0]);
-        }, this);
+        this._keybindingManager.enable(() => this._toggle());
+        this._syncShortcut();
+        this._settings.connectObject('changed::toggle-shortcut', () => this._syncShortcut(), this);
     }
     disable() {
         this._stopClipboard();
@@ -42,15 +33,24 @@ export default class SpotlightExtension extends Extension {
         this._settings = null;
     }
 
-    _grabShortcut(accelerator) {
-        this._keybindingManager.listenFor(accelerator, () => {
-            if (this._clipboard?.clipboardDialog?.opened)
-                this._clipboard.clipboardDialog.close();
-            else if (this._popup._visible || this._popup._opening)
-                this._popup.close();
-            else
-                this._popup.open();
-        });
+    _syncShortcut() {
+        const requested = this._settings.get_strv('toggle-shortcut')[0] || '<Control>space';
+        if (this._keybindingManager.listenFor(requested))
+            return;
+
+        const previous = this._keybindingManager.accelerator;
+        if (previous)
+            this._settings.set_strv('toggle-shortcut', [previous]);
+        console.warn(`Spotlight could not register ${requested}`);
+    }
+
+    _toggle() {
+        if (this._clipboard?.clipboardDialog?.opened)
+            this._clipboard.clipboardDialog.close();
+        else if (this._popup._visible || this._popup._opening)
+            this._popup.close();
+        else
+            this._popup.open();
     }
 
     _stopClipboard() {

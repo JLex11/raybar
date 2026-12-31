@@ -24,6 +24,23 @@ export async function run() {
     const extension = getExtension();
     if (!extension._popup._prefs.homeViewEnabled)
         throw new Error('Standalone launcher lost the home view');
+    const original = extension._keybindingManager.accelerator;
+    const conflict = '<Control><Shift><Alt>F11';
+    const reserved = global.display.grab_accelerator(conflict, 0);
+    if (reserved === Meta.KeyBindingAction.NONE)
+        throw new Error('Could not reserve test accelerator');
+    try {
+        extension._settings.set_strv('toggle-shortcut', [conflict]);
+        if (extension._keybindingManager.accelerator !== original ||
+            extension._settings.get_strv('toggle-shortcut')[0] !== original)
+            throw new Error('Rejected shortcut displaced the active binding');
+    } finally {
+        global.display.ungrab_accelerator(reserved);
+    }
+    extension._settings.set_strv('toggle-shortcut', [conflict]);
+    if (extension._keybindingManager.accelerator !== conflict)
+        throw new Error('Available shortcut was not registered');
+    extension._settings.reset('toggle-shortcut');
     const actions = Gio.File.new_for_path(GLib.get_user_config_dir())
         .get_child('spotlight@nin').get_child('actions.json');
     if (!actions.get_parent().query_exists(null))

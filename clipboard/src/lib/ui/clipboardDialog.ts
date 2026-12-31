@@ -25,16 +25,9 @@ import { HistoryActions, HistoryAction } from './components/historyActions.js';
 import { button, colors, label, renderPreview, reveal } from './components/historyPreview.js';
 import { EmojiPickerView } from './emojiPickerView.js';
 import { ConfirmClearHistoryDialog } from './indicator.js';
-import { CharacterItem } from './items/characterItem.js';
 import { ClipboardItem } from './items/clipboardItem.js';
 import { CodeItem } from './items/codeItem.js';
-import { ColorItem } from './items/colorItem.js';
-import { FileItem } from './items/fileItem.js';
-import { FilesItem } from './items/filesItem.js';
-import { GroupItem } from './items/groupItem.js';
-import { ImageItem } from './items/imageItem.js';
 import { LinkItem } from './items/linkItem.js';
-import { TextItem } from './items/textItem.js';
 import { CollapsibleHeaderLayout } from './layout.js';
 import { SearchEntry, SearchQuery } from './searchEntry.js';
 
@@ -830,42 +823,34 @@ export class ClipboardDialog extends Clutter.Actor {
 		}
 	}
 
-	private createItem(entry: ClipboardEntry): ClipboardItem | null {
-		let item: ClipboardItem | null;
-		try {
-			item = (() => {
-				switch (entry.type) {
-					case ItemType.Text:
-						return new TextItem(this.ext, entry);
-					case ItemType.Code:
-						return new CodeItem(this.ext, entry);
-					case ItemType.Image:
-						return new ImageItem(this.ext, entry);
-					case ItemType.File:
-						return new FileItem(this.ext, entry);
-					case ItemType.Files:
-						return new FilesItem(this.ext, entry);
-					case ItemType.Link:
-						return new LinkItem(this.ext, entry);
-					case ItemType.Character:
-						return new CharacterItem(this.ext, entry);
-					case ItemType.Color:
-						return new ColorItem(this.ext, entry);
-					case ItemType.Group:
-						return new GroupItem(this.ext, entry);
-					default:
-						return null;
-				}
-			})();
-
-			if (!item) {
-				this.ext.logger.error('Unknown item type', entry);
+	private createRow(entry: ClipboardEntry): ClipboardItem | null {
+		switch (entry.type) {
+			case ItemType.Code:
+				return new CodeItem(this.ext, entry);
+			case ItemType.Link:
+				return new LinkItem(this.ext, entry);
+			case ItemType.Text:
+				return new ClipboardItem(this.ext, entry, Icon.Text, _('Text'));
+			case ItemType.Image:
+				return new ClipboardItem(this.ext, entry, Icon.Image, _('Image'));
+			case ItemType.File:
+				return new ClipboardItem(this.ext, entry, Icon.File, _('File'));
+			case ItemType.Files:
+				return new ClipboardItem(this.ext, entry, Icon.Folder, _('Files'));
+			case ItemType.Character:
+				return new ClipboardItem(this.ext, entry, Icon.Character, _('Char'));
+			case ItemType.Color:
+				return new ClipboardItem(this.ext, entry, Icon.Color, _('Color'));
+			case ItemType.Group:
+				return new ClipboardItem(this.ext, entry, Icon.Group, _('Group'));
+			default:
 				return null;
-			}
-		} catch (e) {
-			this.ext.logger.error(e);
-			return null;
 		}
+	}
+
+	private createItem(entry: ClipboardEntry): ClipboardItem | null {
+		const item = this.createRow(entry);
+		if (!item) return null;
 
 		// Connect edit and preview
 		item.connect('key-focus-in', () => {

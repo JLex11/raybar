@@ -15,7 +15,14 @@ import { registerClass } from '../common/gjs.js';
 import { Icon, loadIcon } from '../common/icons.js';
 import { ClipboardEntry, GroupMetadata } from '../database/database.js';
 import { normalizeIndentation, trim } from '../ui/components/label.js';
-import { commonDirectory } from '../ui/items/filesItem.js';
+
+function commonDirectory(files: Gio.File[]): Gio.File | null {
+	let parent = files[0]?.get_parent() ?? null;
+	for (const file of files) {
+		while (parent && !file.has_prefix(parent)) parent = parent.get_parent();
+	}
+	return parent;
+}
 
 @registerClass()
 export class NotificationManager extends GObject.Object {
@@ -142,7 +149,7 @@ export class NotificationManager extends GObject.Object {
 				const common = files.length === 1 ? files[0]! : commonDirectory(files);
 
 				title = ngettext('Copied %d File', 'Copied %d Files', files.length).format(files.length);
-				body = common.get_path() ?? '';
+				body = common?.get_path() ?? '';
 				gicon = loadIcon(this.ext, files.length === 1 ? Icon.File : Icon.Folder);
 				break;
 			}

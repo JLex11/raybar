@@ -15,6 +15,7 @@ import { FilePreviewVisibility, Settings } from '../../common/settings.js';
 import type { ClipboardEntry } from '../../database/database.js';
 import { getEmojiCategories } from '../emojiPickerView.js';
 import type { ClipboardItem } from '../items/clipboardItem.js';
+import { CodeItem } from '../items/codeItem.js';
 import { linkPreviewAllowed } from '../items/linkItem.js';
 import { tryGetLinkImage } from '../../misc/link.js';
 import { CodeLabel } from './codeLabel.js';
@@ -161,10 +162,15 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 			const settings = ext.settings.get_child('code-item');
 			watch(settings);
 			ext.settings.connectObject('changed::tab-width', refresh, head);
+			const detection = item instanceof CodeItem ? item.languageDetection : null;
 			const code = new CodeLabel(ext, { code: content.slice(0, expanded ? 65536 : 2048), language,
 				style_class: 'history-code', tabWidth: ext.settings.get_int('tab-width'),
 				showLineNumbers: settings.get_boolean('show-line-numbers'),
-				syntaxHighlighting: settings.get_boolean('syntax-highlighting') }, expanded);
+				syntaxHighlighting: !detection && settings.get_boolean('syntax-highlighting') }, expanded);
+			detection?.then(() => {
+				if (!cancel.is_cancelled())
+					code.syntaxHighlighting = settings.get_boolean('syntax-highlighting');
+			});
 			code.connect('notify::language', () => {
 				if (cancel.is_cancelled() || !code.language) return;
 				const current = entry.metadata && 'language' in entry.metadata ? entry.metadata.language : null;

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {evaluateExpression} from '../lib/calculator/evaluator.js';
 import {SearchHistoryManager} from '../lib/popup/behavior/searchHistory.js';
+import {queryMode, webSearch} from '../lib/core/queryMode.js';
 import {FrecencyStore} from '../lib/core/frecency.js';
 import {escapePango, inlineMarkdownToPango, parseMarkdownBlocks} from '../lib/ai/markdown.js';
 import {
@@ -333,6 +334,23 @@ function testAiChatStore() {
     console.log('OK: ai chatStore');
 }
 
+function testQueryMode() {
+    const prefs = {aiEnabled: true, calculatorEnabled: true, windowSwitcherEnabled: true, unifiedResultsEnabled: true};
+    for (const [query, mode] of [
+        ['   ', 'home'], [' ?cx', 'ai'], ['.term', 'windows'], [' >', 'commands'],
+        ['P  repo', 'projects'], ['p', 'unified'], ['=2', 'calc'], ['test', 'unified'],
+    ])
+        assert.equal(queryMode(query, prefs), mode);
+    for (const query of ['?cx', '.term', '=2', 'test'])
+        assert.equal(queryMode(query, {}), 'overview');
+    assert.equal(webSearch('  GH  a+b #1 ').uri, 'https://github.com/search?q=a%2Bb%20%231');
+    assert.deepEqual(webSearch('ddg '), {label: 'DuckDuckGo', uri: null});
+    assert.equal(webSearch('constructor test'), null);
+    assert.equal(webSearch('p project'), null);
+    console.log('OK: query modes and web shortcuts');
+}
+
+testQueryMode();
 testEvaluator();
 testSearchHistory();
 testFrecency();

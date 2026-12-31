@@ -129,7 +129,11 @@ export async function run() {
     if (entry.hint_text !== originalHint)
         throw new Error('Stale hint after returning to search');
     const glassTarget = 'bms-popup-blur-target';
+    await waitFor(() => popup._blurBackground.mapped && popup._blurEffect._captureTarget,
+        'Native blur did not capture the launcher');
     extension._settings.set_boolean('liquid-glass-enabled', true);
+    if (popup._blurEffect._captureTarget || popup._blurEffect._levels.length)
+        throw new Error('Switching blur providers retained the native framebuffers');
     if (!popup._content.has_style_class_name(glassTarget) || popup._blurBackground.visible ||
         !popup._quickModes.get_children().every(button => button.has_style_class_name(glassTarget)))
         throw new Error('Glass mode needs separate surfaces for search and each shortcut');
@@ -495,6 +499,12 @@ export async function run() {
     extension._settings.reset('corner-radius');
     extension._settings.reset('clipboard-in-launcher');
     extension._settings.reset('liquid-glass-enabled');
+    popup.open();
+    await waitFor(() => popup._blurBackground.mapped && popup._blurEffect._captureTarget &&
+        popup._blurEffect._levels.length && !popup._content.has_style_class_name(glassTarget),
+        'Native blur did not recover after releasing its buffers');
+    popup.close();
+    await waitFor(() => !popup.mapped, 'Launcher remained open after checking native blur');
     const manager = extension._clipboard.clipboardManager;
     const sample = [...extension._clipboard.entryTracker._entries.values()].find(e => e.content === 'Second sample');
     if (!dialog._clipboardItemMenu.activateAction(sample, 'test-uppercase'))

@@ -37,4 +37,4 @@ export const availableLanguages: Language[] = [
 	{ id: 'vbnet', name: 'Visual Basic .NET' },
 	{ id: 'wasm', name: 'WebAssembly' },
 	{ id: 'yaml', name: 'YAML' },
-].sort((a, b) => a.name.localeCompare(b.name));
+];

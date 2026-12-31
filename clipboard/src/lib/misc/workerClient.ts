@@ -59,8 +59,13 @@ export class WorkerClient {
 
 	public setPanelOpen(open: boolean): void {
 		this._panelOpen = open;
-		if (open) this.cancelIdle();
-		else this.scheduleIdle();
+		if (!open) {
+			this.scheduleIdle();
+			return;
+		}
+		this.cancelIdle();
+		// Overlap a suspended worker's startup with the reveal of the cached rows.
+		if (this._databaseNeedsRestore && !this._process) this.start();
 	}
 
 	private cancelIdle(): void {
@@ -187,10 +192,12 @@ export class WorkerClient {
 			}
 		}
 		if (this._readyResolve) await this.waitReady();
-		if (this._reinitPromise) {
-			await this._reinitPromise;
-		} else if (!isLifecycleDbOp && this._databaseNeedsRestore && this._lastDbPath !== undefined) {
-			await this.ensureDbInitialized(this._lastDbPath);
+		if (op.startsWith('db.') || op.startsWith('emoji.')) {
+			if (this._reinitPromise) {
+				await this._reinitPromise;
+			} else if (!isLifecycleDbOp && this._databaseNeedsRestore && this._lastDbPath !== undefined) {
+				await this.ensureDbInitialized(this._lastDbPath);
+			}
 		}
 
 		const result = await this.sendRequest(op, params, timeoutMs);

@@ -119,8 +119,14 @@ try {
     check(worker._idleId, 'Missing worker idle timer');
     worker.suspendIfIdle();
     check(!worker._process && worker.canSearchDatabase, 'Idle worker did not suspend cleanly');
+    worker.setPanelOpen(true);
+    check(worker._process, 'Panel did not start the suspended worker');
+    await worker.detectLanguage('const n = 1;');
+    check(worker._databaseNeedsRestore, 'Language detection reopened SQLite');
+    worker.setPanelOpen(false);
     const [resumedEntries] = await Promise.all([recovery.entries(), worker.detectLanguage('const n = 1;')]);
     check(resumedEntries.some(entry => entry.content === 'pending at idle'), 'Lost a write across idle');
+    check(!worker._databaseNeedsRestore, 'History never reopened SQLite');
     await new Promise((resolve, reject) => active.wait_check_async(null, (process, result) => {
         try {
             resolve(process.wait_check_finish(result));

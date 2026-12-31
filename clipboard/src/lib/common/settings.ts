@@ -126,7 +126,6 @@ export const Settings = {
 	TogglePinnedSearchShortcut: 'toggle-pinned-search-shortcut',
 
 	MiddleClickAction: 'middle-click-action',
-	SwapCopyShortcut: 'swap-copy-shortcut',
 	SwapScrollShortcut: 'swap-scroll-shortcut',
 } as const;
 
@@ -216,7 +215,6 @@ export const SettingsTypes = {
 	[Settings.TogglePinnedSearchShortcut]: 'strv',
 
 	[Settings.MiddleClickAction]: 'enum',
-	[Settings.SwapCopyShortcut]: 'boolean',
 	[Settings.SwapScrollShortcut]: 'boolean',
 
 	[ChildKeys.TextItem]: {

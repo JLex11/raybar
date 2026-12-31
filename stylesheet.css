@@ -1515,15 +1515,6 @@
   opacity: 0.75;
 }
 
-.spotlight-ai-hint {
-  font-size: 11px;
-  color: rgba(245, 245, 247, 0.45);
-}
-
-.spotlight-container.theme-light .spotlight-ai-hint {
-  color: rgba(29, 29, 31, 0.50);
-}
-
 .spotlight-ai-empty {
   padding: 18px 8px;
   spacing: 4px;

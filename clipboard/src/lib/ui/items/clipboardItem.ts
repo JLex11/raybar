@@ -5,8 +5,8 @@ import St from 'gi://St';
 
 import type ClipboardService from '../../../service.js';
 import { Color } from '../../common/color.js';
-import { ActiveState, ItemType } from '../../common/constants.js';
-import { flagsParamSpec, registerClass } from '../../common/gjs.js';
+import { ItemType } from '../../common/constants.js';
+import { registerClass } from '../../common/gjs.js';
 import { Icon } from '../../common/icons.js';
 import { MiddleClickAction } from '../../common/settings.js';
 import { ClipboardEntry } from '../../database/database.js';
@@ -18,7 +18,6 @@ import { ClipboardItemHeader } from './clipboardItemHeader.js';
 @registerClass({
 	Properties: {
 		entry: GObject.ParamSpec.object('entry', null, null, GObject.ParamFlags.READABLE, ClipboardEntry),
-		active: flagsParamSpec('active', GObject.ParamFlags.READABLE, ActiveState, ActiveState.None),
 	},
 	Signals: {
 		'activate': {},
@@ -108,7 +107,6 @@ export class ClipboardItem extends St.Button {
 			'changed::header-controls-visibility', this.updateHeader.bind(this),
 			this);
 
-		this.bind_property('active', this._header, 'active', GObject.BindingFlags.SYNC_CREATE);
 		this.ext.shortcutsManager?.bind_property(
 			'shift',
 			this._header,
@@ -123,18 +121,10 @@ export class ClipboardItem extends St.Button {
 		this.updateHeader();
 
 		// Connect signals
-		this.connect('notify::hover', () => this.notify('active'));
-		this.connect('style-changed', () => this.notify('active'));
+		this.connect('notify::hover', () => this._header.setHovered(this.hover));
 		this._header.connect('delete', () => this.forceDelete());
 		this._header.connect('open-menu', () => this.emit('open-menu'));
 		this._header.connect('editing-finished', () => this.grab_key_focus());
-	}
-
-	get active(): ActiveState {
-		const focus = +this.has_key_focus() * ActiveState.Focus;
-		const hover = +this.hover * ActiveState.Hover;
-		const active = +(this.get_style_pseudo_class()?.includes('active') ?? false) * ActiveState.Active;
-		return (focus | hover | active) as ActiveState;
 	}
 
 	public setSelectionIndex(index: number): void {
@@ -238,16 +228,6 @@ export class ClipboardItem extends St.Button {
 			this.emit('open-menu');
 			this.fake_release();
 		}
-	}
-
-	override vfunc_key_focus_in(): void {
-		super.vfunc_key_focus_in();
-		this.notify('active');
-	}
-
-	override vfunc_key_focus_out(): void {
-		super.vfunc_key_focus_out();
-		this.notify('active');
 	}
 
 	override vfunc_key_press_event(event: Clutter.Event): boolean {

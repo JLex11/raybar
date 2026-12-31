@@ -8,8 +8,8 @@ import St from 'gi://St';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import { formatTimeSpan } from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
-import { ActiveState, Tag } from '../../common/constants.js';
-import { enumParamSpec, flagsParamSpec, registerClass } from '../../common/gjs.js';
+import { Tag } from '../../common/constants.js';
+import { enumParamSpec, registerClass } from '../../common/gjs.js';
 import { Icon, loadIcon } from '../../common/icons.js';
 import { HeaderControlsVisibility } from '../../common/settings.js';
 
@@ -44,7 +44,8 @@ class TimeLabel extends St.Label {
 	}
 
 	private _updateText() {
-		this.text = formatTimeSpan(this._datetime);
+		const text = formatTimeSpan(this._datetime);
+		if (this.text !== text) this.text = text;
 	}
 
 	override vfunc_map() {
@@ -70,7 +71,6 @@ class TimeLabel extends St.Label {
 			HeaderControlsVisibility.Visible,
 		),
 		'tag': GObject.ParamSpec.string('tag', null, null, GObject.ParamFlags.READWRITE, ''),
-		'active': flagsParamSpec('active', GObject.ParamFlags.READWRITE, ActiveState, ActiveState.None),
 		'custom-title': GObject.ParamSpec.string('custom-title', null, null, GObject.ParamFlags.READWRITE, ''),
 		'default-title': GObject.ParamSpec.string('default-title', null, null, GObject.ParamFlags.READWRITE, ''),
 		'has-visible-controls': GObject.ParamSpec.boolean(
@@ -94,7 +94,7 @@ export class ClipboardItemHeader extends St.BoxLayout {
 	private _headerVisible: boolean = true;
 	private _controlsVisibility: HeaderControlsVisibility = HeaderControlsVisibility.Visible;
 	private _tag: Tag | null = null;
-	private _active: ActiveState = ActiveState.None;
+	private _hovered = false;
 	private _customTitle: string = '';
 	private _defaultTitle: string = '';
 	private _summary: string = '';
@@ -338,15 +338,9 @@ export class ClipboardItemHeader extends St.BoxLayout {
 		this.updateHeaderControls();
 	}
 
-	get active() {
-		return this._active;
-	}
-
-	set active(active) {
-		if (this._active === active) return;
-		this._active = active;
+	setHovered(hovered: boolean) {
+		this._hovered = hovered;
 		this.updateHeaderControls();
-		this.notify('active');
 	}
 
 	get customTitle() {
@@ -461,7 +455,7 @@ export class ClipboardItemHeader extends St.BoxLayout {
 
 	private updateHeaderControls() {
 		const visible = !this._isEditing && this._controlsVisibility !== HeaderControlsVisibility.Hidden &&
-			!!(this.active & ActiveState.Hover);
+			this._hovered;
 		if (!this._controls && !visible && !this.pinned && !this._tag) return;
 		this._controls ??= this.createControls();
 		const { menu, remove, pin, tag } = this._controls;

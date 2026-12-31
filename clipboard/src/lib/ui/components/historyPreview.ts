@@ -96,18 +96,21 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 	panel.add_child(head);
 	if (expanded) head.add_child(button(_('Back'), outlineIcon(ext, 'arrow-left'), toggle));
 	else head.add_child(typeIcon(ext, type));
-	const title = label(expanded ? summary(entry) : name, expanded ? 'history-title' : 'history-muted', true);
+	const showCaption = !expanded && (entry.title || !['Text', 'Group', 'Files', 'Color'].includes(type));
+	const description = expanded || showCaption ? summary(entry) : '';
+	const title = label(expanded ? description : name, expanded ? 'history-title' : 'history-muted', true);
 	head.add_child(title);
 	head.add_child(expanded ? button(_('Back'), '', toggle, 'Esc') :
 		button(_('Expand'), outlineIcon(ext, 'expand'), toggle));
 
 	const visual = new St.Bin({ style_class: 'history-visual', y_expand: true, min_height: 0, clip_to_allocation: true });
 	panel.add_child(visual);
-	const caption = label(summary(entry), 'history-title');
-	if (!expanded && (entry.title || !['Text', 'Group', 'Files', 'Color'].includes(type))) {
+	let caption: St.Label | null = null;
+	if (showCaption) {
+		caption = label(description, 'history-title');
 		if (type === ItemType.Text || type === ItemType.Group) panel.insert_child_at_index(caption, 1);
 		else panel.add_child(caption);
-	} else caption.destroy();
+	}
 	const info = (key: string, value: string) => {
 		const row = new St.BoxLayout({ style_class: 'history-inline' });
 		panel.add_child(row);
@@ -261,7 +264,7 @@ export function renderPreview(ext: ClipboardService, panel: St.BoxLayout, item: 
 					const match = items[0];
 					if (cancel.is_cancelled() || !match || match.group === undefined) return;
 					const spanish = GLib.get_language_names()[0]?.startsWith('es');
-					caption.text = (spanish && match.esName) || match.name;
+					if (caption) caption.text = (spanish && match.esName) || match.name;
 					const group = getEmojiCategories().find(c => c.id === String(match.group));
 					if (group) info(_('Category'), group.tooltip);
 				}).catch(failed);

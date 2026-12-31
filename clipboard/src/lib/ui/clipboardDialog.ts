@@ -1138,32 +1138,31 @@ export class ClipboardDialog extends Clutter.Actor {
 
 	public setMode(mode: DialogMode): void {
 		const prevMode = this._mode;
+		const previous = this._current;
 		this._mode = mode;
 		if (prevMode !== mode) this.animateModeTransition(prevMode, mode);
 
 		this._header.setMode(mode);
-		if (prevMode === 'clipboard' || mode === 'clipboard') this.syncHistory();
 
 		if (mode === 'clipboard') {
-			this._scrollView.visible = true;
 			this._header.searchEntry.setResultCount(this._historyCount.matched, this._historyCount.total);
 			this._emojiPickerView?.hidePicker();
 			if (prevMode !== 'clipboard') {
-				const previous = this._current;
 				this._header.searchEntry.text = '';
 				this._scrollView.search(this._header.searchEntry.searchQuery);
-				if (this._launcher) {
-					this._sectionName.text = _('Recent');
-					this.selectPreview(this._scrollView.firstResult);
-					if (previous && previous === this._current) reveal(this.ext, this._card);
-				}
+			}
+			this.syncHistory();
+			if (prevMode !== 'clipboard' && this._launcher) {
+				this._sectionName.text = _('Recent');
+				this.selectPreview(this._scrollView.firstResult);
+				if (previous && previous === this._current) reveal(this.ext, this._card);
 			}
 			return;
 		}
 
+		if (prevMode === 'clipboard') this.syncHistory();
 		this.clearSelection(false);
 		const picker = this.prepareEmojiPicker();
-		this._scrollView.visible = false;
 		picker.visible = true;
 		const query = prevMode === mode ? this._header.searchEntry.text : '';
 		picker.setMode(mode, query, !this.opened);

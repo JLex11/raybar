@@ -1,5 +1,6 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
+import GObject from 'gi://GObject';
 
 import type { ClipboardHost } from '../common/host.js';
 import { ItemType, getDefaultDatabaseFile, getImagePreviewPath, getImagesPath } from '../common/constants.js';
@@ -272,26 +273,40 @@ export class ClipboardEntryTracker {
 				for (const uri of this.imageUris(entry))
 					this._imageReferences.set(uri, (this._imageReferences.get(uri) ?? 0) + 1);
 			}
-			const contentId = entry.connect('notify::content', async () => {
-				const id = await this._database?.updateProperty(entry, 'content');
-				if (!this._signals.has(entry)) return;
-				// If entry conflicts with another entry, delete it
-				if (id !== undefined && id >= 0) {
-					entry.emit('delete');
-
-					// Update the date of the other entry
-					const conflicted = this._entries.get(id);
-					if (conflicted) {
-						conflicted.datetime = entry.datetime;
-					}
-				}
-			});
-			const signals = [contentId, entry.connect('delete', () => this.delete(entry))];
-			for (const key of ['pinned', 'tag', 'datetime', 'metadata', 'title'] as const) {
-				signals.push(entry.connect(`notify::${key}`, () => this._database?.updateProperty(entry, key)));
-			}
-			this._signals.set(entry, signals);
+			this._signals.set(entry, [
+				entry.connect('notify', this._onEntryNotify),
+				entry.connect('delete', this._onEntryDelete),
+			]);
 			this._entries.set(entry.id, entry);
+		}
+	}
+
+	private readonly _onEntryNotify = (source: GObject.Object, property: GObject.ParamSpec): void => {
+		const entry = source as ClipboardEntry;
+		switch (property.name) {
+			case 'content':
+				void this.updateContent(entry);
+				break;
+			case 'pinned':
+			case 'tag':
+			case 'datetime':
+			case 'metadata':
+			case 'title':
+				void this._database?.updateProperty(entry, property.name);
+		}
+	};
+
+	private readonly _onEntryDelete = (entry: ClipboardEntry): void => {
+		void this.delete(entry);
+	};
+
+	private async updateContent(entry: ClipboardEntry): Promise<void> {
+		const id = await this._database?.updateProperty(entry, 'content');
+		if (!this._signals.has(entry)) return;
+		if (id !== undefined && id >= 0) {
+			entry.emit('delete');
+			const conflicted = this._entries.get(id);
+			if (conflicted) conflicted.datetime = entry.datetime;
 		}
 	}
 

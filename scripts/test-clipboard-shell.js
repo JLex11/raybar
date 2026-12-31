@@ -344,6 +344,18 @@ export async function run() {
     rows.addEntries([...older, ...examples]);
     if (dialog._historyCount.total !== older.length + examples.length + 2 || rows._entries[0] !== examples[0])
         throw new Error('Batch loading lost the history count or date order');
+    const originalDate = older[0].datetime;
+    older[0].datetime = now.add_seconds(40);
+    if (rows._entries[0] !== older[0])
+        throw new Error('Changing the timestamp did not reorder the history');
+    older[0].datetime = originalDate;
+    if (rows._entries[0] !== examples[0])
+        throw new Error('Restoring the timestamp did not restore history order');
+    const deleted = new selected.entry.constructor(4000, 'Text', 'Delete signal', false, null, now, null, '');
+    rows.addEntry(deleted);
+    deleted.emit('delete');
+    if (rows._entries.includes(deleted))
+        throw new Error('Delete signal did not remove the history entry');
     const row = rows._items.get(examples[5].id);
     if (row._header._controls)
         throw new Error('Hidden row controls were built before hover');

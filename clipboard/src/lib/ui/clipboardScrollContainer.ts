@@ -184,32 +184,35 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	private watchEntry(entry: ClipboardEntry): void {
-		// Move item when datetime changes
 		entry.connectObject(
-			'notify::datetime',
-			() => {
-				this.moveEntrySorted(entry);
-				const item = this._items.get(entry.id);
-				if (item) this.insertItemActorSorted(item);
-				this.syncRenderedItems();
-			},
+			'notify',
+			this._onEntryNotify,
 			'delete',
-			() => this.removeEntry(entry),
-			'notify::content',
-			() => this.refreshEntries(),
-			'notify::pinned',
-			() => this.refreshEntries(),
-			'notify::tag',
-			() => this.refreshEntries(),
-			'notify::type',
-			() => this.refreshEntries(),
-			'notify::metadata',
-			() => this.refreshEntries(),
-			'notify::title',
-			() => this.refreshEntries(),
+			this._onEntryDelete,
 			this,
 		);
 	}
+
+	private readonly _onEntryNotify = (entry: ClipboardEntry, property: GObject.ParamSpec): void => {
+		if (property.name === 'datetime') {
+			this.moveEntrySorted(entry);
+			const item = this._items.get(entry.id);
+			if (item) this.insertItemActorSorted(item);
+			this.syncRenderedItems();
+		} else {
+			switch (property.name) {
+				case 'content':
+				case 'pinned':
+				case 'tag':
+				case 'type':
+				case 'metadata':
+				case 'title':
+					this.refreshEntries();
+			}
+		}
+	};
+
+	private readonly _onEntryDelete = (entry: ClipboardEntry): void => this.removeEntry(entry);
 
 	private insertEntrySorted(entry: ClipboardEntry): void {
 		let i = 0;

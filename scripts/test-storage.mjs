@@ -190,12 +190,25 @@ try {
     check(await tracker.insert('Text', 'first') === null, 'Tracker created a duplicate');
     check(refreshed, 'First duplicate did not update the timestamp');
     first.pinned = true;
+    first.title = 'Saved title';
+    first.metadata = {language: {id: 'javascript', name: 'JavaScript'}};
+    first.content = 'updated';
+    await Promise.resolve();
+    const conflict = await tracker.insert('Text', 'conflict');
+    conflict.content = 'updated';
+    await new Promise(resolve => GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+        resolve();
+        return GLib.SOURCE_REMOVE;
+    }));
+    check(!tracker._entries.has(conflict.id), 'Conflicting content was not removed');
     await tracker.insert('Text', 'transient');
     await tracker.clear(ClipboardHistory.KeepPinnedAndTagged);
     await tracker.destroy();
     const restored = new ClipboardEntryTracker(host);
     const saved = await restored.init();
-    check(saved.length === 1 && saved[0].pinned && saved[0].content === 'first', 'Lost pinned item');
+    check(saved.length === 1 && saved[0].pinned && saved[0].content === 'updated' &&
+        saved[0].title === 'Saved title' && saved[0].metadata?.language?.id === 'javascript',
+    'Lost tracked property updates');
     const external = temp.get_child('external.png');
     external.create(Gio.FileCreateFlags.NONE, null).close(null);
     await restored.insert('Image', external.get_uri());

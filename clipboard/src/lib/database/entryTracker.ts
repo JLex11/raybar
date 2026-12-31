@@ -113,7 +113,7 @@ export class ClipboardEntryTracker {
 		await this.deleteOldest();
 		this.throwIfDestroyed();
 
-		return entries;
+		return entries.filter((entry) => this._entries.has(entry.id));
 	}
 
 	private throwIfDestroyed(): void {

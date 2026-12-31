@@ -35,6 +35,7 @@ const host = {
     },
 };
 const worker = new BunWorkerClient(host);
+host.bunWorker = worker;
 const images = temp.get_child(host.uuid).get_child('images');
 const managed = images.get_child('sample.png');
 
@@ -59,10 +60,74 @@ async function exercise(create, persistent) {
     await reopened.close();
 }
 
+async function exerciseRetention(backend, create) {
+    const file = temp.get_child(`retention-${backend}.${backend === 'sqlite' ? 'db' : 'json'}`);
+    const db = create(file);
+    await db.init();
+    for (let i = 0; i < 15; i++)
+        await db.insert('Text', `retention ${i}`);
+    await db.close();
+    settings.set_string('database-location', file.get_path());
+    settings.set_string('database-backend', backend);
+    settings.set_int('history-length', 10);
+    const handlers = [];
+    const testHost = {
+        ...host,
+        settings: {
+            get_enum: key => settings.get_enum(key),
+            get_string: key => settings.get_string(key),
+            get_boolean: key => settings.get_boolean(key),
+            get_int: key => settings.get_int(key),
+            get_child: key => {
+                const child = settings.get_child(key);
+                return {
+                    get_boolean: name => child.get_boolean(name),
+                    get_string: name => child.get_string(name),
+                    connectObject: (a, b, c, d) => handlers.push(child.connect(a, b), child.connect(c, d)),
+                    disconnectObject: () => handlers.splice(0).forEach(id => child.disconnect(id)),
+                };
+            },
+        },
+    };
+    const tracker = new ClipboardEntryTracker(testHost);
+    const entries = await tracker.init();
+    check(entries.length === 10, `${backend} returned expired entries`);
+    check((await tracker._database.entries()).length === 10, `${backend} failed to prune entries`);
+    await tracker.destroy();
+    settings.reset('history-length');
+}
+
 try {
     await exercise(() => new MemoryDatabase(), false);
     await exercise(() => new JsonDatabase(host, temp.get_child('test.json')), true);
     await exercise(() => new BunSqliteDatabase(host, worker, temp.get_child('test.db')), true);
+    check(!worker.canSearchDatabase, 'Closed SQLite database remains searchable');
+    await exerciseRetention('json', file => new JsonDatabase(host, file));
+    await exerciseRetention('sqlite', file => new BunSqliteDatabase(host, worker, file));
+    const recovery = new BunSqliteDatabase(host, worker, temp.get_child('recovery.db'));
+    await recovery.init();
+    await recovery.entries();
+    check(worker.canSearchDatabase, 'Open SQLite database is not searchable');
+    await recovery.insert('Text', 'survives restart');
+    await worker.configureOcr(true, 'eng');
+    worker._process.force_exit();
+    const deadline = GLib.get_monotonic_time() + 5 * GLib.USEC_PER_SEC;
+    while (worker._process && GLib.get_monotonic_time() < deadline) {
+        await new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 10, () => {
+            resolve();
+            return GLib.SOURCE_REMOVE;
+        }));
+    }
+    check(!worker._process, 'Worker did not exit');
+    const [, entries, ocr] = await Promise.all([
+        worker.detectLanguage('const answer = 42;'),
+        recovery.entries(),
+        worker.getOcrStatus(),
+    ]);
+    check(entries.some(entry => entry.content === 'survives restart'), 'SQLite was not restored');
+    check(ocr.enabled && ocr.languages === 'eng', 'OCR settings were not restored');
+    await recovery.close();
+    check(!worker.canSearchDatabase, 'Database search remains available after close');
     if (GLib.getenv('TEST_GDA')) {
         const {default: Gda} = await import('gi://Gda?version=' + GLib.getenv('TEST_GDA'));
         const {GdaDatabase} = await import(root + '/database/gda.js');

@@ -59,6 +59,8 @@ export class BunWorkerClient {
 	private _readyReject: ((reason: Error) => void) | null = null;
 	private _hasBeenReady: boolean = false;
 	private _lastDbPath: string | null | undefined = undefined;
+	private _databaseNeedsRestore: boolean = false;
+	private _ocrConfig: { enabled: boolean; languages: string } | null = null;
 	private _reinitPromise: Promise<void> | null = null;
 	private _destroyed: boolean = false;
 	private _disabled: boolean = false;
@@ -71,6 +73,10 @@ export class BunWorkerClient {
 
 	get isAvailable(): boolean {
 		return !this._destroyed && !this._disabled && this._bunPath !== null && this._aotPath !== null;
+	}
+
+	get canSearchDatabase(): boolean {
+		return this.isAvailable && this._lastDbPath !== undefined;
 	}
 
 	get languages(): Language[] {
@@ -170,35 +176,40 @@ export class BunWorkerClient {
 	): Promise<WorkerRequestMap[K]['result']> {
 		if (this._destroyed) throw new Error('Bun worker has been destroyed');
 
-		const isDbOp = op.startsWith('db.');
 		const isLifecycleDbOp = op === 'db.init' || op === 'db.close';
-
-		if (op === 'db.init') {
-			this._lastDbPath = (params as WorkerRequestMap['db.init']['params']).path;
-		} else if (op === 'db.close') {
+		if (isLifecycleDbOp) {
 			this._lastDbPath = undefined;
+			this._databaseNeedsRestore = false;
+			this._ocrConfig = null;
 		}
 
 		if (!this._process) {
 			if (!this.start()) {
 				throw new Error('Bun worker is not available');
 			}
-			await this.waitReady();
-
-			if (isDbOp && !isLifecycleDbOp && this._lastDbPath !== undefined) {
-				await this.ensureDbInitialized(this._lastDbPath);
-			}
-		} else if (this._reinitPromise && isDbOp && !isLifecycleDbOp) {
+		}
+		if (this._readyResolve) await this.waitReady();
+		if (this._reinitPromise) {
 			await this._reinitPromise;
+		} else if (!isLifecycleDbOp && this._databaseNeedsRestore && this._lastDbPath !== undefined) {
+			await this.ensureDbInitialized(this._lastDbPath);
 		}
 
-		return this.sendRequest(op, params, timeoutMs);
+		const result = await this.sendRequest(op, params, timeoutMs);
+		if (op === 'db.init') {
+			this._lastDbPath = (params as WorkerRequestMap['db.init']['params']).path;
+		}
+		return result;
 	}
 
 	private async ensureDbInitialized(path: string | null): Promise<void> {
 		if (!this._reinitPromise) {
 			this._reinitPromise = this.sendRequest('db.init', { path }, 15000)
-				.then(() => {})
+				.then(async () => {
+					if (this._ocrConfig)
+						await this.sendRequest('ocr.configure', { ...this._ocrConfig, backfill: false }, 15000);
+					this._databaseNeedsRestore = false;
+				})
 				.finally(() => {
 					this._reinitPromise = null;
 				});
@@ -295,7 +306,9 @@ export class BunWorkerClient {
 		languages: string,
 		backfill: boolean = false,
 	): Promise<WorkerRequestMap['ocr.configure']['result']> {
-		return this.request('ocr.configure', { enabled, languages, backfill });
+		const result = await this.request('ocr.configure', { enabled, languages, backfill });
+		this._ocrConfig = { enabled, languages };
+		return result;
 	}
 
 	public async getOcrText(id: number, runNow: boolean = false): Promise<WorkerRequestMap['ocr.getText']['result']> {
@@ -394,6 +407,7 @@ export class BunWorkerClient {
 	}
 
 	private handleProcessExit(reason: Error): void {
+		this._databaseNeedsRestore = this._lastDbPath !== undefined;
 		this.rejectAllPending(reason);
 		this._readyReject?.(reason);
 		this._readyResolve = null;

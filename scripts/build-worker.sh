@@ -6,9 +6,10 @@ mkdir -p "$output"
 output="$(realpath "$output")"
 cd "$(dirname "${BASH_SOURCE[0]}")/../clipboard"
 
+engine="${TEST_HIGHLIGHTER:-prism-standalone}"
 entries=(worker/highlight.ts src/lib/common/codeDetection.ts)
 rm -f "$output"/{classic.js,prism.js,prism-extra.js,scorer.js,prism.LICENSE,highlight.js.LICENSE}
-if [[ "${TEST_HIGHLIGHTER:-highlight}" == prism-standalone ]]; then
+if [[ "$engine" == prism-standalone ]]; then
     entries=()
 else
     cp node_modules/highlight.js/LICENSE "$output/highlight.js.LICENSE"
@@ -25,20 +26,20 @@ done
 cp worker/emojibase-data.LICENSE worker/unicode.LICENSE "$output/"
 cp NOTICE "$output/NOTICE"
 
-case "${TEST_HIGHLIGHTER:-highlight}" in
+case "$engine" in
     highlight) ;;
     prism|prism-direct|prism-standalone)
         bun worker/prism/build.ts "$output"
         cp node_modules/prismjs/LICENSE "$output/prism.LICENSE"
         direct=true
         entry=hybrid
-        if [[ "$TEST_HIGHLIGHTER" == prism-standalone ]]; then
+        if [[ "$engine" == prism-standalone ]]; then
             entry=standalone
             bun build --target=browser --format=esm --external './scorer.*' --outfile="$output/codeDetection.js" worker/prism/fast.ts
             bun build --target=browser --format=esm --external './scorer.*' --outfile="$output/scorer.js" worker/prism/probe.ts
         else
             mv "$output/highlight.js" "$output/classic.js"
-            if [[ "$TEST_HIGHLIGHTER" == prism ]]; then direct=false; fi
+            if [[ "$engine" == prism ]]; then direct=false; fi
         fi
         bun build --target=browser --format=esm --define "PRISM_DIRECT=$direct" --outfile="$output/highlight.js" \
             --external './prism.*' --external './prism-extra.*' --external './classic.*' \

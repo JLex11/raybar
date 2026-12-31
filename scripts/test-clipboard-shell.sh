@@ -6,6 +6,8 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 export BUN_INSTALL_CACHE_DIR="${BUN_INSTALL_CACHE_DIR:-$HOME/.bun/install/cache}"
 if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
+    # The local Rust bundle uses the reference highlighter for byte-for-byte parity.
+    export TEST_HIGHLIGHTER=highlight
     export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
 fi
 export HOME="$work/home" XDG_RUNTIME_DIR="$work/runtime" XDG_STATE_HOME="$work/state"
@@ -15,7 +17,7 @@ export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME=
 bash scripts/install.sh
 runtime="$HOME/.local/share/gnome-shell/extensions/spotlight@nin"
 export TEST_WORKER="$runtime/worker/worker.js"
-if [[ "${TEST_HIGHLIGHTER:-highlight}" == prism-standalone ]]; then
+if [[ "${TEST_HIGHLIGHTER:-prism-standalone}" == prism-standalone ]]; then
     test ! -e "$runtime/worker/classic.js"
     test ! -e "$runtime/worker/highlight.js.LICENSE"
     gjs -m scripts/test-prism.mjs --standalone "$TEST_WORKER"
@@ -70,7 +72,7 @@ if [[ -n "${TEST_PACKAGE_DIR:-}" ]]; then
     archive=spotlight@nin.zip
     if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
         archive=spotlight-local-rust.zip
-    elif [[ "${TEST_HIGHLIGHTER:-highlight}" != highlight ]]; then
+    elif [[ "${TEST_HIGHLIGHTER:-prism-standalone}" != prism-standalone ]]; then
         archive="spotlight-test-${TEST_HIGHLIGHTER}.zip"
     fi
     mkdir -p "$TEST_PACKAGE_DIR"

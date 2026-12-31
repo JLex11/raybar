@@ -37,6 +37,11 @@ echo "==> Syncing to ${EXT_DIR}"
 mkdir -p "$EXT_DIR" "$EXT_DIR/schemas"
 cp LICENSE extension.js prefs.js metadata.json stylesheet.css "$EXT_DIR/"
 cp -a "$build_dir/worker" "$build_dir/clipboard" "$build_dir/locale" "$EXT_DIR/"
+for module in classic.js highlight.js.LICENSE prism.js prism-extra.js prism.LICENSE scorer.js; do
+    if [[ ! -e "$build_dir/worker/$module" ]]; then
+        rm -f -- "$EXT_DIR/worker/$module"
+    fi
+done
 rm -f -- "$EXT_DIR"/worker/{spotlight-ocr.aot,spotlight-worker.aot,spotlight-worker} \
     "$EXT_DIR/clipboard/import-clipboard.py" "$EXT_DIR"/clipboard/lib/misc/bunWorker{,Protocol}.js \
     "$EXT_DIR"/clipboard/lib/database/{bunSqlite,gda}.js \

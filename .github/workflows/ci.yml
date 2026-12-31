@@ -31,6 +31,9 @@ jobs:
           TEST_WORKER="$RUNNER_TEMP/worker/worker.js" /usr/bin/python3 scripts/test-import.py
           convert -size 640x140 xc:white -font DejaVu-Sans -pointsize 65 -gravity center -annotate 0 SPOTLIGHT "$RUNNER_TEMP/test.png"
           node scripts/test-worker.mjs "$RUNNER_TEMP/worker/worker.js" "$RUNNER_TEMP/test.png"
+          gjs -m scripts/test-prism.mjs --standalone "$RUNNER_TEMP/worker/worker.js"
+          TEST_HIGHLIGHTER=highlight bash scripts/build-worker.sh "$RUNNER_TEMP/reference"
+          node scripts/evaluate-detection.mjs "$RUNNER_TEMP/reference" "$RUNNER_TEMP/worker"
           GIO_USE_VFS=local gjs -m scripts/test-storage.mjs "$RUNNER_TEMP"
 
   validate:

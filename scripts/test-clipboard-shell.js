@@ -185,6 +185,14 @@ export async function run() {
     if (pickerView._cellButtons[lastEmoji].label !== pickerView._items[lastEmoji].char ||
         Math.abs(scroll.upper - fullHeight) > 1)
         throw new Error('Scrolling changed grid extent or loaded the wrong emoji');
+    dialog.openInMode('clipboard');
+    await waitFor(() => !pickerView._cellButtons[lastEmoji], 'Hidden picker kept offscreen emoji');
+    dialog.openInMode('emoji');
+    await waitFor(() => firstCell.mapped && scroll.value === 0, 'Picker lost its first page');
+    scroll.value = scroll.upper - scroll.page_size;
+    await waitFor(() => pickerView._cellButtons[lastEmoji]?.mapped, 'Trimmed row did not repopulate');
+    if (Math.abs(scroll.upper - fullHeight) > 1)
+        throw new Error('Repopulating a trimmed row changed the scroll range');
     pickerView._categoriesBar.get_child_at_index(2).emit('clicked', 1);
     await pickerView._pendingQuery;
     if (!firstCell || pickerView._cellButtons[0] !== firstCell || firstCell.label !== pickerView._items[0].char)

@@ -11,6 +11,8 @@ import { outlineIcon } from '../common/icons.js';
 import type { EmojiResultItem, PickerMode } from '../misc/bunWorkerProtocol.js';
 import { ButtonMask } from '../misc/compatibility.js';
 
+const INITIAL_EMOJI_ROWS = 8;
+
 interface CategoryDef {
 	id: string;
 	icon: string;
@@ -93,6 +95,7 @@ export class EmojiPickerView extends St.BoxLayout {
 	private _categoryTotal: number | null = null;
 	private _pendingQuery?: Promise<void>;
 	private _copiedTimers: number[] = [];
+	private _trimTimeoutId = 0;
 	private _destroyed: boolean = false;
 
 	constructor(private readonly ext: ClipboardService) {
@@ -156,6 +159,25 @@ export class EmojiPickerView extends St.BoxLayout {
 		});
 		this._scrollView.child = this._gridBox;
 		this._scrollView.vadjustment.connect('notify::value', () => this.fillViewport());
+		this.connect('notify::mapped', () => {
+			this.cancelTrim();
+			if (this.mapped || this._destroyed || !this._gridBox.layout_manager.homogeneous ||
+				this._cellButtons.length <= INITIAL_EMOJI_ROWS * this._gridColumns) return;
+
+			// Keep the grid intact during quick switches and the copy confirmation.
+			this._trimTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 1200, () => {
+				this._trimTimeoutId = 0;
+				this.trimHiddenRows();
+				return GLib.SOURCE_REMOVE;
+			});
+		});
+		this.connect('destroy', () => {
+			this._destroyed = true;
+			this._querySeq++;
+			this.cancelTrim();
+			this.clearCopiedTimers();
+			this.ext.settings.disconnectObject(this);
+		});
 
 		this.ext.settings.connectObject(
 			'changed::emoji-skin-tone',
@@ -340,6 +362,20 @@ export class EmojiPickerView extends St.BoxLayout {
 		this._copiedTimers = [];
 	}
 
+	private cancelTrim(): void {
+		if (!this._trimTimeoutId) return;
+		GLib.source_remove(this._trimTimeoutId);
+		this._trimTimeoutId = 0;
+	}
+
+	private trimHiddenRows(): void {
+		if (this.mapped || !this._gridColumns || !this._gridBox.layout_manager.homogeneous) return;
+		const retained = INITIAL_EMOJI_ROWS * this._gridColumns;
+		for (let row = INITIAL_EMOJI_ROWS; row * this._gridColumns < this._cellButtons.length; row++)
+			this._gridBox.get_child_at_index(row)!.destroy_all_children();
+		this._cellButtons.length = Math.min(this._cellButtons.length, retained);
+	}
+
 	private renderMessage(message: string): void {
 		this.clearCopiedTimers();
 		this._gridColumns = 0;
@@ -383,7 +419,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		this.clearCopiedTimers();
 		/* Keep complete rows and their input handlers when a query changes. */
 		const previous = this._cellButtons.length;
-		const initial = lazy ? Math.min(this._items.length, 8 * cols) : this._items.length;
+		const initial = lazy ? Math.min(this._items.length, INITIAL_EMOJI_ROWS * cols) : this._items.length;
 		const common = reuse ? Math.min(previous, initial) : 0;
 		const kept = previous === this._items.length ? common : common - common % cols;
 		this._gridColumns = cols;
@@ -549,13 +585,5 @@ export class EmojiPickerView extends St.BoxLayout {
 		} else if (bottom > adj.value + adj.page_size) {
 			adj.value = Math.max(0, bottom - adj.page_size);
 		}
-	}
-
-	override destroy(): void {
-		this._destroyed = true;
-		this._querySeq++;
-		this.clearCopiedTimers();
-		this.ext.settings.disconnectObject(this);
-		super.destroy();
 	}
 }

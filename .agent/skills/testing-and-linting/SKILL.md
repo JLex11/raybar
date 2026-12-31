@@ -1,39 +1,52 @@
+---
+name: testing-and-linting
+description: >-
+  Documents automated checks, CI validators, verification scope, and GNOME Shell
+  debugging aids (Looking Glass, nested Wayland, journalctl, schema reload).
+  Use when verifying code, CSS, schema, or runtime changes, or diagnosing
+  Overview search and popup issues.
+---
+
 # Testing and Linting
+
 ## Automated Checks
-These are non-negotiable for every change.
+
+Run the smallest checks covering the changed files first:
+
 ```bash
-# JavaScript syntax check — every file
+# JavaScript syntax check (ES modules)
 for f in $(find . -name "*.js" -not -path "./.git/*" -not -path "./.agent/skills/*"); do
     node --check "$f"
 done
+
 # Schema compilation
 glib-compile-schemas --strict schemas/
+
 # YAML lint
 yamllint .github/ -c .yamllint
+
 # Shell script lint
 shellcheck scripts/*.sh
 ```
-## CI Pipeline
-The GitHub Actions workflow in `.github/workflows/ci.yml` runs these checks plus additional validators: metadata integrity, process isolation, deprecated import detection, GObject constructor property scan, CSS comment style, and skill directory existence.
-## Manual Testing Checklist
-Test on at least one supported GNOME Shell version (preferably 50 or 51) under Wayland:
-- [ ] Extension enables without errors in journal
-- [ ] `Ctrl+Space` opens the popup positioned correctly on the target monitor
-- [ ] Typing shows results from at least apps and system actions
-- [ ] `Enter` activates a result and closes the popup
-- [ ] `Esc` closes the popup
-- [ ] Clicking outside closes the popup
-- [ ] Opening a web search result closes the popup and focuses the browser
-- [ ] `Ctrl+Space` toggles closed when popup is open
-- [ ] Preferences window opens and all three pages work
-- [ ] Changing shortcut in prefs actually changes the binding
-- [ ] Dark/Light/Default theme modes all work
-- [ ] Live theme switching works when set to Default
-- [ ] Extension disables cleanly, widgets return to Overview
-- [ ] Enable → Disable → Enable cycle works without restarting the shell
-- [ ] Opening Spotlight inside Overview and typing does not produce a black screen
+
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs these plus metadata validation, process isolation, deprecated import detection, GObject constructor property scanning, CSS comment style, stale reference detection, and skill structure validation.
+
+## Verification Scope
+
+- **Before coding**: Read the implementation and its callers, search for the same bug pattern elsewhere, and state assumptions that affect scope.
+- **For GSettings schemas**: Check XML validity, `glib-compile-schemas --strict`, schema resolution, and read-back values before removing a working fallback.
+- **For GNOME Shell APIs**: Confirm methods against actual GNOME Shell source or official GIR documentation rather than third-party tutorials.
+- **For CSS changes**: Confirm there are no `//` line comments.
+- **Before reporting**: Clearly distinguish what was verified right now from unverified assumptions or unavailable tools.
+
 ## Debugging Aids
-- **Looking Glass**: Press `Alt+F2`, type `lg`, go to Extensions tab. Inspect `Main.extensionManager.lookup('spotlight@nin').stateObj`
-- **Nested shell**: Run a nested Wayland session for safer testing: `dbus-run-session -- gnome-shell --nested --wayland`
-- **Schema reload**: After changing the schema XML, run `glib-compile-schemas schemas/` and restart the shell
-- **Journal**: `journalctl -f /usr/bin/gnome-shell | grep -i spotlight`
+
+- **Looking Glass**: Press `Alt+F2`, type `lg`, open Extensions, and inspect `Main.extensionManager.lookup('spotlight@nin').stateObj`.
+- **Nested Wayland shell**: `dbus-run-session -- gnome-shell --nested --wayland`.
+- **Journal logs**: `journalctl -f /usr/bin/gnome-shell | grep -i spotlight` (use `console.debug`, `console.info`, `console.warn`, or `console.error`).
+- **Schema reload**: Run `glib-compile-schemas schemas/` after editing schema XML and restart the shell.
+- **Overview search diagnostics**: If typing inside Overview causes blanking, inspect `OverviewSearchStealer` in `lib/overview/searchStealer.js` and verify `attachToPopup()` / `returnToOverview()` plus the `_search._reset` and `_setSearchActive` guards. For activation close issues, inspect all three layers in `lib/popup/behavior/defense.js`.
+
+## References
+
+- [Manual Wayland test checklist](./references/manual-test-checklist.md) — runtime checks to run on a live GNOME Shell Wayland session.

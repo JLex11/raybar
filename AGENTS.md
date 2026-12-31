@@ -62,7 +62,7 @@ For multi-step tasks, state a brief plan:
 
 ## Project Contract
 
-Spotlight is a compact launcher for GNOME Shell. Press a shortcut, a translucent glass popup appears positioned 25 percent from the top of the monitor, type something and results show up in real time. It permanently steals the Overview search widgets — the Overview itself stays functional, only its search UI gets replaced.
+Spotlight is a compact launcher for GNOME Shell. Press a shortcut, a translucent glass popup appears positioned 25 percent from the top of the monitor, type something and results show up in real time. It borrows the Overview search widgets while the popup is open and returns them on close — the Overview itself stays functional.
 
 Supported versions: GNOME Shell 45 through 51. Wayland only.
 
@@ -72,33 +72,15 @@ The durable architecture, popup behavior, overview search stealing, and animatio
 
 ## Skill Routing
 
-Read these first for every non-trivial change:
+Each skill keeps a concise index in `SKILL.md` and loads deeper `references/` files only when needed. Read the relevant skill before editing:
 
-- [`extension-best-practices`](.agent/skills/extension-best-practices/SKILL.md) for popup positioning, animations, keybinding, multi-monitor behavior, and core design decisions.
-- [`guidance-maintenance`](.agent/skills/guidance-maintenance/SKILL.md) for what belongs in agent guidance and what must stay out of it.
-- [`verification-discipline`](.agent/skills/verification-discipline/SKILL.md) for evidence, scope, testing, and reporting claims.
-- [`writing-tone`](.agent/skills/writing-tone/SKILL.md) for how to write docs, comments, commit messages, and explanations.
-- [`code-review-checklist`](.agent/skills/code-review-checklist/SKILL.md) for the mandatory review criteria.
-
-Then read the focused skill for the code being changed:
-
-- Extension structure and entry points: [`extension-getting-started`](.agent/skills/extension-getting-started/SKILL.md)
-- ESM imports: [`extension-esm-imports`](.agent/skills/extension-esm-imports/SKILL.md)
-- Enable/disable lifecycle: [`extension-lifecycle`](.agent/skills/extension-lifecycle/SKILL.md)
-- Signal cleanup: [`extension-signal-cleanup`](.agent/skills/extension-signal-cleanup/SKILL.md)
-- GSettings: [`extension-gsettings`](.agent/skills/extension-gsettings/SKILL.md)
-- Preferences: [`extension-prefs`](.agent/skills/extension-prefs/SKILL.md)
-- Styling and CSS: [`extension-styling`](.agent/skills/extension-styling/SKILL.md)
-- Debugging: [`extension-debugging`](.agent/skills/extension-debugging/SKILL.md)
-- EGO review: [`extension-review-guidelines`](.agent/skills/extension-review-guidelines/SKILL.md)
-- Metadata: [`extension-metadata`](.agent/skills/extension-metadata/SKILL.md)
-- General guidelines: [`extension-guideline`](.agent/skills/extension-guideline/SKILL.md)
-- Writing standards: [`extension-writing-standards`](.agent/skills/extension-writing-standards/SKILL.md)
-- Overview search stealing: [`extension-overview-search-stealing`](.agent/skills/extension-overview-search-stealing/SKILL.md)
-- Popup close defense: [`extension-popup-close-defense`](.agent/skills/extension-popup-close-defense/SKILL.md)
-- Defensive programming: [`defensive-programming`](.agent/skills/defensive-programming/SKILL.md)
-- Security anti-patterns: [`security-anti-patterns`](.agent/skills/security-anti-patterns/SKILL.md)
-- Testing and linting: [`testing-and-linting`](.agent/skills/testing-and-linting/SKILL.md)
+| Skill | Use when |
+| --- | --- |
+| [`spotlight-architecture`](.agent/skills/spotlight-architecture/SKILL.md) | Changing popup positioning, animations, key events, Overview search borrowing, thumbnails, close defense, or GNOME 51 compatibility. |
+| [`gnome-extension-standards`](.agent/skills/gnome-extension-standards/SKILL.md) | Writing or reviewing Shell/prefs code, ESM imports, lifecycle/signals, GSettings schemas, `stylesheet.css`, `metadata.json`, EGO rules, or security boundaries. |
+| [`code-review-checklist`](.agent/skills/code-review-checklist/SKILL.md) | Reviewing diffs, pull requests, or final changes before reporting completion. |
+| [`testing-and-linting`](.agent/skills/testing-and-linting/SKILL.md) | Running automated checks, validating schemas/CI rules, debugging in Looking Glass/nested Wayland, or running manual tests. |
+| [`writing-tone`](.agent/skills/writing-tone/SKILL.md) | Writing or updating docs, skills, code comments, or commit messages. |
 
 The `.agent/skills/` directory is the source of truth for the available skills.
 

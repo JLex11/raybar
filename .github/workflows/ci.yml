@@ -138,14 +138,51 @@ jobs:
               print('No GObject constructor property violations found')
           PYCHECK
 
-      - name: AGENTS.md skill references exist
+      - name: AGENTS.md skill references and frontmatter valid
         run: |
-          MISSING=0
-          for skill in extension-getting-started extension-esm-imports extension-lifecycle extension-signal-cleanup extension-gsettings extension-prefs extension-styling extension-debugging extension-review-guidelines extension-best-practices extension-metadata extension-guideline extension-writing-standards extension-overview-search-stealing extension-popup-close-defense writing-tone verification-discipline guidance-maintenance code-review-checklist defensive-programming security-anti-patterns testing-and-linting; do
-            if [ ! -d ".agent/skills/$skill" ]; then echo "MISSING: skills/$skill"; MISSING=$((MISSING+1)); fi
-          done
-          if [ "$MISSING" -gt 0 ]; then exit 1; fi
-          echo "All AGENTS.md skill references exist"
+          python3 << 'PYCHECK'
+          import glob, os, re, sys
+
+          errors = []
+          agents_md = open('AGENTS.md', encoding='utf-8').read()
+          linked_skills = sorted(set(re.findall(r'\.agent/skills/([a-z0-9-]+)/SKILL\.md', agents_md)))
+          if not linked_skills:
+              errors.append('No skill links found in AGENTS.md')
+
+          for skill in linked_skills:
+              path = os.path.join('.agent', 'skills', skill, 'SKILL.md')
+              if not os.path.isfile(path):
+                  errors.append(f'MISSING skill linked in AGENTS.md: {path}')
+
+          for path in sorted(glob.glob('.agent/skills/*/SKILL.md')):
+              skill_dir = os.path.dirname(path)
+              dir_name = os.path.basename(skill_dir)
+              text = open(path, encoding='utf-8').read()
+              m = re.match(r'^---\n(.*?)\n---\n', text, re.DOTALL)
+              if not m:
+                  errors.append(f'MISSING YAML frontmatter: {path}')
+                  continue
+              fm = m.group(1)
+              name_m = re.search(r'^name:\s*(\S+)\s*$', fm, re.MULTILINE)
+              desc_m = re.search(r'^description:\s*(.+)', fm, re.MULTILINE)
+              if not name_m:
+                  errors.append(f'MISSING frontmatter name: {path}')
+              elif name_m.group(1) != dir_name:
+                  errors.append(f'MISMATCHED frontmatter name ({name_m.group(1)} != {dir_name}): {path}')
+              if not desc_m:
+                  errors.append(f'MISSING frontmatter description: {path}')
+
+              for ref in re.findall(r'\(\./(references/[^)#]+\.md)\)', text):
+                  ref_path = os.path.join(skill_dir, ref)
+                  if not os.path.isfile(ref_path):
+                      errors.append(f'MISSING reference linked from {path}: {ref_path}')
+
+          if errors:
+              for err in errors:
+                  print(f'ERROR: {err}')
+              sys.exit(1)
+          print(f'All {len(linked_skills)} AGENTS.md skills, frontmatter, and reference links valid')
+          PYCHECK
 
       - name: No stale feature references
         run: |

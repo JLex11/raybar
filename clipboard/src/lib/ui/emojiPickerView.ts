@@ -264,8 +264,8 @@ export class EmojiPickerView extends St.BoxLayout {
 		const first = this._cellButtons[0];
 		if (!first) return false;
 		first.can_focus = true;
-		first.grab_key_focus();
-		this.scrollToCell(first);
+		if (first.has_key_focus()) this.scrollToCell(first);
+		else first.grab_key_focus();
 		return true;
 	}
 
@@ -476,8 +476,15 @@ export class EmojiPickerView extends St.BoxLayout {
 		const common = reuse ? Math.min(previous, initial) : 0;
 		const kept = previous === this._items.length ? common : common - common % cols;
 		this._gridColumns = cols;
-		while (this._gridBox.get_n_children() > Math.ceil(kept / cols))
+		const rowCount = Math.ceil(this._items.length / cols);
+		if (!reuse) this._gridBox.destroy_all_children();
+		while (this._gridBox.get_n_children() > rowCount)
 			this._gridBox.get_last_child()!.destroy();
+		const populatedRows = reuse ? Math.min(rowCount, Math.ceil(previous / cols)) : 0;
+		for (let row = Math.ceil(kept / cols); row < populatedRows; row++) {
+			const actor = this._gridBox.get_child_at_index(row)!;
+			if (actor.get_n_children()) actor.destroy_all_children();
+		}
 		this._cellButtons.length = kept;
 		this.resetTabCell();
 		for (let i = 0; i < kept; i++) {
@@ -488,7 +495,7 @@ export class EmojiPickerView extends St.BoxLayout {
 		}
 		this.describeCell(0);
 
-		for (let i = kept; i < this._items.length; i += cols) {
+		for (let rowIndex = this._gridBox.get_n_children(); rowIndex < rowCount; rowIndex++) {
 			const row = new St.BoxLayout({
 				style_class: isEmoji ? 'emoji-grid-row' : 'emoji-grid-row kaomoji-row',
 				x_expand: true,
@@ -496,8 +503,8 @@ export class EmojiPickerView extends St.BoxLayout {
 			});
 
 			this._gridBox.add_child(row);
-			if (i < initial) this.fillRow(i / cols);
 		}
+		for (let i = kept; i < initial; i += cols) this.fillRow(i / cols);
 
 		this._gridBox.remove_all_transitions();
 		this._gridBox.opacity = 255;
@@ -624,8 +631,8 @@ export class EmojiPickerView extends St.BoxLayout {
 			this.fillRow(Math.floor(target / cols));
 			const next = this._cellButtons[target]!;
 			next.can_focus = true;
-			next.grab_key_focus();
-			this.scrollToCell(next);
+			if (next.has_key_focus()) this.scrollToCell(next);
+			else next.grab_key_focus();
 			return Clutter.EVENT_STOP;
 		}
 

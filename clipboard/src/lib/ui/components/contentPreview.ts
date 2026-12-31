@@ -63,7 +63,7 @@ export interface ImageMetadataInfo {
 
 const imageInfoCache = new Map<string, ImageMetadataInfo>();
 const previewUriCache = new Map<string, string>();
-const inFlightPreviews = new Map<string, Promise<void>>();
+const inFlightPreviews = new Map<string, { promise: Promise<void>; cancellable: Gio.Cancellable; users: number }>();
 
 let scrollActive = false;
 const pendingScrollCallbacks: { fn: () => void; cancellable: Gio.Cancellable }[] = [];
@@ -138,41 +138,12 @@ function setBoundedCache<V>(map: Map<string, V>, key: string, value: V): void {
 }
 
 /**
- * Gets the size of an image synchronously as a fallback. PNG sizes are read from the header directly, since
- * GdkPixbuf.get_file_info can go through a sandboxed glycin loader, which takes 100-150ms for a large screenshot.
- * @param image The image
- * @returns The width and height of the image
- */
-function getImageSize(image: Gio.File): [number, number] {
-	try {
-		const stream = image.read(null);
-		const header = stream.read_bytes(24, null).toArray();
-		stream.close(null);
-
-		const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-		const ihdr = String.fromCharCode(...header.slice(12, 16));
-		if (header.length === 24 && signature.every((b, i) => header[i] === b) && ihdr === 'IHDR') {
-			const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
-			const width = view.getUint32(16);
-			const height = view.getUint32(20);
-			if (width > 0 && height > 0) return [width, height];
-		}
-	} catch {
-		// Fall back to GdkPixbuf
-	}
-
-	const [format, width, height] = GdkPixbuf.Pixbuf.get_file_info(image.get_path()!);
-	if (format === null) throw new Error('Unknown image format');
-	return [width, height];
-}
-
-/**
  * Gets image dimensions, file size, and format, preferring the clipboard worker header parser off the main thread.
  */
 export async function getImageInfoAsync(
 	ext: ClipboardService,
 	image: Gio.File,
-	_cancellable?: Gio.Cancellable,
+	cancellable?: Gio.Cancellable,
 ): Promise<ImageMetadataInfo> {
 	const uri = image.get_uri();
 	const cached = imageInfoCache.get(uri);
@@ -188,24 +159,26 @@ export async function getImageInfoAsync(
 				return info;
 			}
 		} catch {
-			// Fall back to local GdkPixbuf/header check
+			// Fall back to asynchronous local metadata loading.
 		}
-	}
-
-	if (!image.query_exists(null)) {
-		return { exists: false, width: 0, height: 0, size: 0, format: null };
 	}
 
 	let size = 0;
 	try {
-		const stat = image.query_info(Gio.FILE_ATTRIBUTE_STANDARD_SIZE, Gio.FileQueryInfoFlags.NONE, null);
+		const stat = await image.query_info_async(Gio.FILE_ATTRIBUTE_STANDARD_SIZE, Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT, cancellable ?? null);
 		size = stat.get_size();
 	} catch {
-		// Ignore size error
+		return { exists: false, width: 0, height: 0, size: 0, format: null };
 	}
 
 	try {
-		const [width, height] = getImageSize(image);
+		if (path === null) throw new Error('Image has no local path');
+		const [format, width, height] = await new Promise<[GdkPixbuf.PixbufFormat | null, number, number]>((resolve, reject) => {
+			GdkPixbuf.Pixbuf.get_file_info_async(path, cancellable ?? null, (_source, result) => {
+				try { resolve(GdkPixbuf.Pixbuf.get_file_info_finish(result)); } catch (error) { reject(error); }
+			});
+		});
+		if (!format) throw new Error('Unknown image format');
 		const info: ImageMetadataInfo = { exists: true, width, height, size, format: null };
 		setBoundedCache(imageInfoCache, uri, info);
 		return info;
@@ -249,16 +222,43 @@ export function getPreviewFileForDisplay(
 /**
  * Ensures a downscaled preview file exists, deduplicating concurrent requests for the same preview URI.
  */
-export function ensurePreviewFile(image: Gio.File, preview: Gio.File, cancellable: Gio.Cancellable): Promise<void> {
+export async function ensurePreviewFile(image: Gio.File, preview: Gio.File, cancellable: Gio.Cancellable): Promise<void> {
+	if (cancellable.is_cancelled()) return;
 	const key = preview.get_uri();
-	const existing = inFlightPreviews.get(key);
-	if (existing) return existing;
-
-	const promise = createPreviewFile(image, preview, cancellable).finally(() => {
-		inFlightPreviews.delete(key);
+	let operation = inFlightPreviews.get(key);
+	if (operation?.cancellable.is_cancelled()) {
+		try { await operation.promise; } catch { /* The previous operation was cancelled. */ }
+		return ensurePreviewFile(image, preview, cancellable);
+	}
+	if (!operation) {
+		const shared = new Gio.Cancellable();
+		const entry = { promise: Promise.resolve(), cancellable: shared, users: 0 };
+		entry.promise = createPreviewFile(image, preview, shared).finally(() => {
+			if (inFlightPreviews.get(key) === entry) inFlightPreviews.delete(key);
+		});
+		operation = entry;
+		inFlightPreviews.set(key, entry);
+	}
+	operation.users++;
+	const current = operation;
+	let released = false;
+	const release = () => {
+		if (released) return;
+		released = true;
+		if (--current.users === 0) {
+			current.cancellable.cancel();
+		}
+	};
+	let signal = 0;
+	const cancelled = new Promise<void>((resolve) => {
+		signal = cancellable.connect(() => { release(); resolve(); });
 	});
-	inFlightPreviews.set(key, promise);
-	return promise;
+	try {
+		await Promise.race([current.promise, cancelled]);
+	} finally {
+		if (signal) cancellable.disconnect(signal);
+		release();
+	}
 }
 
 /**

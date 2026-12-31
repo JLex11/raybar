@@ -15,6 +15,7 @@ import { registerClass } from '../common/gjs.js';
 import { Icon, loadIcon } from '../common/icons.js';
 import { ClipboardEntry, GroupMetadata } from '../database/database.js';
 import { normalizeIndentation, trim } from '../ui/components/label.js';
+import { getImageInfoAsync } from '../ui/components/contentPreview.js';
 
 function commonDirectory(files: Gio.File[]): Gio.File | null {
 	let parent = files[0]?.get_parent() ?? null;
@@ -27,9 +28,28 @@ function commonDirectory(files: Gio.File[]): Gio.File | null {
 @registerClass()
 export class NotificationManager extends GObject.Object {
 	private _source: MessageTray.Source | null = null;
+	private readonly _cancellable = new Gio.Cancellable();
 
 	constructor(private ext: ClipboardService) {
 		super();
+	}
+
+	public destroy() {
+		this._cancellable.cancel();
+		this._source?.destroy(MessageTray.NotificationDestroyedReason.SOURCE_CLOSED);
+	}
+
+	private async loadImage(stream: Gio.InputStream): Promise<St.ImageContent> {
+		try {
+			const pixbuf = await new Promise<GdkPixbuf.Pixbuf>((resolve, reject) => {
+				GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, 256, 256, true, this._cancellable, (_source, result) => {
+					try { resolve(GdkPixbuf.Pixbuf.new_from_stream_finish(result)); } catch (error) { reject(error); }
+				});
+			});
+			return this.createImageContent(pixbuf);
+		} finally {
+			stream.close(null);
+		}
 	}
 
 	private get source() {
@@ -86,18 +106,18 @@ export class NotificationManager extends GObject.Object {
 		return content;
 	}
 
-	public imageNotification(bytes: GLib.Bytes | Uint8Array, width: number, height: number) {
+	public async imageNotification(bytes: GLib.Bytes | Uint8Array, width: number, height: number) {
 		if (!this.ext.settings.get_boolean('send-notification')) return;
 
 		let gicon: Gio.Icon | St.ImageContent;
 		try {
 			const stream = Gio.MemoryInputStream.new_from_bytes(bytes);
-			const pixbuf = GdkPixbuf.Pixbuf.new_from_stream_at_scale(stream, 256, 256, true, null);
-			gicon = this.createImageContent(pixbuf);
+			gicon = await this.loadImage(stream);
 		} catch (error) {
-			this.ext.logger.error(error);
+			if (!this._cancellable.is_cancelled()) this.ext.logger.error(error);
 			return;
 		}
+		if (this._cancellable.is_cancelled()) return;
 
 		const source = this.source;
 		const notification = new MessageTray.Notification({
@@ -110,7 +130,7 @@ export class NotificationManager extends GObject.Object {
 		source.addNotification(notification);
 	}
 
-	public notification(entry: ClipboardEntry) {
+	public async notification(entry: ClipboardEntry) {
 		if (!this.ext.settings.get_boolean('send-notification')) return;
 
 		let title: string;
@@ -128,16 +148,17 @@ export class NotificationManager extends GObject.Object {
 				body = previewText(entry.content);
 				break;
 			case ItemType.Image: {
-				const file = body.substring('file://'.length);
+				const file = Gio.File.new_for_uri(body);
 				title = _('Copied Image');
 
 				try {
-					const [, width, height] = GdkPixbuf.Pixbuf.get_file_info(file);
-					const pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(file, 256, 256, true);
-					gicon = this.createImageContent(pixbuf);
+					const info = await getImageInfoAsync(this.ext, file, this._cancellable);
+					const stream = await file.read_async(GLib.PRIORITY_DEFAULT, this._cancellable);
+					gicon = await this.loadImage(stream);
+					const { width, height } = info;
 					body = _('Size: %d×%d px').format(width, height);
 				} catch (error) {
-					this.ext.logger.error(error);
+					if (!this._cancellable.is_cancelled()) this.ext.logger.error(error);
 					return;
 				}
 
@@ -174,6 +195,7 @@ export class NotificationManager extends GObject.Object {
 			}
 		}
 
+		if (this._cancellable.is_cancelled()) return;
 		const source = this.source;
 		const notification = new MessageTray.Notification({ source, title, body, gicon, isTransient: true });
 		source.addNotification(notification);

@@ -1,7 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
-import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 
@@ -11,7 +10,7 @@ import type ClipboardService from '../../../service.js';
 import { enumParamSpec, registerClass } from '../../common/gjs.js';
 import { Icon, loadIcon } from '../../common/icons.js';
 import { TextCountMode } from '../../common/settings.js';
-import { FileType } from './contentPreview.js';
+import { FileType, getImageInfoAsync } from './contentPreview.js';
 
 function formatBytes(bytes: number): [string, string] {
 	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
@@ -284,10 +283,10 @@ export async function tryCreateDirectoryFileInfo(ext: Extension, file: Gio.File)
 	}
 }
 
-export function tryCreateImageInfo(file: Gio.File, size: number): ImageInfo | null {
+export async function tryCreateImageInfo(ext: ClipboardService, file: Gio.File, size: number, cancellable: Gio.Cancellable): Promise<ImageInfo | null> {
 	try {
-		const [, width, height] = GdkPixbuf.Pixbuf.get_file_info(file.get_path()!);
-		return new ImageInfo(size, width, height);
+		const { width, height } = await getImageInfoAsync(ext, file, cancellable);
+		return !cancellable.is_cancelled() && width > 0 && height > 0 ? new ImageInfo(size, width, height) : null;
 	} catch {
 		return null;
 	}
@@ -335,7 +334,7 @@ export async function createFileInfo(
 				fileInfo = await tryCreateDirectoryFileInfo(ext, file);
 				break;
 			case FileType.Image:
-				fileInfo = tryCreateImageInfo(file, size);
+				fileInfo = await tryCreateImageInfo(ext, file, size, cancellable);
 				break;
 			case FileType.Audio:
 			case FileType.Video:

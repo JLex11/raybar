@@ -306,6 +306,18 @@ export async function run() {
     if (!popup._content.has_style_class_name(glassTarget) || dialog._dialog.has_style_class_name(glassTarget))
         throw new Error('Preview changed blur ownership');
     const image = Gio.File.new_for_path(GLib.getenv('SHELL_BACKGROUND_IMAGE')).get_uri();
+    const {ensurePreviewFile, getImageInfoAsync} = await import(
+        extension.dir.get_uri() + '/clipboard/lib/ui/components/contentPreview.js');
+    const originalImage = Gio.File.new_for_uri(image);
+    const thumbnail = actions.get_parent().get_child('shared-preview.png');
+    const cancelled = new Gio.Cancellable();
+    const firstPreview = ensurePreviewFile(originalImage, thumbnail, cancelled);
+    const secondPreview = ensurePreviewFile(originalImage, thumbnail, new Gio.Cancellable());
+    cancelled.cancel();
+    await Promise.all([firstPreview, secondPreview]);
+    const dimensions = await getImageInfoAsync({}, thumbnail);
+    if (!dimensions.width || !dimensions.height)
+        throw new Error('Cancelling a preview interrupted another reader or local image metadata failed');
     const previewFile = actions.get_parent().get_child('preview.txt');
     previewFile.replace_contents(new TextEncoder().encode('first\nsecond\n'), null, false,
         Gio.FileCreateFlags.PRIVATE, null);

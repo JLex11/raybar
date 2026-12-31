@@ -643,19 +643,23 @@ export class SearchEntry extends St.Entry {
 		if (event.has_shift_modifier() || event.has_control_modifier()) return Clutter.EVENT_PROPAGATE;
 
 		// Navigate focus to type button: left + left & cursor at start
-		const cursor = this.clutter_text.get_cursor_position();
-		const start = cursor === 0 || (this.text.length === 0 && cursor === -1);
-		if ((key === Clutter.KEY_Left || key === Clutter.KEY_KP_Left) && start && !this._pickerMode) {
-			this.primary_icon!.first_child!.grab_key_focus();
-			return Clutter.EVENT_STOP;
-		}
+		const left = key === Clutter.KEY_Left || key === Clutter.KEY_KP_Left;
+		const right = key === Clutter.KEY_Right || key === Clutter.KEY_KP_Right;
+		if (left || right) {
+			const cursor = this.clutter_text.get_cursor_position();
+			const start = cursor === 0 || (this.text.length === 0 && cursor === -1);
+			if (left && start && !this._pickerMode) {
+				this.primary_icon!.first_child!.grab_key_focus();
+				return Clutter.EVENT_STOP;
+			}
 
-		// Navigate focus to right controls: right + right & cursor at end
-		const end = cursor === this.text.length || cursor === -1;
-		if ((key === Clutter.KEY_Right || key === Clutter.KEY_KP_Right) && end && (this._clearButton.visible || !this._pickerMode)) {
-			const target = this._clearButton.visible ? this._clearButton : this.secondary_icon!.last_child!;
-			target.grab_key_focus();
-			return Clutter.EVENT_STOP;
+			// Navigate focus to right controls: right + right & cursor at end
+			const end = cursor === this.text.length || cursor === -1;
+			if (right && end && (this._clearButton.visible || !this._pickerMode)) {
+				const target = this._clearButton.visible ? this._clearButton : this.secondary_icon!.last_child!;
+				target.grab_key_focus();
+				return Clutter.EVENT_STOP;
+			}
 		}
 
 		if (this._pickerMode) return Clutter.EVENT_PROPAGATE;

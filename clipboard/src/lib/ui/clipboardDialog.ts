@@ -266,7 +266,8 @@ class ClipboardDialogHeader extends St.Widget {
 	}
 
 	setSection(label: string) {
-		this._section.text = this.searchEntry.text ? _('Results') : label;
+		const text = this.searchEntry.text ? _('Results') : label;
+		if (this._section.text !== text) this._section.text = text;
 	}
 
 	public setMode(mode: DialogMode): void {
@@ -295,7 +296,9 @@ class ClipboardDialogHeader extends St.Widget {
 
 	private updateChipStates(query: SearchQuery): void {
 		for (const { button, isActive } of this._chipButtons) {
-			if (isActive(query)) {
+			const active = isActive(query);
+			if (button.has_style_class_name('active') === active) continue;
+			if (active) {
 				button.add_style_class_name('active');
 			} else {
 				button.remove_style_class_name('active');
@@ -452,8 +455,10 @@ export class ClipboardDialog extends Clutter.Actor {
 		searchEntry.connect('search', (_src, query: SearchQuery) => {
 			this._header.setSection(this._mode === 'clipboard' ? _('Recent') : this._emojiPickerView?.categoryName ?? '');
 			if (this._mode === 'clipboard') {
-				this._sectionName.text = searchEntry.text ? _('Results') : _('Recent');
-				this._header.filters.label = _(searchEntry.type || 'All') + '  ▾';
+				const section = searchEntry.text ? _('Results') : _('Recent');
+				if (this._sectionName.text !== section) this._sectionName.text = section;
+				const filter = _(searchEntry.type || 'All') + '  ▾';
+				if (this._header.filters.label !== filter) this._header.filters.label = filter;
 				this._scrollView.search(query);
 			} else if (this.opened) {
 				this._emojiPickerView?.setQuery(searchEntry.text);
@@ -477,7 +482,6 @@ export class ClipboardDialog extends Clutter.Actor {
 				this.selectPreview(this._scrollView.firstResult);
 		});
 		searchEntry.clutter_text.connect('key-focus-out', updateHighlight);
-		searchEntry.connect('notify::text', updateHighlight);
 
 		// Clipped body container so mode height transitions stay smooth
 		this._bodyContainer = new St.BoxLayout({

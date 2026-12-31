@@ -143,16 +143,6 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		this.scrollToChild(child, animate);
 	}
 
-	public scrollToFocus(animate: boolean = true): void {
-		for (const child of this.get_children()) {
-			if (child.has_key_focus()) {
-				this._lastFocus = child;
-				this.scrollToChild(child, animate);
-				return;
-			}
-		}
-	}
-
 	public scrollToChild(child: Clutter.Actor, animate: boolean = true): void {
 		if (child.get_parent() !== this) return;
 
@@ -845,11 +835,14 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 			return Clutter.EVENT_PROPAGATE;
 		}
 
-		// Otherwise map navigation to tab navigation due to weird behavior for a larger number of items
-		const tabDirection = movingForward ? St.DirectionType.TAB_FORWARD : St.DirectionType.TAB_BACKWARD;
-		const res = super.vfunc_navigate_focus(from, tabDirection);
-		this.scrollToFocus();
-		return res;
+		// Read the row geometry before the focus change rebuilds the preview.
+		const next = movingForward ? get_next_visible_sibling(from) : get_previous_visible_sibling(from);
+		if (!(next instanceof ClipboardItem) || !next.can_focus)
+			return super.vfunc_navigate_focus(from, direction);
+		this._lastFocus = next;
+		this.scrollToChild(next);
+		next.grab_key_focus();
+		return Clutter.EVENT_STOP;
 	}
 
 	override vfunc_map(): void {

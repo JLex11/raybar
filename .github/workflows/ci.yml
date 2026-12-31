@@ -11,6 +11,28 @@ permissions:
   contents: read
 
 jobs:
+  clipboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install GJS and OCR dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gjs gir1.2-soup-3.0 gettext libglib2.0-dev libxml2-utils imagemagick fonts-dejavu-core tesseract-ocr-eng tesseract-ocr python3-gi gnome-shell-common
+      - name: Compile and test the storage backends and isolated workers
+        run: |
+          bash scripts/build-clipboard.sh "$RUNNER_TEMP"
+          TEST_WORKER="$RUNNER_TEMP/worker/spotlight-worker.aot" /usr/bin/python3 scripts/test-import.py
+          convert -size 640x140 xc:white -font DejaVu-Sans -pointsize 65 -gravity center -annotate 0 SPOTLIGHT "$RUNNER_TEMP/test.png"
+          node scripts/test-worker.mjs "$RUNNER_TEMP/worker/spotlight-worker.aot" "$RUNNER_TEMP/test.png"
+          GIO_USE_VFS=local gjs -m scripts/test-storage.mjs "$RUNNER_TEMP"
+
   validate:
     runs-on: ubuntu-latest
     steps:
@@ -127,7 +149,7 @@ jobs:
 
       - name: No stale feature references
         run: |
-          if grep -rn "clipboard\|emoji\|Alt+1\|Alt+2\|three independent\|standalone clipboard\|standalone emoji\|just perfection\|Just Perfection" --include="*.md" --include="*.yml" --include="*.yaml" . --exclude-dir=.git --exclude-dir=skills | grep -v "three consecutive"; then
+          if grep -rn "Alt+1\|Alt+2\|three independent\|standalone clipboard\|standalone emoji\|just perfection\|Just Perfection" --include="*.md" --include="*.yml" --include="*.yaml" . --exclude-dir=.git --exclude-dir=skills --exclude-dir=node_modules --exclude=ci.yml | grep -v "three consecutive"; then
             echo "ERROR: stale references found"; exit 1; fi
           echo "No stale references"
 

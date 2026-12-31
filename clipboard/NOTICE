@@ -1,0 +1,8 @@
+The clipboard modules, workers, themes, icons and translations are adapted
+from revision 4c408ad163d4290a0cbd187443132b45e0c9e88a by Einar de Gruyl
+(boerdereinar), Lexx and contributors. Licensed under GPL-3.0-or-later.
+Spotlight integration and modifications, December 2026.
+
+Translation credits are retained in resources/po. The bundled QR encoder
+retains Project Nayuki's MIT license. GNOME Shell Sass sources carry their
+own COPYING file. The build includes the highlight.js license with the worker.

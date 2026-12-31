@@ -41,6 +41,400 @@
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
+.spotlight-quick-modes {
+  spacing: 6px;
+}
+
+.spotlight-mode-button StIcon {
+  -st-icon-style: requested;
+}
+
+.spotlight-quick-modes .spotlight-mode-button {
+  border-radius: 29px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.32);
+  background-color: rgba(28, 28, 30, 0.85);
+  color: #fafafa;
+}
+
+.spotlight-quick-modes.theme-light .spotlight-mode-button {
+  border-color: rgba(0, 0, 0, 0.10);
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.16);
+  background-color: rgba(248, 248, 250, 0.85);
+  color: #1d1d1f;
+}
+
+.spotlight-header .spotlight-quick-modes .spotlight-mode-button {
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.spotlight-quick-modes .spotlight-mode-button.bms-popup-blur-target,
+.clipboard-dialog.bms-popup-blur-target {
+  background-color: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+
+.spotlight-mode-highlight {
+  border-radius: 29px;
+  border: 1px solid transparent;
+  transition-duration: 110ms;
+}
+
+.spotlight-mode-button:hover .spotlight-mode-highlight,
+.spotlight-mode-button:focus .spotlight-mode-highlight {
+  background-color: rgba(255,255,255,0.19);
+  border-color: rgba(255,255,255,0.28);
+}
+
+.theme-light .spotlight-mode-button:hover .spotlight-mode-highlight,
+.theme-light .spotlight-mode-button:focus .spotlight-mode-highlight {
+  background-color: rgba(0,0,0,0.13);
+  border-color: rgba(0,0,0,0.18);
+}
+
+.spotlight-quick-modes .spotlight-mode-button:active .spotlight-mode-highlight {
+  background-color: rgba(147,142,174,0.52);
+}
+
+.spotlight-container .clipboard-dialog.spotlight-embedded {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  margin: 0;
+}
+
+.clipboard-dialog .dialog-header .dialog-mode-switcher,
+.clipboard-dialog .dialog-header .clipboard-search-entry,
+.clipboard-dialog .emoji-picker .emoji-grid-scroll,
+.clipboard-dialog .clipboard-scroll-view .clipboard-item {
+  border-radius: 14px;
+}
+
+.clipboard-dialog .dialog-mode-switcher .dialog-mode-button,
+.clipboard-dialog .emoji-picker .emoji-grid-scroll .emoji-cell,
+.clipboard-dialog .emoji-picker .emoji-grid-scroll .kaomoji-cell {
+  border-radius: 10px;
+}
+
+.clipboard-dialog .dialog-header .dialog-mode-switcher {
+  margin-right: 8px;
+}
+
+.clipboard-dialog .dialog-header .dialog-mode-switcher:rtl {
+  margin-right: 0;
+  margin-left: 8px;
+}
+
+.clipboard-dialog.spotlight-embedded .spotlight-header {
+  padding: 2px 10px 6px;
+  spacing: 6px;
+}
+
+.clipboard-dialog.spotlight-embedded .spotlight-header .spotlight-composer,
+.clipboard-dialog.spotlight-embedded .spotlight-header .spotlight-composer:focus,
+.clipboard-dialog.spotlight-embedded .spotlight-header .spotlight-composer:hover {
+  background-color: transparent !important;
+  background-gradient-start: transparent;
+  background-gradient-end: transparent;
+  border: none;
+  outline: none;
+  border-radius: 0;
+  box-shadow: none !important;
+  max-width: 100em;
+  padding: 8px 0;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.spotlight-composer .arrow-icon {
+  icon-size: 10px;
+  margin: 0 6px;
+}
+
+.spotlight-composer .search-entry-icon {
+  icon-size: 17px;
+  margin: 0 5px;
+}
+
+.spotlight-composer .search-result-count {
+  font-size: 12px;
+  padding: 3px 6px;
+  color: #99999f;
+}
+
+.spotlight-composer .search-entry-button:checked,
+.spotlight-composer .search-entry-button:hover {
+  background-color: rgba(128,128,128,0.3);
+  border-radius: 5px;
+}
+
+.spotlight-embedded .dialog-header .spotlight-unified-section {
+  margin: 2px 0 0;
+  padding: 5px 11px 1px;
+}
+
+.spotlight-filter {
+  margin: 4px 0;
+  border-radius: 7px;
+  background-color: rgba(128,128,128,0.15);
+  font-size: 12px;
+  padding: 5px 9px;
+}
+
+.spotlight-filter:hover, .spotlight-filter:focus, .spotlight-filter:checked,
+.picker-toolbar .dialog-header-icon-button:hover, .picker-toolbar .dialog-header-icon-button:focus {
+  background-color: rgba(128,128,128,0.35);
+}
+
+.spotlight-container .picker-toolbar {
+  spacing: 8px;
+  padding: 7px 6px 1px;
+}
+
+.picker-toolbar .dialog-header-icon-button, .picker-toolbar .dialog-mode-switcher .dialog-mode-button {
+  border-radius: 7px;
+  padding: 5px 7px;
+  min-width: 16px;
+  min-height: 16px;
+}
+
+.picker-toolbar .dialog-mode-switcher {
+  background-color: transparent;
+  border: none;
+  padding: 0;
+}
+
+.picker-toolbar StIcon {
+  icon-size: 16px;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-picker {
+  padding: 6px 2px 0;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-picker .emoji-picker-topbar {
+  margin: 0 10px 5px;
+  spacing: 8px;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-categories-bar .emoji-category-button {
+  border-radius: 9px;
+  padding: 3px 0;
+  min-width: 20px;
+  color: #bbb8c8;
+}
+
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-categories-bar .emoji-category-button {
+  color: #5a5863;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-categories-bar .emoji-category-button:hover,
+.clipboard-dialog.spotlight-embedded .emoji-categories-bar .emoji-category-button:focus {
+  background-color: rgba(155,150,170,0.19);
+  box-shadow: none !important;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-picker .emoji-categories-bar .emoji-category-button:checked:checked,
+.clipboard-dialog.spotlight-embedded .picker-toolbar .dialog-mode-switcher .dialog-mode-button:checked:checked {
+  background-color: rgba(155,150,170,0.29);
+  border-color: rgba(180,175,195,0.24);
+  box-shadow: none !important;
+  color: #ffffff;
+}
+
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-picker .emoji-categories-bar .emoji-category-button:checked:checked,
+.theme-light .clipboard-dialog.spotlight-embedded .picker-toolbar .dialog-mode-switcher .dialog-mode-button:checked:checked {
+  color: #222126;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-picker .emoji-grid-scroll {
+  background-color: transparent;
+  border: none;
+  padding-right: 10px;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-grid-scroll .emoji-grid-content {
+  padding: 2px 12px 2px 2px;
+  spacing: 1px;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-grid-scroll .emoji-cell {
+  font-size: 22px;
+  padding: 3px;
+  min-height: 36px;
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-scroll-view .clipboard-item-list {
+  margin: 5px 12px 5px 2px;
+  spacing: 2px;
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-scroll-view .clipboard-item-list .clipboard-item:first-child,
+.clipboard-dialog.spotlight-embedded .clipboard-scroll-view .clipboard-item-list .clipboard-item:last-child {
+  margin: 0;
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-item .clipboard-item-box {
+  padding: 4px 0;
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-item .clipboard-item-header .clipboard-item-header-content {
+  padding: 0;
+}
+
+.clipboard-dialog.spotlight-embedded .image-item .clipboard-item-header .clipboard-item-header-icon {
+  icon-size: 23px;
+  -st-icon-style: regular;
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-item-list .clipboard-item {
+  background-color: transparent;
+  border-radius: 9px;
+  box-shadow: none;
+  border: none;
+  margin: 0;
+  padding: 3px 6px;
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-item-list .clipboard-item:hover {
+  background-color: rgba(140,140,150,0.14);
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-item-list .clipboard-item:focus,
+.clipboard-dialog.spotlight-embedded .clipboard-item-list .clipboard-item:previewing {
+  background-color: rgba(255,255,255,0.125);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.10) !important;
+}
+
+.theme-light .clipboard-dialog.spotlight-embedded .clipboard-item-list .clipboard-item:focus,
+.theme-light .clipboard-dialog.spotlight-embedded .clipboard-item-list .clipboard-item:previewing {
+  background-color: rgba(0,0,0,0.09);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06) !important;
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-item .clipboard-item-header {
+  spacing: 11px;
+  padding: 0 5px;
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-item .clipboard-item-header .clipboard-item-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #f5f5f7;
+}
+
+.clipboard-dialog.spotlight-embedded .clipboard-item .event-time { font-size: 11px; }
+
+.theme-light .clipboard-dialog.spotlight-embedded .clipboard-item .clipboard-item-header .clipboard-item-title {
+  color: #1d1d1f;
+}
+
+.history-heading {
+  padding: 9px 15px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #bbb8c8;
+}
+
+.history-card, .history-expanded {
+  spacing: 7px;
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.history-card {
+  margin: 8px 5px 9px 3px;
+  border-radius: 13px;
+  background-color: rgba(160,155,180,0.08);
+  border: 1px solid rgba(175,170,190,0.22);
+}
+
+.history-inline, .history-lines { spacing: 8px; }
+.history-title { font-size: 16px; font-weight: 600; }
+.history-muted { color: #bbb8c8; }
+.theme-light .history-heading, .theme-light .history-muted { color: #565360; }
+.history-visual { border-radius: 9px; font-size: 14px; }
+.history-visual .image-box {
+  border-radius: 9px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.history-visual .history-lines { spacing: 7px; }
+.history-code, .history-link, .history-member {
+  padding: 10px;
+  border-radius: 9px;
+  background-color: rgba(16,15,24,0.35);
+}
+.theme-light .history-code, .theme-light .history-member { background-color: rgba(0,0,0,0.06); }
+.history-code { font-family: monospace; font-size: 12px; }
+.history-expanded .history-code { font-size: 16px; padding: 18px; }
+.history-link { spacing: 8px; background-color: #234069; color: white; padding: 16px; }
+.history-member { font-size: 13px; }
+.history-glyph { font-size: 80px; }
+.history-expanded .history-glyph { font-size: 128px; }
+.history-swatch { font-family: monospace; font-size: 25px; font-weight: bold; }
+.history-Image, .spotlight-embedded .image-item .clipboard-item-header-icon { color: #ff997e; }
+.history-Code, .spotlight-embedded .code-item .clipboard-item-header-icon { color: #52bc9d; }
+.history-Text, .history-Color, .spotlight-embedded .text-item .clipboard-item-header-icon,
+.spotlight-embedded .color-item .clipboard-item-header-icon { color: #b18deb; }
+.history-Group, .history-Link, .spotlight-embedded .link-item .clipboard-item-header-icon,
+.spotlight-embedded .group-item .clipboard-item-header-icon { color: #84acf2; }
+.history-File, .history-Files, .spotlight-embedded .file-item .clipboard-item-header-icon { color: #e67f8b; }
+.history-Character, .spotlight-embedded .character-item .clipboard-item-header-icon { color: #edbb69; }
+.spotlight-embedded .spotlight-header { border-bottom: 1px solid rgba(160,155,180,0.22); }
+.history-expanded .history-visual { background-color: rgba(20,19,27,0.25); }
+.history-expanded .history-code { background-color: transparent; }
+.history-expanded .history-lines { padding: 8px; }
+.spotlight-container .history-bar {
+  padding: 6px 6px 2px;
+  spacing: 5px;
+  font-size: 12px;
+}
+.history-key {
+  padding: 2px 5px;
+  background-color: rgba(150,150,160,0.13);
+  border: 1px solid rgba(150,150,160,0.24);
+  border-radius: 5px;
+  font-size: 11px;
+}
+.history-button { padding: 4px; border-radius: 7px; }
+.history-shade { background-color: rgba(8,6,14,0.32); border-radius: 15px; }
+.history-menu {
+  width: 283px;
+  margin: 0 8px 45px 0;
+  padding: 7px;
+  border-radius: 14px;
+  background-color: #302c39;
+  border: 1px solid rgba(180,175,196,0.36);
+  box-shadow: 0 7px 22px rgba(0,0,0,0.35);
+  font-size: 13px;
+  color: #f6f5fa;
+}
+.theme-light .history-menu { background-color: #faf9fc; color: #24212a; }
+.history-menu .history-search, .history-menu .history-search:focus {
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  padding: 6px 9px 10px;
+  font-size: 14px;
+  border-bottom: 1px solid rgba(155,150,170,0.23);
+  border-radius: 0;
+  margin-bottom: 6px;
+}
+.history-action { padding: 4px 14px 4px 9px; min-height: 26px; border-radius: 8px; }
+.history-action.separated { margin-top: 8px; }
+.history-action.destructive { color: #ffa6ac; }
+.theme-light .history-action.destructive { color: #ac2132; }
+.history-action:selected, .history-action:hover, .history-button:hover, .history-button:focus {
+  background-color: rgba(160,155,180,0.24);
+}
+.history-action StIcon, .history-button StIcon, .history-inline StIcon { -st-icon-style: requested; }
+
 /* Search entry, make it blend into unified window. */
 .spotlight-header StEntry,
 .spotlight-header StEntry:focus,
@@ -287,24 +681,45 @@
   font-size: 0px;
 }
 
-/* Slim macOS-style scrollbar. */
-.spotlight-container StScrollBar {
-  padding: 2px;
+/* Keep the scrollbar wide enough to grab around the slim thumb. */
+.spotlight-container StScrollView StScrollBar {
+  min-width: 3px;
+  min-height: 3px;
+  padding: 3px;
 }
 
 .spotlight-container StScrollBar StBin#trough {
   background-color: transparent;
 }
 
-.spotlight-container StScrollBar StButton#vhandle {
-  background-color: rgba(255, 255, 255, 0.22);
+.spotlight-container StScrollBar .vhandle,
+.spotlight-container StScrollBar .hhandle,
+.spotlight-container StScrollBar StButton#vhandle,
+.spotlight-container StScrollBar StButton#hhandle {
+  background-color: rgba(255,255,255,0.16);
   border-radius: 999px;
-  min-width: 4px;
-  width: 4px;
+  transition-duration: 120ms;
 }
 
-.spotlight-container.theme-light StScrollBar StButton#vhandle {
-  background-color: rgba(0, 0, 0, 0.22);
+.spotlight-container.theme-light StScrollBar .vhandle,
+.spotlight-container.theme-light StScrollBar .hhandle,
+.spotlight-container.theme-light StScrollBar StButton#vhandle,
+.spotlight-container.theme-light StScrollBar StButton#hhandle {
+  background-color: rgba(0,0,0,0.15);
+}
+
+.spotlight-container StScrollBar .vhandle:hover,
+.spotlight-container StScrollBar .hhandle:hover,
+.spotlight-container StScrollBar StButton#vhandle:hover,
+.spotlight-container StScrollBar StButton#hhandle:hover {
+  background-color: rgba(255,255,255,0.38);
+}
+
+.spotlight-container.theme-light StScrollBar .vhandle:hover,
+.spotlight-container.theme-light StScrollBar .hhandle:hover,
+.spotlight-container.theme-light StScrollBar StButton#vhandle:hover,
+.spotlight-container.theme-light StScrollBar StButton#hhandle:hover {
+  background-color: rgba(0,0,0,0.34);
 }
 
 /* Liquid Glass mode: delegate background blur/refraction to Blur my Shell. */

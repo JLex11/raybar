@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+export BUN_INSTALL_CACHE_DIR="${BUN_INSTALL_CACHE_DIR:-$HOME/.bun/install/cache}"
+export HOME="$work/home" XDG_RUNTIME_DIR="$work/runtime" XDG_STATE_HOME="$work/state"
+mkdir -m 700 "$HOME" "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME"
+unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS
+export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
+bash scripts/install.sh
+TEST_WORKER="$HOME/.local/share/gnome-shell/extensions/spotlight@nin/worker/spotlight-worker.aot" /usr/bin/python3 scripts/test-import.py
+(
+    cd "$HOME/.local/share/gnome-shell/extensions/spotlight@nin"
+    zip -qr "$work/spotlight.zip" . -x 'schemas/gschemas.compiled'
+)
+export SHELL_BACKGROUND_IMAGE="$PWD/icons/ai-codex-symbolic.svg"
+export SPOTLIGHT_TEST_RECEIVER="$PWD/scripts/test-paste-target.mjs"
+export LIBGL_ALWAYS_SOFTWARE=1
+check_session() {
+    grep -q 'Spotlight shell checks passed' "$1"
+    if grep -E 'JS ERROR|Gjs-CRITICAL|St-CRITICAL|Clutter-CRITICAL|_cogl_framebuffer_add_dependency' "$1"; then
+        exit 1
+    fi
+}
+timeout 60s dbus-run-session -- gnome-shell-test-tool --headless \
+    --extension "$work/spotlight.zip" "$PWD/scripts/test-clipboard-shell.js" \
+    --perf-output "$work/perf.json" 2>&1 | tee "$work/shell.log"
+check_session "$work/shell.log"
+if [[ "${TEST_MONITORS:-1}" == 2 ]]; then
+    export GSETTINGS_BACKEND=keyfile SHELL_PERF_OUTPUT="$work/dual.json"
+    gnome-extensions install "$work/spotlight.zip"
+    gsettings set org.gnome.shell enabled-extensions "['spotlight@nin']"
+    timeout 60s dbus-run-session -- gnome-shell --headless --no-x11 \
+        --virtual-monitor 1280x720 --virtual-monitor 1024x600 \
+        --wayland-display gnome-shell-test-display --force-animations \
+        --automation-script "$PWD/scripts/test-clipboard-shell.js" 2>&1 | tee "$work/dual.log"
+    grep -q 'Monitor test' "$work/dual.log"
+    check_session "$work/dual.log"
+fi

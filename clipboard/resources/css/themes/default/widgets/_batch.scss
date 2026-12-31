@@ -1,0 +1,88 @@
+// Batch multi-select badges and action bar
+.clipboard-item {
+	&.batch-selected {
+		border-color: -st-accent-color;
+		box-shadow:
+			inset 0 0 0 2px -st-accent-color,
+			0 0 0 1px st-transparentize(-st-accent-color, 0.55);
+	}
+
+	.clipboard-item-selection-badge {
+		margin: 6px;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 6px;
+		border-radius: $forced_circular_radius;
+		background-color: -st-accent-color;
+		color: -st-accent-fg-color;
+		font-weight: bold;
+		font-size: 0.85em;
+		text-align: center;
+		box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+	}
+}
+
+.clipboard-batch-bar {
+	spacing: $base_padding;
+	margin: $base_padding 0;
+	padding: $base_padding $base_padding * 2;
+	border-radius: $forced_circular_radius;
+	background-color: $bg_color;
+	border: 1px solid $outer_borders_color;
+	box-shadow: 0 2px 6px 0 $shadow_color;
+
+	.clipboard-batch-bar-label {
+		font-weight: bold;
+		margin-right: $base_padding;
+	}
+
+	.clipboard-batch-bar-button {
+		@extend %surface_button;
+		padding: 4px 12px;
+		border-radius: $forced_circular_radius;
+
+		&.suggested {
+			background-color: -st-accent-color;
+			color: -st-accent-fg-color;
+		}
+	}
+}
+
+// Grouped batch item (2x2 grid)
+.group-item {
+	.group-item-grid {
+		padding: 3px;
+	}
+
+	.group-item-cell {
+		border-radius: 7px;
+		padding: 5px 7px;
+		background-color: st-transparentize($fg_color, 0.91);
+		border: 1px solid st-transparentize($fg_color, 0.85);
+	}
+
+	.group-item-cell-text {
+		font-size: 0.78em;
+		line-height: 1.25;
+
+		&.monospace {
+			@extend %monospace;
+			font-size: 0.72em;
+		}
+	}
+
+	.group-item-more {
+		font-weight: bold;
+		font-size: 1.05em;
+		background-color: st-transparentize(-st-accent-color, 0.72);
+		border-color: st-transparentize(-st-accent-color, 0.45);
+	}
+}
+
+// Panel indicator badge while recording batch copy
+.spotlight-batch-indicator {
+	margin-left: 4px;
+	font-size: 0.85em;
+	font-weight: bold;
+	color: #f66151;
+}

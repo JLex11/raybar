@@ -1,0 +1,15 @@
+{
+  "extends": "@tsconfig/strictest/tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2024",
+    "lib": ["ES2024"],
+    "experimentalDecorators": true,
+    "noFallthroughCasesInSwitch": false,
+    "noEmitOnError": true,
+    "rootDir": "./src",
+    "types": []
+  },
+  "include": ["src", "types/**/*.d.ts"]
+}

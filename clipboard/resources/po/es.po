@@ -1,0 +1,218 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Search clipboard history…"
+msgstr "Buscar en el portapapeles…"
+
+msgid "Search actions…"
+msgstr "Buscar acciones…"
+
+msgid "Search emojis (EN/ES)…"
+msgstr "Buscar emojis (ES/EN)…"
+
+msgid "Search kaomojis (EN/ES)…"
+msgstr "Buscar kaomojis (ES/EN)…"
+
+msgid "Clipboard"
+msgstr "Portapapeles"
+
+msgid "Recent"
+msgstr "Recientes"
+
+msgid "Results"
+msgstr "Resultados"
+
+msgid "All"
+msgstr "Todo"
+
+msgid "Categories"
+msgstr "Categorías"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Paste"
+msgstr "Pegar"
+
+msgid "Expand"
+msgstr "Ampliar"
+
+msgid "Back"
+msgstr "Volver"
+
+msgid "Actions"
+msgstr "Acciones"
+
+msgid "Modes"
+msgstr "Modos"
+
+msgid "Copy as"
+msgstr "Copiar como"
+
+msgid "More actions…"
+msgstr "Más acciones…"
+
+msgid "Save image as…"
+msgstr "Guardar imagen como…"
+
+msgid "Add tag…"
+msgstr "Añadir etiqueta…"
+
+msgid "Pin"
+msgstr "Fijar"
+
+msgid "Unpin"
+msgstr "Desfijar"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Remove from history"
+msgstr "Eliminar del historial"
+
+msgid "Clear history"
+msgstr "Borrar historial"
+
+msgid "Incognito"
+msgstr "Incógnito"
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "No results"
+msgstr "Sin resultados"
+
+msgid "Text"
+msgstr "Texto"
+
+msgid "Code"
+msgstr "Código"
+
+msgid "Character"
+msgstr "Carácter"
+
+msgid "File"
+msgstr "Archivo"
+
+msgid "Files"
+msgstr "Archivos"
+
+msgid "Link"
+msgstr "Enlace"
+
+msgid "Group"
+msgstr "Grupo"
+
+msgid "Image"
+msgstr "Imagen"
+
+msgid "Location"
+msgstr "Ubicación"
+
+msgid "Dimensions"
+msgstr "Dimensiones"
+
+msgid "Size"
+msgstr "Tamaño"
+
+msgid "Unavailable"
+msgstr "No disponible"
+
+msgid "Language"
+msgstr "Lenguaje"
+
+msgid "Lines"
+msgstr "Líneas"
+
+msgid "lines"
+msgstr "líneas"
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "Plain text"
+msgstr "Texto sin formato"
+
+msgid "Protocol"
+msgstr "Protocolo"
+
+msgid "Opacity"
+msgstr "Opacidad"
+
+msgid "Category"
+msgstr "Categoría"
+
+msgid "Copied"
+msgstr "Copiado"
+
+msgid "Items"
+msgstr "Elementos"
+
+msgid "blue"
+msgstr "Azul"
+
+msgid "teal"
+msgstr "Turquesa"
+
+msgid "green"
+msgstr "Verde"
+
+msgid "yellow"
+msgstr "Amarillo"
+
+msgid "orange"
+msgstr "Naranja"
+
+msgid "red"
+msgstr "Rojo"
+
+msgid "pink"
+msgstr "Rosa"
+
+msgid "purple"
+msgstr "Morado"
+
+msgid "slate"
+msgstr "Gris"
+
+msgid "Travel & Places"
+msgstr "Viajes y lugares"
+
+msgid "Smileys & Emotion"
+msgstr "Caras y emociones"
+
+msgid "People & Body"
+msgstr "Personas y cuerpo"
+
+msgid "Animals & Nature"
+msgstr "Animales y naturaleza"
+
+msgid "Food & Drink"
+msgstr "Comida y bebida"
+
+msgid "Activities"
+msgstr "Actividades"
+
+msgid "Objects"
+msgstr "Objetos"
+
+msgid "Symbols"
+msgstr "Símbolos"
+
+msgid "Flags"
+msgstr "Banderas"
+
+msgid "Clear"
+msgstr "Limpiar"
+
+msgid "No matching actions"
+msgstr "Sin acciones coincidentes"
+
+msgid "Preview"
+msgstr "Vista previa"
+
+msgid "Full preview…"
+msgstr "Vista completa…"

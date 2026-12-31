@@ -3,6 +3,7 @@
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
+import {homeViewEnabled} from '../lib/core/homeView.js';
 
 // Theme options. Default follows the system style, dark and light force a specific appearance.
 const THEMES = [
@@ -149,7 +150,18 @@ export function buildAppearancePage(settings) {
         title: 'Home view when empty',
         subtitle: 'Show quick modes and recent searches before typing',
     });
-    settings.bind('home-view-enabled', homeViewRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    const syncHome = () => homeViewRow.active = homeViewEnabled(settings);
+    syncHome();
+    const homeChanged = settings.connect('changed::home-view-enabled', syncHome);
+    const clipboardChanged = settings.connect('changed::clipboard-enabled', syncHome);
+    homeViewRow.connect('notify::active', () => {
+        if (homeViewRow.active !== homeViewEnabled(settings))
+            settings.set_boolean('home-view-enabled', homeViewRow.active);
+    });
+    homeViewRow.connect('destroy', () => {
+        settings.disconnect(homeChanged);
+        settings.disconnect(clipboardChanged);
+    });
     group.add(homeViewRow);
 
     const unifiedResultsRow = new Adw.SwitchRow({

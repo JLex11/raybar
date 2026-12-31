@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="org.gnome.shell.extensions.spotlight" path="/org/gnome/shell/extensions/spotlight/">
+    <key name="clipboard-enabled" type="b">
+      <default>false</default>
+      <summary>Enable clipboard history and the emoji picker</summary>
+    </key>
+    <key name="clipboard-in-launcher" type="b">
+      <default>true</default>
+      <summary>Open clipboard and emoji shortcuts in Spotlight</summary>
+    </key>
+    <key name="previous-clipboard-interface" type="s">
+      <default>''</default>
+      <summary>Compatibility name for imported clipboard shortcuts over D-Bus</summary>
+    </key>
     <!-- Default is Ctrl+Space. Super+Space has timing issues on some GNOME 50 setups. -->
     <key name="toggle-shortcut" type="as">
       <default>['&lt;Control&gt;space']</default>

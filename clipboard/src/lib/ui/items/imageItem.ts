@@ -1,0 +1,153 @@
+import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
+import Gio from 'gi://Gio';
+import Pango from 'gi://Pango';
+import St from 'gi://St';
+
+import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
+
+import type ClipboardService from '../../../service.js';
+import { registerClass } from '../../common/gjs.js';
+import { Icon } from '../../common/icons.js';
+import { CustomColorScheme, ImageItemSettings } from '../../common/settings.js';
+import { ClipboardEntry } from '../../database/database.js';
+import type { SearchSnippet } from '../../misc/searchParser.js';
+import { ContentInfo, createFileInfo } from '../components/contentInfo.js';
+import { FileType, ImagePreview } from '../components/contentPreview.js';
+import { renderSnippetMarkup, snippetsEqual } from '../components/label.js';
+import { SearchQuery } from '../searchEntry.js';
+import { ClipboardItem } from './clipboardItem.js';
+
+@registerClass({
+	Properties: {
+		'show-image-info': GObject.ParamSpec.boolean(
+			'show-image-info',
+			null,
+			null,
+			GObject.ParamFlags.READWRITE,
+			false,
+		),
+	},
+})
+export class ImageItem extends ClipboardItem {
+	private readonly imageItemSettings: ImageItemSettings;
+
+	private _showImageInfo: boolean = false;
+
+	private readonly _imagePreview: ImagePreview;
+	private _imageInfo?: ContentInfo;
+	private _searchSnippet: SearchSnippet | null = null;
+	private _snippetLabel?: St.Label;
+
+	private readonly _cancellable: Gio.Cancellable = new Gio.Cancellable();
+
+	constructor(ext: ClipboardService, entry: ClipboardEntry) {
+		super(ext, entry, Icon.Image, _('Image'));
+
+		this.imageItemSettings = this.ext.settings.get_child('image-item');
+
+		this.add_style_class_name('image-item');
+		this.add_style_class_name('no-image-info');
+
+		const file = Gio.File.new_for_uri(entry.content);
+		this._imagePreview = new ImagePreview(ext, file);
+		this._content.add_child(this._imagePreview);
+
+		// Bind properties
+		this.imageItemSettings.connectObject(
+			'changed::show-image-info',
+			this.updateSettings.bind(this),
+			'changed::background-size',
+			this.updateSettings.bind(this),
+			this,
+		);
+
+		this.updateSettings();
+
+		// Hover effect
+		this.bind_property('active', this._imagePreview, 'active', GObject.BindingFlags.DEFAULT);
+	}
+
+	get showImageInfo() {
+		return this._showImageInfo;
+	}
+
+	set showImageInfo(showImageInfo: boolean) {
+		if (this._showImageInfo === showImageInfo) return;
+
+		this._showImageInfo = showImageInfo;
+		this.notify('show-image-info');
+		this.configureImageInfo();
+	}
+
+	override search(query: SearchQuery): void {
+		this.visible = query.matchesEntry(this.visible, this.entry);
+	}
+
+	public override setSearchSnippet(snippet: SearchSnippet | null): void {
+		if (snippetsEqual(this._searchSnippet, snippet)) return;
+		this._searchSnippet = snippet;
+
+		if (!snippet) {
+			if (this._snippetLabel) this._snippetLabel.visible = false;
+			return;
+		}
+
+		if (!this._snippetLabel) {
+			this._snippetLabel = new St.Label({
+				style_class: 'image-search-snippet',
+				x_align: Clutter.ActorAlign.FILL,
+				y_align: Clutter.ActorAlign.END,
+				x_expand: true,
+				y_expand: true,
+			});
+			this._snippetLabel.clutter_text.single_line_mode = true;
+			this._snippetLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+			this._wrapper.add_child(this._snippetLabel);
+		}
+
+		const light = this.ext.themeManager?.colorScheme === CustomColorScheme.Light;
+		this._snippetLabel.clutter_text.set_markup(renderSnippetMarkup(snippet, light, false));
+		this._snippetLabel.visible = true;
+	}
+
+	private updateSettings() {
+		this.showImageInfo = this.imageItemSettings.get_boolean('show-image-info');
+		this._imagePreview.backgroundSize = this.imageItemSettings.get_enum('background-size');
+	}
+
+	private configureImageInfo() {
+		if (this._imageInfo === undefined && this.showImageInfo) {
+			createFileInfo(this.ext, Gio.File.new_for_uri(this.entry.content), FileType.Image, this._cancellable)
+				.then((imageInfo) => {
+					if (this._cancellable.is_cancelled()) {
+						imageInfo.destroy();
+						return;
+					}
+
+					this._imageInfo = imageInfo;
+					this._content.add_child(this._imageInfo);
+					this.configureImageInfo();
+				})
+				.catch(() => {});
+		}
+
+		if (this._imageInfo == null) {
+			return;
+		}
+
+		this._imageInfo.visible = this.showImageInfo;
+		if (this.showImageInfo) {
+			this.remove_style_class_name('no-image-info');
+		} else {
+			this.add_style_class_name('no-image-info');
+		}
+	}
+
+	override destroy() {
+		this.imageItemSettings.disconnectObject(this);
+		this._cancellable.cancel();
+
+		super.destroy();
+	}
+}

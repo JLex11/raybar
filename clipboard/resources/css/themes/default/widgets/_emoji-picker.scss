@@ -1,0 +1,207 @@
+// Compact icon mode switcher in dialog header
+.dialog-mode-switcher {
+	spacing: 2px;
+	padding: 2px;
+	border-radius: $forced_circular_radius;
+	background-color: transparentize($fg_color, 0.92);
+	border: 1px solid transparentize($fg_color, 0.88);
+
+	.dialog-mode-button {
+		min-width: to_em(28px);
+		min-height: to_em(26px);
+		padding: 3px $base_padding;
+		border-radius: $forced_circular_radius;
+		background-color: transparent;
+		color: transparentize($fg_color, 0.3);
+
+		StIcon {
+			icon-size: $scalable_icon_size - to_em(1px);
+			-st-icon-style: symbolic;
+		}
+
+		.dialog-mode-kaomoji-label {
+			font-size: 0.95em;
+			font-weight: bold;
+		}
+
+		&:hover {
+			background-color: transparentize($fg_color, 0.88);
+			color: $fg_color;
+		}
+
+		&:focus {
+			@include focus_ring(1px);
+		}
+
+		// prettier-ignore
+		&:checked:checked {
+			@include button(normal, $c: -st-accent-color, $tc: -st-accent-fg-color, $style: default);
+			&:focus { @include button(focus, $c: -st-accent-color, $tc: -st-accent-fg-color, $style: default); }
+			&:hover { @include button(hover, $c: -st-accent-color, $tc: -st-accent-fg-color, $style: default); }
+			&:active { @include button(active, $c: -st-accent-color, $tc: -st-accent-fg-color, $style: default); }
+		}
+	}
+}
+
+// Integrated emoji / kaomoji picker
+.emoji-picker {
+	spacing: $base_padding;
+	padding: $base_padding * 1.5 $base_padding * 2.5 $base_padding * 1.5 $base_padding * 2.5;
+
+	&.horizontal {
+		// Height is matched dynamically to _scrollView / item-height in ClipboardDialog.syncPickerHeight()
+	}
+
+	&.vertical {
+		min-height: 18em;
+	}
+
+	.emoji-picker-topbar {
+		spacing: $base_padding;
+		height: to_em(30px);
+		min-height: to_em(30px);
+
+		.emoji-categories-bar {
+			spacing: 4px;
+
+			.emoji-category-button {
+				min-width: to_em(28px);
+				min-height: to_em(26px);
+				padding: 2px $base_padding;
+				border-radius: $forced_circular_radius;
+				background-color: transparent;
+				border: 1px solid transparent;
+				font-size: 1.05em;
+
+				&.kaomoji-cat {
+					@include fontsize(8.5pt);
+					padding: 3px $base_padding * 1.25;
+					color: transparentize($fg_color, 0.25);
+				}
+
+				&:hover {
+					background-color: transparentize($fg_color, 0.9);
+					color: $fg_color;
+				}
+
+				&:focus {
+					@include focus_ring(1px);
+				}
+
+				// prettier-ignore
+				&:checked:checked {
+					background-color: st-transparentize(-st-accent-color, 0.78);
+					border-color: st-transparentize(-st-accent-color, 0.45);
+					color: $fg_color;
+				}
+			}
+		}
+
+		.emoji-skin-tone-button {
+			min-width: to_em(28px);
+			min-height: to_em(26px);
+			padding: 2px $base_padding;
+			border-radius: $forced_circular_radius;
+			background-color: transparentize($fg_color, 0.92);
+			border: 1px solid transparentize($fg_color, 0.86);
+			font-size: 1em;
+
+			&:hover {
+				background-color: transparentize($fg_color, 0.85);
+			}
+
+			&:focus {
+				@include focus_ring(1px);
+			}
+		}
+	}
+
+	.emoji-grid-scroll {
+		border-radius: $base_border_radius * 1.5;
+		background-color: transparentize($fg_color, 0.96);
+		border: 1px solid transparentize($fg_color, 0.91);
+
+		.emoji-grid-content {
+			padding: $base_padding;
+			spacing: 4px;
+		}
+
+		.emoji-grid-row {
+			spacing: 4px;
+
+			&.kaomoji-row {
+				spacing: 6px;
+			}
+		}
+
+		.emoji-cell {
+			min-height: to_em(38px);
+			padding: 4px;
+			border-radius: 8px;
+			background-color: transparent;
+			border: 1px solid transparent;
+			font-size: 1.45em;
+
+			&:hover {
+				background-color: transparentize($fg_color, 0.89);
+			}
+
+			&:focus {
+				background-color: st-transparentize(-st-accent-color, 0.82);
+				border-color: -st-accent-color;
+			}
+
+			&:active,
+			&.copied {
+				background-color: st-transparentize(-st-accent-color, 0.65);
+				border-color: -st-accent-color;
+			}
+		}
+
+		.kaomoji-cell {
+			min-height: to_em(34px);
+			padding: 5px 8px;
+			border-radius: 8px;
+			background-color: transparentize($fg_color, 0.94);
+			border: 1px solid transparentize($fg_color, 0.9);
+			@include fontsize(9pt);
+
+			&:hover {
+				background-color: transparentize($fg_color, 0.86);
+			}
+
+			&:focus {
+				background-color: st-transparentize(-st-accent-color, 0.82);
+				border-color: -st-accent-color;
+			}
+
+			&:active,
+			&.copied {
+				background-color: st-transparentize(-st-accent-color, 0.65);
+				border-color: -st-accent-color;
+			}
+		}
+
+		.emoji-picker-empty {
+			padding: $base_padding * 4;
+			color: transparentize($fg_color, 0.45);
+		}
+	}
+
+	.emoji-picker-status {
+		spacing: $base_padding;
+		padding: 0 2px;
+		height: to_em(22px);
+		min-height: to_em(22px);
+
+		.emoji-picker-status-name {
+			@include fontsize(8.5pt);
+			color: transparentize($fg_color, 0.25);
+		}
+
+		.emoji-picker-status-hint {
+			@include fontsize(8pt);
+			color: transparentize($fg_color, 0.5);
+		}
+	}
+}

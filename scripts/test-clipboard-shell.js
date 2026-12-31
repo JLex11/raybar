@@ -344,14 +344,16 @@ export async function run() {
     await waitFor(() => dialog._mode === 'kaomoji', 'Alt+3 typed into the picker');
     chord(Clutter.KEY_Alt_L, Clutter.KEY_1);
     await waitFor(() => dialog._mode === 'clipboard' && dialog._scrollView.mapped, 'Alt+1 missed history');
-    chord(Clutter.KEY_Alt_L, Clutter.KEY_2);
-    await waitFor(() => dialog._mode === 'emoji' && !header.searchEntry.text, 'Alt+2 typed into history');
-    if (header.searchEntry.pinned !== pinnedBefore)
-        throw new Error('Alt+2 changed the pinned filter');
-    chord(Clutter.KEY_Alt_L, Clutter.KEY_1);
-    await waitFor(() => dialog._mode === 'clipboard' && dialog._scrollView.mapped, 'History did not return');
-    if (header.searchEntry.pinned !== pinnedBefore)
-        throw new Error('Alt+1 changed the pinned filter');
+    for (let i = 0; i < 4; i++) {
+        chord(Clutter.KEY_Alt_L, Clutter.KEY_2);
+        await waitFor(() => dialog._mode === 'emoji' && !header.searchEntry.text, 'Alt+2 typed into history');
+        if (header.searchEntry.pinned !== pinnedBefore)
+            throw new Error('Alt+2 changed the pinned filter');
+        chord(Clutter.KEY_Alt_L, Clutter.KEY_1);
+        await waitFor(() => dialog._mode === 'clipboard' && dialog._scrollView.mapped, 'History did not return');
+        if (header.searchEntry.pinned !== pinnedBefore)
+            throw new Error('Alt+1 changed the pinned filter');
+    }
     chord(Clutter.KEY_Alt_L);
     await waitFor(() => header.searchEntry.pinned !== pinnedBefore, 'Bare Alt did not filter pinned rows');
     chord(Clutter.KEY_Alt_L);

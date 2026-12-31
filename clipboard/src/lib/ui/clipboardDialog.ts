@@ -1057,20 +1057,22 @@ export class ClipboardDialog extends Clutter.Actor {
 		const key = event.get_key_symbol();
 		if (type === Clutter.EventType.KEY_RELEASE) {
 			const pending = this._pendingPinKey;
+			if (!pending || (event.get_flags() & Clutter.EventFlags.FLAG_INPUT_METHOD)) return Clutter.EVENT_PROPAGATE;
 			this._pendingPinKey = 0;
-			if (!pending || key !== pending || this._mode !== 'clipboard' || this._actions.visible || this._quickCycling)
+			if (key !== pending || this._mode !== 'clipboard' || this._actions.visible || this._quickCycling)
 				return Clutter.EVENT_PROPAGATE;
 			this._header.searchEntry.pinned = !this._header.searchEntry.pinned;
 			return Clutter.EVENT_STOP;
 		}
 		// Alt by itself filters pinned items. A second key reserves it for the chord.
-		this._pendingPinKey = 0;
 		if (!this._actions.visible && this._mode === 'clipboard' && !this._quickCycling &&
 			(key === Clutter.KEY_Alt_L || key === Clutter.KEY_Alt_R || key === Clutter.KEY_ISO_Level3_Shift) &&
 			this.ext.shortcutsManager?.getShortcutForKeyBinding(key, event.get_state()) === Shortcut.TogglePinnedSearch) {
-			this._pendingPinKey = key;
+			// The input method can replay Alt from the picker after Alt+1 has opened history.
+			if (!(event.get_flags() & Clutter.EventFlags.FLAG_INPUT_METHOD)) this._pendingPinKey = key;
 			return Clutter.EVENT_STOP;
 		}
+		this._pendingPinKey = 0;
 		const actions = event.has_control_modifier() && key === Clutter.KEY_k;
 		if (this._actions.visible) {
 			if (key === Clutter.KEY_Escape || actions) this._actions.dismiss();

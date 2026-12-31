@@ -83,16 +83,24 @@
   transition-duration: 110ms;
 }
 
-.spotlight-mode-button:hover .spotlight-mode-highlight,
-.spotlight-mode-button:focus .spotlight-mode-highlight {
+.spotlight-mode-button:hover .spotlight-mode-highlight {
   background-color: rgba(255,255,255,0.19);
   border-color: rgba(255,255,255,0.28);
 }
 
-.theme-light .spotlight-mode-button:hover .spotlight-mode-highlight,
-.theme-light .spotlight-mode-button:focus .spotlight-mode-highlight {
+.spotlight-mode-button:focus .spotlight-mode-highlight {
+  background-color: rgba(255,255,255,0.14);
+  border-color: rgba(255,255,255,0.65);
+}
+
+.theme-light .spotlight-mode-button:hover .spotlight-mode-highlight {
   background-color: rgba(0,0,0,0.13);
   border-color: rgba(0,0,0,0.18);
+}
+
+.theme-light .spotlight-mode-button:focus .spotlight-mode-highlight {
+  background-color: rgba(0,0,0,0.09);
+  border-color: rgba(0,0,0,0.55);
 }
 
 .spotlight-quick-modes .spotlight-mode-button:active .spotlight-mode-highlight {
@@ -154,6 +162,8 @@
   color: #99999f;
 }
 
+.theme-light .spotlight-composer .search-result-count { color: #565360; }
+
 .spotlight-composer .search-entry-button:checked,
 .spotlight-composer .search-entry-button:hover {
   background-color: rgba(128,128,128,0.3);
@@ -185,6 +195,7 @@
 
 .picker-toolbar .dialog-header-icon-button, .picker-toolbar .dialog-mode-switcher .dialog-mode-button {
   border-radius: 7px;
+  border: 1px solid transparent;
   padding: 5px 7px;
   min-width: 16px;
   min-height: 16px;
@@ -198,6 +209,16 @@
 
 .picker-toolbar StIcon {
   icon-size: 16px;
+}
+
+.picker-toolbar .dialog-header-icon-button,
+.picker-toolbar .dialog-mode-switcher .dialog-mode-button {
+  color: #bbb8c8;
+}
+
+.theme-light .picker-toolbar .dialog-header-icon-button,
+.theme-light .picker-toolbar .dialog-mode-switcher .dialog-mode-button {
+  color: #565360;
 }
 
 .clipboard-dialog.spotlight-embedded .emoji-picker {
@@ -220,10 +241,24 @@
   color: #5a5863;
 }
 
-.clipboard-dialog.spotlight-embedded .emoji-categories-bar .emoji-category-button:hover,
-.clipboard-dialog.spotlight-embedded .emoji-categories-bar .emoji-category-button:focus {
+.clipboard-dialog.spotlight-embedded .emoji-categories-bar .emoji-category-button:hover {
   background-color: rgba(155,150,170,0.19);
   box-shadow: none !important;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-categories-bar .emoji-category-button:focus,
+.clipboard-dialog.spotlight-embedded .picker-toolbar .dialog-mode-switcher .dialog-mode-button:focus,
+.clipboard-dialog.spotlight-embedded .picker-toolbar .dialog-header-icon-button:focus,
+.clipboard-dialog.spotlight-embedded .emoji-skin-tone-button:focus {
+  border: 1px solid rgba(255,255,255,0.65);
+  box-shadow: none !important;
+}
+
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-categories-bar .emoji-category-button:focus,
+.theme-light .clipboard-dialog.spotlight-embedded .picker-toolbar .dialog-mode-switcher .dialog-mode-button:focus,
+.theme-light .clipboard-dialog.spotlight-embedded .picker-toolbar .dialog-header-icon-button:focus,
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-skin-tone-button:focus {
+  border-color: rgba(0,0,0,0.55);
 }
 
 .clipboard-dialog.spotlight-embedded .emoji-picker .emoji-categories-bar .emoji-category-button:checked:checked,
@@ -237,6 +272,16 @@
 .theme-light .clipboard-dialog.spotlight-embedded .emoji-picker .emoji-categories-bar .emoji-category-button:checked:checked,
 .theme-light .clipboard-dialog.spotlight-embedded .picker-toolbar .dialog-mode-switcher .dialog-mode-button:checked:checked {
   color: #222126;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-picker .emoji-categories-bar .emoji-category-button:checked:checked:focus,
+.clipboard-dialog.spotlight-embedded .picker-toolbar .dialog-mode-switcher .dialog-mode-button:checked:checked:focus {
+  border-color: rgba(255,255,255,0.65);
+}
+
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-picker .emoji-categories-bar .emoji-category-button:checked:checked:focus,
+.theme-light .clipboard-dialog.spotlight-embedded .picker-toolbar .dialog-mode-switcher .dialog-mode-button:checked:checked:focus {
+  border-color: rgba(0,0,0,0.55);
 }
 
 .clipboard-dialog.spotlight-embedded .emoji-picker .emoji-grid-scroll {
@@ -254,6 +299,34 @@
   font-size: 22px;
   padding: 3px;
   min-height: 36px;
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-grid-scroll .emoji-cell:focus,
+.clipboard-dialog.spotlight-embedded .emoji-grid-scroll .kaomoji-cell:focus {
+  background-color: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.65);
+}
+
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-grid-scroll .emoji-cell:focus,
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-grid-scroll .kaomoji-cell:focus {
+  background-color: rgba(0,0,0,0.08);
+  border-color: rgba(0,0,0,0.55);
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-grid-scroll .emoji-cell.copied,
+.clipboard-dialog.spotlight-embedded .emoji-grid-scroll .kaomoji-cell.copied {
+  background-color: rgba(82,188,157,0.32);
+  border: 1px solid rgba(82,188,157,0.8);
+}
+
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-grid-scroll .emoji-cell.copied,
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-grid-scroll .kaomoji-cell.copied {
+  background-color: rgba(31,133,104,0.2);
+  border-color: rgba(31,133,104,0.8);
+}
+
+.clipboard-dialog.spotlight-embedded .emoji-grid-scroll .kaomoji-row {
+  spacing: 8px;
 }
 
 .clipboard-dialog.spotlight-embedded .clipboard-scroll-view .clipboard-item-list {
@@ -316,7 +389,27 @@
   color: #f5f5f7;
 }
 
-.clipboard-dialog.spotlight-embedded .clipboard-item .event-time { font-size: 11px; }
+.clipboard-dialog.spotlight-embedded .clipboard-item .event-time {
+  font-size: 11px;
+  color: #bbb8c8;
+}
+
+.theme-light .clipboard-dialog.spotlight-embedded .clipboard-item .event-time {
+  color: #565360;
+}
+
+.clipboard-dialog.spotlight-embedded .status-item .status-item-content {
+  color: #bbb8c8;
+}
+
+.theme-light .clipboard-dialog.spotlight-embedded .status-item .status-item-content {
+  color: #565360;
+}
+
+.clipboard-dialog.spotlight-embedded .status-item .status-item-description {
+  font-size: 12px;
+  font-weight: 400;
+}
 
 .theme-light .clipboard-dialog.spotlight-embedded .clipboard-item .clipboard-item-header .clipboard-item-title {
   color: #1d1d1f;
@@ -374,6 +467,14 @@
 .spotlight-embedded .group-item .clipboard-item-header-icon { color: #84acf2; }
 .history-File, .history-Files, .spotlight-embedded .file-item .clipboard-item-header-icon { color: #e67f8b; }
 .history-Character, .spotlight-embedded .character-item .clipboard-item-header-icon { color: #edbb69; }
+.theme-light .history-Image, .theme-light .spotlight-embedded .image-item .clipboard-item-header-icon { color: #a0442a; }
+.theme-light .history-Code, .theme-light .spotlight-embedded .code-item .clipboard-item-header-icon { color: #146952; }
+.theme-light .history-Text, .theme-light .history-Color, .theme-light .spotlight-embedded .text-item .clipboard-item-header-icon,
+.theme-light .spotlight-embedded .color-item .clipboard-item-header-icon { color: #7043a5; }
+.theme-light .history-Group, .theme-light .history-Link, .theme-light .spotlight-embedded .link-item .clipboard-item-header-icon,
+.theme-light .spotlight-embedded .group-item .clipboard-item-header-icon { color: #315b9f; }
+.theme-light .history-File, .theme-light .history-Files, .theme-light .spotlight-embedded .file-item .clipboard-item-header-icon { color: #9c3549; }
+.theme-light .history-Character, .theme-light .spotlight-embedded .character-item .clipboard-item-header-icon { color: #845306; }
 .spotlight-embedded .spotlight-header { border-bottom: 1px solid rgba(160,155,180,0.22); }
 .history-expanded .history-visual { background-color: rgba(20,19,27,0.25); }
 .history-expanded .history-code { background-color: transparent; }
@@ -383,13 +484,7 @@
   spacing: 5px;
   font-size: 12px;
 }
-.history-key {
-  padding: 2px 5px;
-  background-color: rgba(150,150,160,0.13);
-  border: 1px solid rgba(150,150,160,0.24);
-  border-radius: 5px;
-  font-size: 11px;
-}
+.theme-light .clipboard-dialog.spotlight-embedded .emoji-picker .emoji-picker-empty { color: #565360; }
 .history-button { padding: 4px; border-radius: 7px; }
 .history-shade { background-color: rgba(8,6,14,0.32); border-radius: 15px; }
 .history-menu {
@@ -413,7 +508,15 @@
   border-bottom: 1px solid rgba(155,150,170,0.23);
   border-radius: 0;
   margin-bottom: 6px;
+  color: #f6f5fa;
+  caret-color: #f6f5fa;
 }
+.history-menu .history-search StLabel.hint-text,
+.history-menu .history-search StIcon { color: #bbb8c8; }
+.theme-light .history-menu .history-search,
+.theme-light .history-menu .history-search:focus { color: #24212a; caret-color: #24212a; }
+.theme-light .history-menu .history-search StLabel.hint-text,
+.theme-light .history-menu .history-search StIcon { color: #565360; }
 .history-action { padding: 4px 14px 4px 9px; min-height: 26px; border-radius: 8px; }
 .history-action.separated { margin-top: 8px; }
 .history-action.destructive { color: #ffa6ac; }
@@ -451,12 +554,12 @@
 
 .spotlight-header StEntry StLabel.hint-text,
 .spotlight-container > StEntry StLabel.hint-text {
-  color: rgba(245, 245, 247, 0.35);
+  color: rgba(245, 245, 247, 0.65);
 }
 
 .spotlight-container.theme-light .spotlight-header StEntry StLabel.hint-text,
 .spotlight-container.theme-light > StEntry StLabel.hint-text {
-  color: rgba(29, 29, 31, 0.35);
+  color: rgba(29, 29, 31, 0.68);
 }
 
 .spotlight-header StEntry StIcon,
@@ -580,7 +683,7 @@
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.8px;
   padding: 6px 12px 2px 12px;
 }
 
@@ -677,7 +780,8 @@
 }
 
 .spotlight-container StScrollBar StBin#trough {
-  background-color: transparent;
+  background-color: rgba(0,0,0,0.10);
+  border-radius: 999px;
 }
 
 .spotlight-container StScrollBar .vhandle,

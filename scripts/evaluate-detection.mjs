@@ -7,8 +7,9 @@ import {join, resolve} from 'node:path';
 import {createInterface} from 'node:readline';
 import {examples as fixtures} from './detection-fixtures.mjs';
 import {examples as extraCases} from './detection-extra.mjs';
+import {examples as validation} from './detection-validation.mjs';
 
-const examples = [...fixtures, ...extraCases];
+const examples = [...fixtures, ...extraCases, ...validation];
 
 const [oldDir, newDir, ...extra] = process.argv.slice(2);
 if (!oldDir || !newDir || extra.length) {

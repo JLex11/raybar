@@ -9,6 +9,8 @@ const rules: Rule[] = [
 	[
 		'bash',
 		[
+			[/^[ \t]*(?:(?:if|elif|while)\s+\[|(?:for|while)\s+.+;\s*do\b)/m, 8],
+			[/^[ \t]*(?:(?:tar|grep|sed|awk)\s+-\S+|chmod\s+[ugoa]*[+-][rwx]+|docker\s+(?:compose|run|build|exec|pull)\s+\S+)/m, 6],
 			[/^#!.*\b(?:ba|z|da)?sh\b/m, 7],
 			[
 				/^\s*(?:sudo\s+(?:-\S+\s+)*[\w./-]+\b|(?:apt|apt-get|dnf)\s+(?:update|upgrade|install|remove|autoremove|search|list)\b|git\s+(?:clone|status|diff|checkout|switch|add|commit|log|fetch|pull|push)\b|(?:npm|pnpm|yarn)\s+(?:install|add|run|test|build|exec)\b|(?:curl|wget)\s+(?:-\S+|https?:\/\/)|(?:ls|find|mkdir|rm|chmod|chown)\s+(?:-\S+|[.~/])|cd\s+[.~/]|(?:echo|printf)\s+['"]|export\s+\w+=|set\s+-[euxo]+\b)/m,
@@ -51,8 +53,8 @@ const rules: Rule[] = [
 	[
 		'css',
 		[
-			[/(?:@media\b[^{}]*\{\s*[.#][\w-]+|[.#][\w-]+:[\w-]+)\s*\{\s*[\w-]+\s*:/, 6],
-			[/(?:^|\})\s*(?:[.#][\w-]+|html|body|button|div|span|input|:[\w-]+)\s*\{\s*[\w-]+\s*:/m, 6],
+			[/^@(?:keyframes|font-face|supports)\b[^{]*\{/m, 7],
+			[/(?:^|\}|@media\b[^{}]*\{)\s*(?:[.#:][\w-]+|html|body|main|button|div|span|input|a|section|header|footer)(?:[ \t]*[>+~][ \t]*[.#]?[\w-]+|:{1,2}[\w-]+)?\s*\{\s*[\w-]+\s*:/m, 6],
 			[/\b(?:color|margin|padding|display|background(?:-color)?)\s*:\s*[^;{}]+[;}]/, 2],
 		],
 	],
@@ -67,6 +69,7 @@ const rules: Rule[] = [
 	[
 		'go',
 		[
+			[/\bfmt\.(?:Print(?:f|ln)?|Errorf|Sprintf)\(/, 6],
 			[/\btype\s+\w+\s+(?:struct|interface)\s*\{/, 7],
 			[/^\s*package\s+\w+\s*$/m, 4],
 			[/\bfunc\s+(?:\([^\n)]*\)\s*)?\w+\s*\(/, 7],
@@ -84,6 +87,7 @@ const rules: Rule[] = [
 	[
 		'xml',
 		[
+			[/^<!--[\s\S]*?-->\s*<[a-z][\w:-]*\b/i, 7],
 			[
 				/^\s*(?:<!doctype\s+html\b|<\?xml\b|<([a-z][\w:-]*)\b[^>]*>[\s\S]*<\/\1\s*>|<[a-z][\w:-]*\b[^>]*\/>)/i,
 				7,
@@ -103,6 +107,7 @@ const rules: Rule[] = [
 	[
 		'javascript',
 		[
+			[/\b(?:document\.addEventListener|Promise\.(?:all|resolve|reject|race|allSettled))\s*\(|\bthis\.#\w+/, 6],
 			[/\b(?:const|let|var)\s+(?:[\w$]+|\{[^}]+\}|\[[^\]]+\])\s*=/, 5],
 			[/\b(?:async\s+)?function\s*[\w$]*\s*\(|\bconsole\.(?:log|warn|error)\s*\(/, 6],
 			[/^\s*import\s+[^\n]*['"][^'"\n]+['"]\s*;?\s*$/m, 6],
@@ -180,6 +185,8 @@ const rules: Rule[] = [
 	[
 		'python',
 		[
+			[/^[ \t]*(?:except\s+[\w.]+(?:\s+as\s+\w+)?|with\s+.+\s+as\s+\w+|for\s+[\w, ]+\s+in\s+.+|if\s+__name__\s*==\s*['"]__main__['"]):[ \t]*$/m, 7],
+			[/\[[^\]\n]+[ \t]for\s+\w+\s+in\s+[^\]\n]+\]/, 6],
 			[
 				/^\s*(?:(?:async\s+)?def\s+\w+\([^)]*\)\s*(?:->[^:\n]+)?\s*:|class\s+\w+(?:\([^)]*\))?\s*:|from\s+[\w.]+\s+import\s+[\w*])/m,
 				7,
@@ -211,8 +218,8 @@ const rules: Rule[] = [
 		[
 			[/\bpub\s+(?:struct|enum|trait|mod)\s+\w+|#\[(?:derive|cfg|allow)\(/, 8],
 			[/\blet\s+\w+\s*=\s*(?:std|crate|super)::/, 8],
-			[/\b(?:pub\s+)?(?:async\s+)?fn\s+\w+\s*\(/, 7],
-			[/\b(?:impl\s+\w+|use\s+(?:std|crate|super)::|let\s+mut\s+\w+)/, 6],
+			[/\b(?:pub\s+)?(?:async\s+)?fn\s+\w+(?:<[^>\n]+>)?\s*\(/, 7],
+			[/\b(?:impl\s+\w+|(?:use|match)\s+(?:std|crate|super)::|let\s+mut\s+\w+|let\s+\w+:\s*(?:Vec|Option|Result)<)/, 8],
 			[/\b(?:println!|vec!|Some\(|None\b)/, 3],
 		],
 	],
@@ -227,6 +234,8 @@ const rules: Rule[] = [
 	[
 		'sql',
 		[
+			[/^(?:WITH\s+\w+\s+AS\s*\(\s*SELECT\b|CREATE\s+(?:UNIQUE\s+)?INDEX\b|DROP\s+(?:INDEX|TABLE|VIEW)\s+\w+)/i, 7],
+			[/^SELECT\b[^;]*\b(?:COUNT|SUM|MAX|MIN|AVG)\s*\([^)]*\)[^;]*\bFROM\s+\w+/i, 7],
 			[
 				/^\s*(?:SELECT\s+(?:\*|[\w."`]+(?:\s*,\s*[\w."`]+)*)\s+FROM\s+[\w."`]+|(?:INSERT\s+INTO|DELETE\s+FROM|CREATE\s+TABLE|ALTER\s+TABLE)\s+[\w."`]+|UPDATE\s+[\w."`]+\s+SET\s+\w+\s*=)/im,
 				4,
@@ -252,11 +261,12 @@ const rules: Rule[] = [
 	[
 		'typescript',
 		[
+			[/\bfunction\s+\w+\s*\(\s*\w+\s*:\s*\w+|\.\w+<[A-Z]\w*>\s*\(/, 8],
 			[/\b(?:function\s+\w+<[^>\n]+>\s*\(|(?:private|protected|public)\s+\w+\??:\s*[\w$]+|enum\s+\w+\s*\{\s*\w+\s*=\s*['"])/, 8],
 			[/\b(?:const|let|var)\s+\w+\s*:\s*\{[^}]*\}\s*=/, 8],
 			[/\(\s*\w+\s*:\s*[\w<>\[\]|]+[^)\n]*\)\s*(?::\s*[\w<>\[\]|]+\s*)?=>/, 9],
 			[/\b(?:export\s+)?(?:interface\s+\w+[^\n]*\{|type\s+\w+(?:<[^>]+>)?\s*=)/, 7],
-			[/\b(?:const|let|var)\s+\w+\s*:\s*[\w<>{}\[\]|]+\s*=/, 6],
+			[/\b(?:const|let|var)\s+\w+\s*:\s*(?:readonly\s+)?[\w<>{}\[\]|]+\s*=/, 6],
 			[/\b(?:as\s+const|implements\s+\w+|readonly\s+\w+\s*:)/, 4],
 		],
 	],

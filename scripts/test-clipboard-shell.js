@@ -437,6 +437,17 @@ export async function run() {
     if (top._selectionBadge?.text !== '3')
         throw new Error('Restoring a row lost its batch badge');
     top.setSelectionIndex(0);
+    const imageRow = rows._items.get(examples.find(example => example.type === 'Image').id);
+    await waitFor(() => imageRow._header?._headerIcon.gicon?.get_file?.().get_uri() === image,
+        'Image thumbnail did not return after scrolling');
+    const previousWidth = popup.width;
+    popup.set_width(previousWidth - 40);
+    popup.syncPanelWidth(previousWidth - 40);
+    await sleep(100);
+    if (!top.child || Math.abs(adjustment.upper - upper) > 1)
+        throw new Error('Resizing a history page changed the single-line row heights');
+    popup.set_width(previousWidth);
+    popup.syncPanelWidth(previousWidth);
     for (const example of older)
         rows.removeEntry(example);
     for (const [index, example] of examples.entries()) {

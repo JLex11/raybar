@@ -24,6 +24,7 @@ const INITIAL_RENDER_LIMIT = 16;
 const RENDER_BATCH_SIZE = 8;
 const INCREMENTAL_STEP_SIZE = 4;
 const MAX_CACHED_ACTORS = 60;
+const THUMBNAIL_SETTLE_MS = 140;
 
 @registerClass({
 	Signals: {
@@ -45,6 +46,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	private _targetRenderLimit: number = INITIAL_RENDER_LIMIT;
 	private _incrementalIdleId: number = 0;
 	private _viewportIdleId = 0;
+	private _thumbnailId = 0;
+	private _hasImageRows = false;
 	private _searchSeq: number = 0;
 	private _pendingSearch: Promise<void> | null = null;
 	private _hasMore: boolean = false;
@@ -339,6 +342,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	private syncRenderedItemsPass(): void {
+		this._hasImageRows = false;
 		let shown = 0;
 		let matchedCount = 0;
 		let hasMore = false;
@@ -363,6 +367,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 				}
 
 				if (!item.visible) item.visible = true;
+				if (entry.type === ItemType.Image) this._hasImageRows = true;
 				if (this._renderLimit <= INITIAL_RENDER_LIMIT) item.restoreContent();
 				item.setResultSnippet(this.getSnippetForEntry(entry));
 				item.setSelectionIndex(this._selectionIndexProvider?.(entry.id) ?? 0);
@@ -388,12 +393,31 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	public queueViewportUpdate(): void {
-		if (this._viewportIdleId || !this.mapped || this._renderLimit <= INITIAL_RENDER_LIMIT) return;
+		if (!this.mapped) return;
+		// St can decode a full screenshot for a small icon. Skip rows crossed during a fast scroll.
+		if (this._hasImageRows) {
+			if (this._thumbnailId) GLib.source_remove(this._thumbnailId);
+			this._thumbnailId = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, THUMBNAIL_SETTLE_MS, () => {
+				this._thumbnailId = 0;
+				this.showVisibleThumbnails();
+				return GLib.SOURCE_REMOVE;
+			});
+		}
+		if (this._viewportIdleId || this._renderLimit <= INITIAL_RENDER_LIMIT) return;
 		this._viewportIdleId = GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
 			this._viewportIdleId = 0;
 			this.updateViewport();
 			return GLib.SOURCE_REMOVE;
 		});
+	}
+
+	private showVisibleThumbnails(): void {
+		const { value, page_size: page } = this.vadjustment;
+		for (const row of this._items.values()) {
+			if (row.entry.type !== ItemType.Image || !row.visible || !row.has_allocation()) continue;
+			const { y1, y2 } = row.get_allocation_box();
+			if (y2 > value && y1 < value + page) row.showThumbnail();
+		}
 	}
 
 	private updateViewport(): void {
@@ -416,6 +440,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	private cancelViewportUpdate(): void {
+		if (this._thumbnailId) GLib.source_remove(this._thumbnailId);
+		this._thumbnailId = 0;
 		if (!this._viewportIdleId) return;
 		GLib.source_remove(this._viewportIdleId);
 		this._viewportIdleId = 0;
@@ -466,6 +492,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 
 	public clearItems(): void {
 		this.cancelIncrementalLoad();
+		this.cancelViewportUpdate();
+		this._hasImageRows = false;
 		let focus = false;
 		for (const entry of this._entries) {
 			entry.disconnectObject(this);
@@ -778,6 +806,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		this.vadjustment.value = 0;
 
 		super.vfunc_map();
+		this.queueViewportUpdate();
 	}
 
 	override vfunc_unmap(): void {

@@ -408,9 +408,12 @@ export class ImagePreview extends ContentPreview {
 			return;
 		}
 
-		this.loadImage(ext, image, imageBox).catch((error: unknown) => {
-			if (!this._cancellable.is_cancelled()) ext.logger.error(error);
-		});
+		// Rapid keyboard navigation can replace the selection before it is ever painted.
+		runWhenScrollSettled(() => {
+			this.loadImage(ext, image, imageBox).catch((error: unknown) => {
+				if (!this._cancellable.is_cancelled()) ext.logger.error(error);
+			});
+		}, this._cancellable);
 	}
 
 	private showMissingImage(ext: ClipboardService): void {

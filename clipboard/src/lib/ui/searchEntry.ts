@@ -506,11 +506,11 @@ export class SearchEntry extends St.Entry {
 		);
 	}
 
-	public setPickerMode(active: boolean, hintText?: string): void {
+	public setPickerMode(active: boolean, hintText: string): void {
 		this._pickerMode = active;
 		this._itemButton.visible = !active;
 		this._pinButton.visible = !active;
-		this.hint_text = active ? (hintText ?? _('Search emojis…')) : _('Type to search');
+		this.hint_text = hintText;
 		this.updateResultCountUi();
 	}
 

@@ -37,7 +37,7 @@ export class ClipboardItem extends St.Button {
 
 	protected readonly _wrapper: St.Widget;
 	private readonly _box: St.Widget;
-	private readonly _selectionBadge: St.Label;
+	private _selectionBadge: St.Label | null = null;
 	private readonly _header: ClipboardItemHeader;
 
 	constructor(
@@ -69,16 +69,6 @@ export class ClipboardItem extends St.Button {
 			layout_manager: new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL }),
 		});
 		this._wrapper.add_child(this._box);
-
-		this._selectionBadge = new St.Label({
-			style_class: 'clipboard-item-selection-badge',
-			x_align: Clutter.ActorAlign.END,
-			y_align: Clutter.ActorAlign.START,
-			x_expand: true,
-			y_expand: true,
-			visible: false,
-		});
-		this._wrapper.add_child(this._selectionBadge);
 
 		this._header = new ClipboardItemHeader(ext, icon, title);
 		this._box.add_child(this._header);
@@ -129,10 +119,20 @@ export class ClipboardItem extends St.Button {
 
 	public setSelectionIndex(index: number): void {
 		if (index > 0) {
+			if (!this._selectionBadge) {
+				this._selectionBadge = new St.Label({
+					style_class: 'clipboard-item-selection-badge',
+					x_align: Clutter.ActorAlign.END,
+					y_align: Clutter.ActorAlign.START,
+					x_expand: true,
+					y_expand: true,
+				});
+				this._wrapper.add_child(this._selectionBadge);
+			}
 			this._selectionBadge.text = String(index);
 			this._selectionBadge.visible = true;
 			this.add_style_class_name('batch-selected');
-		} else {
+		} else if (this._selectionBadge?.visible) {
 			this._selectionBadge.visible = false;
 			this.remove_style_class_name('batch-selected');
 		}

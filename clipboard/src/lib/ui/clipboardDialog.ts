@@ -121,9 +121,6 @@ class ClipboardDialogHeader extends St.Widget {
 	readonly filters = new St.Button({ style_class: 'spotlight-filter', can_focus: true, toggle_mode: true });
 	readonly toolbar = new St.BoxLayout({ style_class: 'spotlight-action-bar picker-toolbar', visible: false });
 	readonly status = new St.Label({ style_class: 'spotlight-action-status', x_expand: true, y_align: Clutter.ActorAlign.CENTER });
-	private readonly _hint = new St.Label({ style_class: 'spotlight-action-hint-label', y_align: Clutter.ActorAlign.CENTER });
-	private readonly _modifier = new St.Label({ style_class: 'spotlight-kbd', y_align: Clutter.ActorAlign.CENTER });
-	private readonly _key = new St.Label({ style_class: 'spotlight-kbd', y_align: Clutter.ActorAlign.CENTER });
 
 	public readonly searchEntry: SearchEntry;
 
@@ -218,9 +215,9 @@ class ClipboardDialogHeader extends St.Widget {
 		this.filters.connect('notify::checked', () => this.updateChips());
 		this.toolbar.add_child(this.status);
 		const hints = new St.BoxLayout({ style_class: 'spotlight-action-hint' });
-		hints.add_child(this._hint);
-		hints.add_child(this._modifier);
-		hints.add_child(this._key);
+		hints.add_child(new St.Label({ text: _('Copy'), style_class: 'spotlight-action-hint-label', y_align: Clutter.ActorAlign.CENTER }));
+		for (const text of ['Shift', '↵'])
+			hints.add_child(new St.Label({ text, style_class: 'spotlight-kbd', y_align: Clutter.ActorAlign.CENTER }));
 		this.toolbar.add_child(hints);
 		this._settingsButton.accessible_name = _('Settings');
 		this._incognitoButton.accessible_name = _('Incognito');
@@ -279,19 +276,14 @@ class ClipboardDialogHeader extends St.Widget {
 		if (this.filters.visible) this.filters.label = _(this.searchEntry.type || 'All') + '  ▾';
 		else this._pickerIcon.gicon = outlineIcon(this.ext, mode === 'emoji' ? 'smile' : 'scan-face');
 		this._pickerIcon.visible = mode !== 'clipboard';
-		this.status.text = mode === 'clipboard' ? _('Clipboard') : mode === 'emoji' ? _('Emojis') : _('Kaomojis');
-		this.setSection(_('Recent'));
-		this._hint.text = mode === 'clipboard' ? _('Preview') : _('Copy');
-		this._modifier.text = mode === 'clipboard' ? 'Ctrl' : 'Shift';
-		this._key.text = mode === 'clipboard' ? 'P' : '↵';
+		if (mode !== 'clipboard') this.status.text = mode === 'emoji' ? _('Emojis') : _('Kaomojis');
 		this._clipboardModeButton.checked = mode === 'clipboard';
 		this._emojiModeButton.checked = mode === 'emoji';
 		this._kaomojiModeButton.checked = mode === 'kaomoji';
 		this._clearButton.visible = mode === 'clipboard' && this._settingsButton.visible;
 
 		if (mode === 'clipboard') {
-			this.searchEntry.setPickerMode(false);
-			this.searchEntry.hint_text = _('Search clipboard history…');
+			this.searchEntry.setPickerMode(false, _('Search clipboard history…'));
 			this.updateChips();
 		} else {
 			const hint = mode === 'emoji' ? _('Search emojis (EN/ES)…') : _('Search kaomojis (EN/ES)…');
@@ -691,7 +683,10 @@ export class ClipboardDialog extends Clutter.Actor {
 				if (this._mode !== 'clipboard' || this._emojiPickerView) return;
 				this._pickerPrepareIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
 					this._pickerPrepareIdleId = 0;
-					if (this.opened && this._mode === 'clipboard') this.prepareEmojiPicker();
+					if (this.opened && this._mode === 'clipboard' && !this._emojiPickerView) {
+						// Resolve the category bar's theme and icon sizes before the first switch.
+						this.prepareEmojiPicker().get_preferred_height(this._bodyContainer.width);
+					}
 					return GLib.SOURCE_REMOVE;
 				});
 			},

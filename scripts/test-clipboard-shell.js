@@ -324,6 +324,12 @@ export async function run() {
     const row = rows._items.get(examples[5].id);
     if (row._header._controls)
         throw new Error('Hidden row controls were built before hover');
+    row.setSelectionIndex(2);
+    if (!row._selectionBadge?.visible || row._selectionBadge.text !== '2')
+        throw new Error('Missing batch selection badge');
+    row.setSelectionIndex(0);
+    if (row._selectionBadge.visible)
+        throw new Error('Batch badge remained after deselection');
     row.set_hover(true);
     const controls = row._header._controls;
     if (!controls?.menu.visible || !controls.remove.visible || !controls.pin.visible)

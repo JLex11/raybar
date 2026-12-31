@@ -15,7 +15,11 @@ export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME=
 bash scripts/install.sh
 runtime="$HOME/.local/share/gnome-shell/extensions/spotlight@nin"
 export TEST_WORKER="$runtime/worker/worker.js"
-if [[ "${TEST_HIGHLIGHTER:-highlight}" != highlight ]]; then
+if [[ "${TEST_HIGHLIGHTER:-highlight}" == prism-standalone ]]; then
+    test ! -e "$runtime/worker/classic.js"
+    test ! -e "$runtime/worker/highlight.js.LICENSE"
+    gjs -m scripts/test-prism.mjs --standalone "$TEST_WORKER"
+elif [[ "${TEST_HIGHLIGHTER:-highlight}" != highlight ]]; then
     gjs -m scripts/test-prism.mjs "$TEST_WORKER"
 fi
 if [[ "${TEST_NATIVE:-0}" == 1 ]]; then

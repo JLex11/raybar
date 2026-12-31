@@ -81,15 +81,7 @@ function render(code: string, id: string, light: boolean) {
 		`<span ${attributes(type, light)}>`);
 }
 
-export async function detectLanguage(code: string) {
-	return (await import('./classic.js')).detectLanguage(code);
-}
-
-export async function highlightCode(code: string, language: string | null, light: boolean) {
-	// Preserve automatic scoring, unknown languages and aliases in the reference engine.
-	if (!language || !Object.hasOwn(languages, language) || code.includes('\u00a0'))
-		return (await import('./classic.js')).highlightCode(code, language, light);
-
+export function highlightKnown(code: string, language: string, light: boolean) {
 	return cachedHighlight(code, language, light, () => {
 		const id = prepare(languages[language], code);
 		const cmdColor = light ? Colors.blue_6 : Colors.blue_1;
@@ -106,4 +98,16 @@ export async function highlightCode(code: string, language: string | null, light
 		}
 		return { markup, language: null };
 	});
+}
+
+export function evidence(code: string, language: string) {
+	const id = prepare(languages[language], code);
+	const kinds = new Set<string>();
+	for (const token of tokenize(code, id)) {
+		if (typeof token === 'string' || Array.isArray(token)) continue;
+		if (['keyword', 'builtin', 'class-name', 'directive', 'property', 'tag', 'selector',
+			'atrule', 'key', 'function', 'macro', 'important'].includes(token.type))
+			kinds.add(token.type);
+	}
+	return Math.min(2, kinds.size);
 }

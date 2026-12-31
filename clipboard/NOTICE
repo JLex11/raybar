@@ -5,7 +5,7 @@ Spotlight integration and modifications, December 2026.
 
 Translation credits are retained in resources/po. The bundled QR encoder
 retains Project Nayuki's MIT license. GNOME Shell Sass sources carry their
-own COPYING file. The build includes the highlight.js license with the worker.
+own COPYING file. The worker includes the licenses of its syntax engines.
 Emoji data is distributed with the emojibase-data and Unicode licenses.
 
 The clipboard service starts a separate GJS process for SQLite queries,

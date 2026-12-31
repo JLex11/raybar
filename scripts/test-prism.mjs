@@ -49,6 +49,18 @@ const cases = [
     ['plaintext', '<span weight="bold">injected</span> &amp;'],
     ['python', 'x = 42\n# \" < > & 🐶'],
 ];
+const standalone = ARGV[0] === '--standalone';
+if (standalone) {
+    ARGV.shift();
+    cases.push(
+        ['js', 'const x = "<b> &</b>";'],
+        ['C#', 'public class Example {}'],
+        ['py', 'def greet(): return "Hello"'],
+        [null, 'fn greet() { println!("Hello"); }'],
+        ['unknown', 'const x = 1;'],
+        ['constructor', 'plain <span> & "test"'],
+    );
+}
 const requests = cases.flatMap(([language, code]) => [false, true].map(light =>
     ({op: 'hljs.highlight', params: {language, code, light}})));
 const input = requests.map((r, id) => JSON.stringify({...r, id: id + 1}) + '\n').join('');
@@ -64,7 +76,10 @@ function verify(path) {
         if (error || id !== i + 1) throw Error(language + ' ' + error);
         const [ok, attrs, plain] = Pango.parse_markup(result.markup, -1, '');
         if (!ok || plain !== code) throw Error('Text changed in ' + language + ' ' + result.markup);
-        if (language !== 'plaintext' && !result.markup.includes('<span'))
+        if (language === null && result.language?.id !== 'rust') throw Error('Automatic Rust detection failed');
+        if (language === 'unknown' && result.language?.id !== 'javascript') throw Error('Unknown ID fallback failed');
+        if (language === 'constructor' && result.language !== null) throw Error('Unexpected inherited language');
+        if (!['plaintext', 'constructor'].includes(language) && !result.markup.includes('<span'))
             throw Error('No highlighting for ' + language);
         return attrs.to_string();
     });

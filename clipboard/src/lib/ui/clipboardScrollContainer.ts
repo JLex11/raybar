@@ -147,9 +147,13 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	public scrollToChild(child: Clutter.Actor, animate: boolean = true): void {
 		if (child.get_parent() !== this) return;
 
-		const box = child.get_allocation_box();
 		const adjustment = this.vadjustment;
-		const value = box.y1 + box.get_height() * 0.5 - adjustment.page_size * 0.5;
+		// Reading the allocation of a newly inserted row can force layout before paint.
+		let value = adjustment.lower;
+		if (child !== this.firstResult) {
+			const box = child.get_allocation_box();
+			value = box.y1 + box.get_height() * 0.5 - adjustment.page_size * 0.5;
+		}
 
 		if (animate) {
 			adjustment.ease(value, { duration: 150, mode: Clutter.AnimationMode.EASE_OUT_QUAD });

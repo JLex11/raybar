@@ -23,7 +23,7 @@ class TimeLabel extends St.Label {
 			style_class: 'event-time',
 			y_expand: true,
 			x_align: Clutter.ActorAlign.START,
-			y_align: Clutter.ActorAlign.END,
+			y_align: Clutter.ActorAlign.CENTER,
 		});
 
 		this.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
@@ -97,7 +97,8 @@ export class ClipboardItemHeader extends St.BoxLayout {
 	private _active: ActiveState = ActiveState.None;
 	private _customTitle: string = '';
 	private _defaultTitle: string = '';
-	private _summary: string | null = null;
+	private _summary: string = '';
+	private _pinned = false;
 	private _isEditing: boolean = false;
 	private _hasVisibleControls: boolean = false;
 
@@ -107,15 +108,12 @@ export class ClipboardItemHeader extends St.BoxLayout {
 	private readonly _headerTitle: St.Label;
 	private _titleEntry: St.Entry | null = null;
 	private readonly _timeLabel: TimeLabel;
-	public buttons: St.BoxLayout;
-	private readonly _deleteButton: St.Button;
-	private readonly _menuButton: St.Button;
-	private readonly _pinButton: St.Button;
-	private readonly _tagIcon: St.Bin;
+	private readonly buttons: St.BoxLayout;
+	private _controls: { menu: St.Button; remove: St.Button; pin: St.Button; tag: St.Bin } | null = null;
 	private _clickCount: number = 0;
 	private _lastClickTime: number = 0;
 
-	constructor(ext: Extension, icon: Icon, title: string) {
+	constructor(private ext: Extension, icon: Icon, title: string) {
 		super({
 			style_class: 'clipboard-item-header',
 			y_align: Clutter.ActorAlign.START,
@@ -143,9 +141,9 @@ export class ClipboardItemHeader extends St.BoxLayout {
 		this._headerTitle = new St.Label({
 			style_class: 'clipboard-item-title',
 			text: title,
-			y_align: Clutter.ActorAlign.END,
+			y_align: Clutter.ActorAlign.CENTER,
 			min_width: 0,
-			reactive: true,
+			x_expand: true,
 		});
 		this._headerTitle.clutter_text.ellipsize = Pango.EllipsizeMode.END;
 		this._headerContent.add_child(this._headerTitle);
@@ -187,44 +185,47 @@ export class ClipboardItemHeader extends St.BoxLayout {
 			style_class: 'clipboard-item-header-buttons',
 			x_align: Clutter.ActorAlign.END,
 			y_align: Clutter.ActorAlign.CENTER,
-			x_expand: true,
+			x_expand: false,
 		});
 		this.add_child(this.buttons);
+	}
 
-		this._menuButton = new St.Button({
+	private createControls() {
+		const { ext } = this;
+		const menu = new St.Button({
 			style_class: 'clipboard-item-header-button menu-button',
 			y_align: Clutter.ActorAlign.CENTER,
 			child: new St.Icon({ gicon: loadIcon(ext, Icon.ViewMore) }),
 		});
-		this._menuButton.connect('clicked', () => this.emit('open-menu'));
-		this.buttons.add_child(this._menuButton);
+		menu.connect('clicked', () => this.emit('open-menu'));
+		this.buttons.add_child(menu);
 
-		this._deleteButton = new St.Button({
+		const remove = new St.Button({
 			style_class: 'clipboard-item-header-button',
 			y_align: Clutter.ActorAlign.CENTER,
 			child: new St.Icon({ gicon: loadIcon(ext, Icon.Delete) }),
 		});
-		this._deleteButton.connect('clicked', () => this.emit('delete'));
-		this.buttons.add_child(this._deleteButton);
+		remove.connect('clicked', () => this.emit('delete'));
+		this.buttons.add_child(remove);
 
-		this._pinButton = new St.Button({
+		const pin = new St.Button({
 			style_class: 'clipboard-item-header-button',
 			y_align: Clutter.ActorAlign.CENTER,
 			toggle_mode: true,
 			child: new St.Icon({ gicon: loadIcon(ext, Icon.Pin) }),
 		});
-		this.buttons.add_child(this._pinButton);
+		this.buttons.add_child(pin);
 
-		this._tagIcon = new St.Bin({
+		const tag = new St.Bin({
 			style_class: 'clipboard-item-tag-button',
 			y_align: Clutter.ActorAlign.CENTER,
 			visible: false,
 			child: new St.Icon({ gicon: loadIcon(ext, Icon.Tag) }),
 		});
-		this.buttons.add_child(this._tagIcon);
+		this.buttons.add_child(tag);
 
-		// Bind properties
-		this.bind_property('pinned', this._pinButton, 'checked', GObject.BindingFlags.BIDIRECTIONAL);
+		this.bind_property('pinned', pin, 'checked', GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE);
+		return { menu, remove, pin, tag };
 	}
 
 	get hasVisibleControls() {
@@ -236,11 +237,12 @@ export class ClipboardItemHeader extends St.BoxLayout {
 	}
 
 	get pinned() {
-		return this._pinButton.checked;
+		return this._pinned;
 	}
 
 	set pinned(pinned) {
-		this._pinButton.checked = pinned;
+		if (this._pinned === pinned) return;
+		this._pinned = pinned;
 		this.updateHeaderControls();
 		this.notify('pinned');
 	}
@@ -259,6 +261,7 @@ export class ClipboardItemHeader extends St.BoxLayout {
 	}
 
 	set forceDelete(forceDelete) {
+		if (this._forceDelete === forceDelete) return;
 		this._forceDelete = forceDelete;
 		this.updateHeaderControls();
 		this.notify('force-delete');
@@ -269,6 +272,7 @@ export class ClipboardItemHeader extends St.BoxLayout {
 	}
 
 	set protectPinned(protectPinned) {
+		if (this._protectPinned === protectPinned) return;
 		this._protectPinned = protectPinned;
 		this.updateHeaderControls();
 		this.notify('protect-pinned');
@@ -279,6 +283,7 @@ export class ClipboardItemHeader extends St.BoxLayout {
 	}
 
 	set protectTagged(protectTagged) {
+		if (this._protectTagged === protectTagged) return;
 		this._protectTagged = protectTagged;
 		this.updateHeaderControls();
 		this.notify('protect-tagged');
@@ -313,6 +318,7 @@ export class ClipboardItemHeader extends St.BoxLayout {
 	}
 
 	set controlsVisibility(controlsVisibility) {
+		if (this._controlsVisibility === controlsVisibility) return;
 		this._controlsVisibility = controlsVisibility;
 		this.updateHeaderControls();
 		this.notify('controls-visibility');
@@ -337,6 +343,7 @@ export class ClipboardItemHeader extends St.BoxLayout {
 	}
 
 	set active(active) {
+		if (this._active === active) return;
 		this._active = active;
 		this.updateHeaderControls();
 		this.notify('active');
@@ -432,16 +439,11 @@ export class ClipboardItemHeader extends St.BoxLayout {
 		this.emit('editing-finished');
 	}
 
-	setSummary(text: string | null, thumbnail?: Gio.Icon, color?: string) {
+	setSummary(text: string, thumbnail?: Gio.Icon, color?: string) {
 		this._summary = text;
 		this._headerIcon.gicon = thumbnail ?? this._typeIcon;
 		this._headerIcon.style = color && /^#[0-9a-f]{6,8}$/i.test(color)
 			? `background-color: ${color.slice(0, 7)}; color: transparent; border-radius: 4px;` : null;
-		this._timeLabel.y_align = text === null ? Clutter.ActorAlign.END : Clutter.ActorAlign.CENTER;
-		this._headerTitle.reactive = text === null;
-		this._headerTitle.x_expand = text !== null;
-		this._headerTitle.y_align = text === null ? Clutter.ActorAlign.END : Clutter.ActorAlign.CENTER;
-		this.buttons.x_expand = text === null;
 		this.updateTitleDisplay();
 		this.updateHeaderControls();
 	}
@@ -453,33 +455,27 @@ export class ClipboardItemHeader extends St.BoxLayout {
 		} else {
 			this._headerTitle.show();
 			this._headerTitle.text = this.customTitle || this._summary || this._defaultTitle;
-			this._timeLabel.visible = this._summary !== null || this.customTitle === '';
+			this._timeLabel.show();
 		}
 	}
 
 	private updateHeaderControls() {
-		let visible = true;
-		if (this._isEditing) {
-			visible = false;
-		} else if (this._controlsVisibility === HeaderControlsVisibility.VisibleOnHover) {
-			visible = this.active !== ActiveState.None;
-		} else if (this._controlsVisibility === HeaderControlsVisibility.Hidden) {
-			visible = false;
-		}
-
-		if (this._summary !== null && !(this.active & ActiveState.Hover)) visible = false;
+		const visible = !this._isEditing && this._controlsVisibility !== HeaderControlsVisibility.Hidden &&
+			!!(this.active & ActiveState.Hover);
+		if (!this._controls && !visible && !this.pinned && !this._tag) return;
+		this._controls ??= this.createControls();
+		const { menu, remove, pin, tag } = this._controls;
 		let deleteVisible = true;
 		if (((this._protectPinned && this.pinned) || (this._protectTagged && this.tag)) && !this._forceDelete) {
 			deleteVisible = false;
 		}
 
-		this._pinButton.visible = visible || this.pinned;
-		this._menuButton.visible = visible;
-		this._deleteButton.visible = visible && deleteVisible;
-		this._tagIcon.visible = this._tag !== null && !this._pinButton.visible;
+		pin.visible = visible || this.pinned;
+		menu.visible = visible;
+		remove.visible = visible && deleteVisible;
+		tag.visible = this._tag !== null && !pin.visible;
 
-		const hasVisibleControls =
-			this._pinButton.visible || this._menuButton.visible || this._deleteButton.visible || this._tagIcon.visible;
+		const hasVisibleControls = pin.visible || menu.visible || tag.visible;
 		if (this._hasVisibleControls !== hasVisibleControls) {
 			this._hasVisibleControls = hasVisibleControls;
 			this.notify('has-visible-controls');

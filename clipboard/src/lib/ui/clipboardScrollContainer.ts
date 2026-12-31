@@ -36,6 +36,8 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	private _selectionIndexProvider: ((entryId: number) => number) | null = null;
 	private _entries: ClipboardEntry[] = [];
 	private _items: Map<number, ClipboardItem> = new Map();
+	private _syncingItems: boolean = false;
+	private _syncItemsAgain: boolean = false;
 	private _matchedIds: Set<number> | null = null;
 	private _searchSnippets: Map<number, SearchSnippet> = new Map();
 	private _renderLimit: number = INITIAL_RENDER_LIMIT;
@@ -221,6 +223,12 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	private insertItemActorSorted(item: ClipboardItem): void {
 		if (item.get_parent() === this) this.remove_child(item);
 
+		const last = this.get_last_child();
+		if (last instanceof ClipboardItem && last.entry.datetime.compare(item.entry.datetime) > 0) {
+			this.add_child(item);
+			return;
+		}
+
 		let i = 0;
 		for (const c of this.get_children()) {
 			if (c instanceof ClipboardItem && c.entry.datetime.compare(item.entry.datetime) <= 0) {
@@ -306,6 +314,24 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	}
 
 	private syncRenderedItems(): void {
+		if (this._syncingItems) {
+			this._syncItemsAgain = true;
+			return;
+		}
+
+		// Synchronous language detection can update metadata inside the row factory.
+		this._syncingItems = true;
+		try {
+			do {
+				this._syncItemsAgain = false;
+				this.syncRenderedItemsPass();
+			} while (this._syncItemsAgain);
+		} finally {
+			this._syncingItems = false;
+		}
+	}
+
+	private syncRenderedItemsPass(): void {
 		let shown = 0;
 		let matchedCount = 0;
 		let hasMore = false;

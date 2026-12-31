@@ -321,6 +321,20 @@ export async function run() {
     rows.addEntries([...older, ...examples]);
     if (dialog._historyCount.total !== older.length + examples.length + 2 || rows._entries[0] !== examples[0])
         throw new Error('Batch loading lost the history count or date order');
+    const row = rows._items.get(examples[5].id);
+    if (row._header._controls)
+        throw new Error('Hidden row controls were built before hover');
+    row.set_hover(true);
+    const controls = row._header._controls;
+    if (!controls?.menu.visible || !controls.remove.visible || !controls.pin.visible)
+        throw new Error('Missing controls on first hover');
+    controls.pin.checked = true;
+    row.set_hover(false);
+    if (!row.entry.pinned || !controls.pin.visible || controls.menu.visible)
+        throw new Error('Pinned row lost state on hover exit');
+    row.entry.pinned = false;
+    if (controls.pin.visible || controls.pin.checked)
+        throw new Error('Unpinned row retained its pin');
     for (const example of older)
         rows.removeEntry(example);
     for (const [index, example] of examples.entries()) {

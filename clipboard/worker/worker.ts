@@ -1,11 +1,9 @@
 import { Database } from 'bun:sqlite';
-import hljs from 'highlight.js/lib/common';
 import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-import { detectCode, splitTerminalPrompt } from '../src/lib/common/codeDetection.js';
 import type { ItemType, Tag } from '../src/lib/common/constants.js';
-import type { Language, LinkMetadata, Metadata } from '../src/lib/database/database.js';
+import type { LinkMetadata, Metadata } from '../src/lib/database/database.js';
 import type {
 	EmojiResultItem,
 	PickerMode,
@@ -24,24 +22,11 @@ import {
 } from '../src/lib/misc/searchParser.js';
 import { EMOJI_DATA, type EmojiTuple } from './emojiData.js';
 import { KAOMOJI_DATA, type KaomojiTuple } from './kaomojiData.js';
-import { Colors, applyTheme, escapeMarkup } from './themeMap.js';
+import { availableLanguages } from './highlightLanguages.js';
 
 const DATABASE_VERSION = 7;
 
-const HIGHLIGHT_CACHE_MAX_ENTRIES = 256;
-const HIGHLIGHT_CACHE_MAX_CODE_LEN = 32768;
-const HIGHLIGHT_CACHE_MAX_BYTES = 4 * 1024 * 1024;
 const IMAGE_HEADER_MAX_BYTES = 65536;
-
-interface HighlightCacheEntry {
-	code: string;
-	markup: string;
-	language: Language | null;
-	size: number;
-}
-
-const highlightCache = new Map<string, HighlightCacheEntry>();
-let highlightCacheBytes = 0;
 
 const ALLOWED_UPDATE_COLUMNS = new Set<UpdateableProperty>([
 	'type',
@@ -64,20 +49,7 @@ interface RawRow {
 	title: string | null;
 }
 
-const availableLanguages: Language[] = hljs
-	.listLanguages()
-	.map((id) => ({
-		id,
-		name: hljs.getLanguage(id)?.name ?? id,
-	}))
-	.sort((a, b) => a.name.localeCompare(b.name));
-
 let db: Database | null = null;
-
-function formatLanguage(id: string): Language {
-	const name = hljs.getLanguage(id)?.name ?? id;
-	return { id, name: id.length < name.length - 3 ? id.charAt(0) + id.slice(1) : name };
-}
 
 function rowToDto(row: RawRow): WorkerEntryDto {
 	let metadata: Metadata | null = null;
@@ -555,76 +527,6 @@ function searchEntries(params: WorkerRequestMap['db.search']['params']): WorkerR
 	return { ids, snippets };
 }
 
-function detectLanguage(code: string): Language | null {
-	return detectCode(code, hljs);
-}
-
-function highlightCode(code: string, language: string | null, light: boolean) {
-	const cacheKey = `${light ? 'L' : 'D'}:${language ?? 'auto'}:${code.length}:${Bun.hash(code).toString(36)}`;
-
-	const cached = highlightCache.get(cacheKey);
-	if (cached && cached.code === code) {
-		highlightCache.delete(cacheKey);
-		highlightCache.set(cacheKey, cached);
-		return { markup: cached.markup, language: cached.language };
-	}
-
-	let markup: string;
-	let detectedLanguage: Language | null = null;
-
-	if (language === 'shell') {
-		const outputColor = light ? Colors['dark_2'] : Colors['light_6'];
-		const promptColor = light ? Colors['green_7'] : Colors['green_1'];
-		const cmdColor = light ? Colors['blue_6'] : Colors['blue_1'];
-		markup = code
-			.split('\n')
-			.map((line) => {
-				const prompt = splitTerminalPrompt(line);
-				if (!prompt) {
-					return `<span fgcolor="${outputColor}">${escapeMarkup(line)}</span>`;
-				}
-
-				const [prefix, command] = prompt;
-				const highlighted = hljs.getLanguage('bash')
-					? applyTheme(light, hljs.highlight(command, { language: 'bash' }).value)
-					: escapeMarkup(command);
-				return `<span fgcolor="${promptColor}">${escapeMarkup(prefix)}</span><span fgcolor="${cmdColor}">${highlighted}</span>`;
-			})
-			.join('\n');
-	} else {
-		const lang = language && hljs.getLanguage(language) != null ? language : null;
-		const result = lang ? hljs.highlight(code, { language: lang }) : hljs.highlightAuto(code);
-		markup = applyTheme(light, result.value);
-		detectedLanguage = !lang && result.language ? formatLanguage(result.language) : null;
-
-		if ((lang ?? result.language) === 'bash') {
-			const cmdColor = light ? Colors['blue_6'] : Colors['blue_1'];
-			markup = `<span fgcolor="${cmdColor}">${markup}</span>`;
-		}
-	}
-
-	if (code.length <= HIGHLIGHT_CACHE_MAX_CODE_LEN) {
-		const entrySize = (code.length + markup.length) * 2;
-		if (cached) {
-			highlightCacheBytes -= cached.size;
-			highlightCache.delete(cacheKey);
-		}
-
-		highlightCache.set(cacheKey, { code, markup, language: detectedLanguage, size: entrySize });
-		highlightCacheBytes += entrySize;
-
-		while (highlightCache.size > HIGHLIGHT_CACHE_MAX_ENTRIES || highlightCacheBytes > HIGHLIGHT_CACHE_MAX_BYTES) {
-			const oldestKey = highlightCache.keys().next().value;
-			if (oldestKey === undefined) break;
-			const oldest = highlightCache.get(oldestKey);
-			if (oldest) highlightCacheBytes -= oldest.size;
-			highlightCache.delete(oldestKey);
-		}
-	}
-
-	return { markup, language: detectedLanguage };
-}
-
 function parseImageHeader(buf: Buffer, len: number): { width: number; height: number; format: string | null } {
 	// PNG: 8-byte signature + IHDR chunk
 	if (
@@ -1012,7 +914,7 @@ function recordEmojiUsage(
 	return { ok: true };
 }
 
-function dispatch(req: WorkerRequest): unknown {
+async function dispatch(req: WorkerRequest): Promise<unknown> {
 	switch (req.op as WorkerOp) {
 		case 'ping':
 			return { ok: true };
@@ -1047,10 +949,12 @@ function dispatch(req: WorkerRequest): unknown {
 			return searchEntries(req.params as WorkerRequestMap['db.search']['params']);
 		case 'hljs.detect': {
 			const p = req.params as WorkerRequestMap['hljs.detect']['params'];
+			const { detectLanguage } = await import('./highlight.js');
 			return { language: detectLanguage(p.code) };
 		}
 		case 'hljs.highlight': {
 			const p = req.params as WorkerRequestMap['hljs.highlight']['params'];
+			const { highlightCode } = await import('./highlight.js');
 			return highlightCode(p.code, p.language, p.light);
 		}
 		case 'hljs.listLanguages':
@@ -1076,7 +980,7 @@ function writeMessage(msg: WorkerResponse): void {
 	process.stdout.write(`${JSON.stringify(msg)}\n`);
 }
 
-function handleLine(line: string): void {
+async function handleLine(line: string): Promise<void> {
 	if (!line.trim()) return;
 	let req: WorkerRequest;
 	try {
@@ -1087,7 +991,7 @@ function handleLine(line: string): void {
 	}
 
 	try {
-		writeMessage({ id: req.id, ok: true, result: dispatch(req) });
+		writeMessage({ id: req.id, ok: true, result: await dispatch(req) });
 	} catch (err) {
 		writeMessage({ id: req.id, ok: false, error: err instanceof Error ? err.message : String(err) });
 	}
@@ -1110,14 +1014,14 @@ async function main(): Promise<void> {
 			while (newlineIndex !== -1) {
 				const line = buffer.slice(0, newlineIndex);
 				buffer = buffer.slice(newlineIndex + 1);
-				handleLine(line);
+				await handleLine(line);
 				newlineIndex = buffer.indexOf('\n');
 			}
 		}
 
 		buffer += decoder.decode();
 		if (buffer.trim()) {
-			handleLine(buffer);
+			await handleLine(buffer);
 		}
 	} finally {
 		if (db) {

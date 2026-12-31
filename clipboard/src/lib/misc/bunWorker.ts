@@ -24,16 +24,18 @@ function resolveBunPath(): string | null {
 	return null;
 }
 
-function resolveAotPath(ext: ClipboardHost): string | null {
+function resolveWorker(ext: ClipboardHost): string[] | null {
 	const aotPath = GLib.build_filenamev([ext.path, 'worker', 'spotlight-worker.aot']);
-	if (GLib.file_test(aotPath, GLib.FileTest.IS_REGULAR)) return aotPath;
-
-	return null;
+	if (GLib.file_test(aotPath, GLib.FileTest.IS_REGULAR)) {
+		const bun = resolveBunPath();
+		return bun ? [bun, '--aot-program-file', aotPath] : null;
+	}
+	const native = GLib.build_filenamev([ext.path, 'worker', 'spotlight-worker']);
+	return GLib.file_test(native, GLib.FileTest.IS_EXECUTABLE) ? [native] : null;
 }
 
 export class BunWorkerClient {
-	private readonly _bunPath: string | null;
-	private readonly _aotPath: string | null;
+	private readonly _command: string[] | null;
 	private readonly _encoder = new TextEncoder();
 	private readonly _decoder = new TextDecoder();
 	private readonly _pending = new Map<number, PendingRequest>();
@@ -59,12 +61,11 @@ export class BunWorkerClient {
 	private _idleId = 0;
 
 	constructor(private ext: ClipboardHost) {
-		this._bunPath = resolveBunPath();
-		this._aotPath = resolveAotPath(ext);
+		this._command = resolveWorker(ext);
 	}
 
 	get isAvailable(): boolean {
-		return !this._destroyed && !this._disabled && this._bunPath !== null && this._aotPath !== null;
+		return !this._destroyed && !this._disabled && this._command !== null;
 	}
 
 	get canSearchDatabase(): boolean {
@@ -122,7 +123,7 @@ export class BunWorkerClient {
 
 			const flags =
 				Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE;
-			const proc = Gio.Subprocess.new([this._bunPath!, '--aot-program-file', this._aotPath!], flags);
+			const proc = Gio.Subprocess.new(this._command!, flags);
 			this._process = proc;
 			this._stdin = proc.get_stdin_pipe();
 			this._stdout = new Gio.DataInputStream({ base_stream: proc.get_stdout_pipe()! });

@@ -50,7 +50,7 @@ export class BunSqliteDatabase implements Database {
 		await this.worker.waitReady();
 		const res = await this.worker.request('db.init', { path: this._path });
 		this._initialEntries = res.entries.map(dtoToEntry);
-		this.ext.logger.info('Opened Bun SQLite database connection');
+		this.ext.logger.info('Opened SQLite database connection');
 	}
 
 	public async clear(history: ClipboardHistory): Promise<number[]> {

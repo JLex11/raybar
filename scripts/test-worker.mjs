@@ -3,7 +3,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join, resolve} from 'node:path';
+import {basename, join, resolve} from 'node:path';
 import {createInterface} from 'node:readline';
 import {pathToFileURL} from 'node:url';
 
@@ -11,7 +11,8 @@ const [, , program, image] = process.argv;
 assert(program, 'Pass the compiled worker path');
 const folder = mkdtempSync(join(tmpdir(), 'spotlight-test-'));
 const path = join(folder, 'history.db');
-const child = spawn('bun', ['--aot-program-file', resolve(program)], {
+const native = basename(program) === 'spotlight-worker';
+const child = spawn(native ? resolve(program) : 'bun', native ? [] : ['--aot-program-file', resolve(program)], {
     env: {...process.env, XDG_DATA_HOME: folder},
     stdio: ['pipe', 'pipe', 'inherit'],
     timeout: 30000,

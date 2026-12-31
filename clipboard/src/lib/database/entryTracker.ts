@@ -136,14 +136,14 @@ export class ClipboardEntryTracker {
 	private async initSqlite(file: Gio.File | null, showError: boolean): Promise<ClipboardEntry[] | null> {
 		if (this.ext.bunWorker?.isAvailable) {
 			try {
-				this.ext.logger.log(`Using ${file === null ? 'in-memory ' : ''}Bun SQLite worker database`);
+				this.ext.logger.log(`Using ${file === null ? 'in-memory ' : ''}SQLite worker database`);
 				this._database = new BunSqliteDatabase(this.ext, this.ext.bunWorker, file);
 				await this._database.init();
 				this.throwIfDestroyed();
 				return await this._database.entries();
 			} catch (err) {
 				this.throwIfDestroyed();
-				this.ext.logger.error('Failed to initialize Bun SQLite worker, falling back to Gda', err);
+				this.ext.logger.error('Failed to initialize SQLite worker, falling back to Gda', err);
 				this.ext.bunWorker?.disableAndFallback();
 				this._database = undefined;
 			}

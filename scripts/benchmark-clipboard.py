@@ -14,7 +14,8 @@ from pathlib import Path
 
 def session(program, database, seed=False):
     process = subprocess.Popen(
-        ["bun", "--aot-program-file", str(program)], stdin=subprocess.PIPE,
+        [str(program)] if program.name == "spotlight-worker" else ["bun", "--aot-program-file", str(program)],
+        stdin=subprocess.PIPE,
         stdout=subprocess.PIPE, text=True, env=dict(os.environ, XDG_DATA_HOME=str(database.parent)),
     )
     sequence = 0

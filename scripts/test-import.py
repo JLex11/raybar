@@ -91,7 +91,8 @@ class ImportTest(unittest.TestCase):
             operations = [("db.init", {"path": str(folder / "clipboard.db")}), *requests, ("db.close", {})]
             payload = "".join(json.dumps(dict(id=i, op=op, params=params)) + "\n"
                               for i, (op, params) in enumerate(operations, 1))
-            output = subprocess.check_output(["bun", "--aot-program-file", program], env=self.env,
+            command = [program] if Path(program).name == "spotlight-worker" else ["bun", "--aot-program-file", program]
+            output = subprocess.check_output(command, env=self.env,
                                              input=payload, text=True, timeout=15)
             responses = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
             self.assertEqual(responses[0]["event"], "ready")

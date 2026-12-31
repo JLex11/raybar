@@ -5,12 +5,29 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 export BUN_INSTALL_CACHE_DIR="${BUN_INSTALL_CACHE_DIR:-$HOME/.bun/install/cache}"
+if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
+    export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+fi
 export HOME="$work/home" XDG_RUNTIME_DIR="$work/runtime" XDG_STATE_HOME="$work/state"
 mkdir -m 700 "$HOME" "$XDG_RUNTIME_DIR" "$XDG_STATE_HOME"
 unset DISPLAY WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS
 export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
 bash scripts/install.sh
-TEST_WORKER="$HOME/.local/share/gnome-shell/extensions/spotlight@nin/worker/spotlight-worker.aot" /usr/bin/python3 scripts/test-import.py
+runtime="$HOME/.local/share/gnome-shell/extensions/spotlight@nin"
+export TEST_WORKER="$runtime/worker/spotlight-worker.aot"
+if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
+    cargo build --manifest-path clipboard/native/Cargo.toml --locked --release --target-dir clipboard/native/target
+    export TEST_SOURCE_WORKER="$work/source.aot"
+    mv "$TEST_WORKER" "$TEST_SOURCE_WORKER"
+    export TEST_WORKER="$runtime/worker/spotlight-worker"
+    install -m 755 clipboard/native/target/release/spotlight-worker "$TEST_WORKER"
+    node scripts/test-worker.mjs "$TEST_WORKER"
+    /usr/bin/python3 scripts/test-worker-parity.py "$TEST_SOURCE_WORKER" "$TEST_WORKER"
+    cp "$runtime/schemas/gschemas.compiled" "$runtime/"
+    GIO_USE_VFS=local gjs -m scripts/test-storage.mjs "$runtime"
+    rm "$runtime/gschemas.compiled"
+fi
+/usr/bin/python3 scripts/test-import.py
 (
     cd "$HOME/.local/share/gnome-shell/extensions/spotlight@nin"
     zip -qr "$work/spotlight.zip" . -x 'schemas/gschemas.compiled'

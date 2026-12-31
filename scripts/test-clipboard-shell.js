@@ -439,7 +439,10 @@ export async function run() {
         throw new Error('Unpinned row retained its pin');
     rows.loadMore(50);
     const adjustment = dialog._scrollView.vadjustment;
-    await waitFor(() => adjustment.upper > adjustment.page_size * 4, 'Missing scroll range');
+    // The focused preview is deliberately exempt from virtualization.
+    rows.selectItem(0);
+    await waitFor(() => adjustment.upper > adjustment.page_size * 4 &&
+        !adjustment.get_transition('value') && dialog._current?.entry === examples[0], 'Missing scroll range');
     const top = rows._items.get(examples[3].id);
     const bottom = rows._items.get(older.at(-1).id);
     const upper = adjustment.upper;
@@ -516,6 +519,8 @@ export async function run() {
     header.searchEntry.grab_key_focus();
     header.searchEntry.text = 'no-such-history-item';
     await waitFor(() => !dialog._current && !dialog._visual, 'Old preview survived an empty search');
+    if (imageRow._thumbnail)
+        throw new Error('Hidden row retained its decoded icon');
     header.searchEntry.text = 'Second sample';
     await waitFor(() => dialog._current?.entry.content === 'Second sample', 'Missing preview after search');
     chord(Clutter.KEY_Control_L, Clutter.KEY_p);

@@ -16,9 +16,10 @@ import {
 	get_previous_visible_sibling,
 } from '../misc/actor.js';
 import { SearchSnippet, buildSearchSnippet } from '../misc/searchParser.js';
+import { loadRowThumbnail } from './components/contentPreview.js';
 import { ClipboardItem } from './items/clipboardItem.js';
 import { State, StatusItem } from './items/statusItem.js';
-import { loadThumbnail, ThumbnailCache } from './items/thumbnailCache.js';
+import { ThumbnailCache } from './items/thumbnailCache.js';
 import { SearchQuery } from './searchEntry.js';
 
 // Two viewports cover the launcher and all ten numeric shortcuts before scrolling.
@@ -378,7 +379,10 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 				shown++;
 			} else {
 				if (matches) hasMore = true;
-				if (item && item.visible) item.visible = false;
+				if (item && item.visible) {
+					item.setThumbnail(null);
+					item.visible = false;
+				}
 			}
 		}
 
@@ -425,15 +429,17 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		for (const row of this._items.values()) {
 			if (row.entry.type !== ItemType.Image || !row.visible || !row.has_allocation()) continue;
 			const { y1, y2 } = row.get_allocation_box();
-			if (y2 <= value || y1 >= value + page) continue;
+			if (y2 <= value || y1 >= value + page) {
+				row.setThumbnail(null);
+				continue;
+			}
 			const uri = row.entry.content;
 			const file = Gio.File.new_for_uri(uri);
-			const path = file.get_path();
-			if (!path) continue;
+			if (!file.is_native()) continue;
 			const key = size + ':' + uri;
 			let icon = this._thumbnails.get(key);
 			if (!icon) {
-				const bytes = await loadThumbnail(this.ext.path, path, size, token).catch(() => null);
+				const bytes = await loadRowThumbnail(this.ext, file, size, token).catch(() => null);
 				if (token.is_cancelled()) return;
 				if (row.entry.content !== uri) continue;
 				if (bytes) {
@@ -840,6 +846,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	override vfunc_unmap(): void {
 		super.vfunc_unmap();
 		this.cancelViewportUpdate();
+		for (const row of this._items.values()) row.setThumbnail(null);
 		this.cancelIncrementalLoad();
 		this._lastFocus = null;
 

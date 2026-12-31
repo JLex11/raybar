@@ -12,12 +12,12 @@ import { ActiveState, PREVIEW_MAX_WIDTH, getImagePreviewPath } from '../../commo
 import { enumParamSpec, flagsParamSpec, registerClass } from '../../common/gjs.js';
 import { Icon, loadIcon } from '../../common/icons.js';
 import { BackgroundSize, FilePreviewType } from '../../common/settings.js';
+import { scaleImage } from '../../misc/scaleImage.js';
 import { CodeLabel, CodeLabelConstructorProps } from './codeLabel.js';
 
 Gio._promisify(Gio.File.prototype, 'enumerate_children_async');
 Gio._promisify(Gio.File.prototype, 'read_async');
-Gio._promisify(Gio.File.prototype, 'replace_async');
-Gio._promisify(Gio.OutputStream.prototype, 'close_async');
+Gio._promisify(Gio.File.prototype, 'replace_contents_bytes_async', 'replace_contents_finish');
 Gio._promisify(Gio.InputStream.prototype, 'read_bytes_async');
 
 export const FileType = {
@@ -233,7 +233,12 @@ export async function ensurePreviewFile(image: Gio.File, preview: Gio.File, canc
 	if (!operation) {
 		const shared = new Gio.Cancellable();
 		const entry = { promise: Promise.resolve(), cancellable: shared, users: 0 };
-		entry.promise = createPreviewFile(image, preview, shared).finally(() => {
+		// A group can request every image at once. Keep just one preview decoder active.
+		const previous = Array.from(inFlightPreviews.values()).at(-1);
+		entry.promise = (previous?.promise ?? Promise.resolve()).catch(() => {}).then(() => {
+			if (!shared.is_cancelled()) return createPreviewFile(image, preview, shared);
+			return undefined;
+		}).finally(() => {
 			if (inFlightPreviews.get(key) === entry) inFlightPreviews.delete(key);
 		});
 		operation = entry;
@@ -292,55 +297,23 @@ export async function resolvePreviewUriAsync(
 	return previewUri;
 }
 
-/**
- * Creates a downscaled copy of an image. Decoding and encoding run in worker threads, since a large
- * screenshot would block the shell for several hundred milliseconds.
- * @param image The original image
- * @param preview The file to save the downscaled copy to
- * @param cancellable The cancellable
- */
 async function createPreviewFile(image: Gio.File, preview: Gio.File, cancellable: Gio.Cancellable): Promise<void> {
 	const previewDir = preview.get_parent()!;
 	if (!previewDir.query_exists(null)) previewDir.make_directory_with_parents(null);
+	const png = await scaleImage(image.get_uri(), PREVIEW_MAX_WIDTH, PREVIEW_MAX_HEIGHT, cancellable);
+	await preview.replace_contents_bytes_async(png, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, cancellable);
+}
 
-	// Scale to the maximum width, keeping the aspect ratio unless the image is extremely tall
-	const input = await image.read_async(GLib.PRIORITY_DEFAULT, cancellable);
-	const pixbuf = await new Promise<GdkPixbuf.Pixbuf>((resolve, reject: (reason: Error) => void) => {
-		GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(
-			input,
-			PREVIEW_MAX_WIDTH,
-			PREVIEW_MAX_HEIGHT,
-			true,
-			cancellable,
-			(_source, result) => {
-				try {
-					resolve(GdkPixbuf.Pixbuf.new_from_stream_finish(result));
-				} catch (error) {
-					reject(error as Error);
-				}
-			},
-		);
-	}).finally(() => input.close(null));
-
-	// replace() writes to a temporary file that is renamed on close, so a partial preview is never used
-	const output = await preview.replace_async(
-		null,
-		false,
-		Gio.FileCreateFlags.REPLACE_DESTINATION,
-		GLib.PRIORITY_DEFAULT,
-		cancellable,
-	);
-	await new Promise<void>((resolve, reject: (reason: Error) => void) => {
-		pixbuf.save_to_streamv_async(output, 'png', ['compression'], ['1'], cancellable, (_source, result) => {
-			try {
-				GdkPixbuf.Pixbuf.save_to_stream_finish(result);
-				resolve();
-			} catch (error) {
-				reject(error as Error);
-			}
-		});
-	});
-	await output.close_async(GLib.PRIORITY_DEFAULT, null);
+export async function loadRowThumbnail(ext: ClipboardService, image: Gio.File, size: number, token: Gio.Cancellable) {
+	const uri = image.get_uri();
+	const pending = inFlightPreviews.get(getImagePreviewPath(ext, image).get_uri());
+	if (pending) {
+		await pending.promise;
+		if (token.is_cancelled()) return null;
+		return scaleImage(getImagePreviewPath(ext, image).get_uri(), size, size, token);
+	}
+	if (token.is_cancelled()) return null;
+	return scaleImage(previewUriCache.get(uri) ?? uri, size, size, token);
 }
 
 @registerClass({

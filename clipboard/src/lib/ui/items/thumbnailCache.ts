@@ -1,23 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
-Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
-
-// Full PNG decodes can occupy the history worker for over a frame and retain large
-// allocations in Shell. Only one temporary decoder serves the visible rows.
-export async function loadThumbnail(root: string, path: string, size: number, token: Gio.Cancellable) {
-	const script = GLib.build_filenamev([root, 'clipboard', 'scripts', 'thumbnail.js']);
-	const process = Gio.Subprocess.new(['gjs', '-m', script, String(size)],
-		Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
-	const signal = token.connect(() => process.force_exit());
-	try {
-		const [png] = await process.communicate_utf8_async(path, token);
-		return process.get_successful() && png ? new GLib.Bytes(GLib.base64_decode(png)) : null;
-	} finally {
-		if (signal) token.disconnect(signal);
-	}
-}
-
 // Keep compressed pixels only. Each row owns its texture while visible.
 export class ThumbnailCache {
 	private readonly _entries = new Map<string, GLib.Bytes>();

@@ -53,7 +53,25 @@ try {
     assert.deepEqual((await search('type:text /MENSUAL/i')).ids, [text.id]);
 
     const code = 'function sum(a, b) { return a + b; }';
-    assert((await request('hljs.listLanguages')).languages.length > 0);
+    const {languages} = await request('hljs.listLanguages');
+    for (const {id} of languages) {
+        const result = await request('hljs.detect', {code: `~~~${id}\nprint(1)\n~~~`});
+        assert.equal(result.language?.id ?? null, id === 'plaintext' ? null : id);
+    }
+    for (const [sample, expected] of [
+        ['def foo():\n    return True', 'python'],
+        ['~~~js\nconsole.log("ok");\n~~~', 'js'],
+        ['~~~py\nprint(1)\n~~~', 'py'],
+        ['~~~unknown\nconst x = 1;\n~~~', 'javascript'],
+        ['~~~txt\nconst x = 1;\n~~~', null],
+        ['fn main() { let mut s = String::new(); println!("{}",s); }', 'rust'],
+        ['Contactos: Ana <ana@example.com>; Bob <bob@example.com>', null],
+        ['precio = 12', null], ['foo(x)', null], ['🙂😀', null],
+        ['a'.repeat(10001) + '\nconst y = 1;', null],
+    ]) {
+        const result = await request('hljs.detect', {code: sample});
+        assert.equal(result.language?.id ?? null, expected, sample.slice(0, 50));
+    }
     assert((await request('hljs.detect', {code})).language);
     assert.match((await request('hljs.highlight', {code, language: 'javascript', light: false})).markup, /<span/);
     const dog = (await picker('emoji', 'perro')).items[0];

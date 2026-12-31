@@ -53,11 +53,16 @@ const syntax: [string, RegExp][] = [
 
 interface Detector {
 	getLanguage(id: string): { name?: string } | undefined;
-	highlightAuto: HLJSApi['highlightAuto'];
+	highlightAuto?: HLJSApi['highlightAuto'];
 }
 
 /** Identify bounded code samples without changing the copied text. */
-export function detectCode(text: string, highlighter?: Detector | null): Language | null {
+export function detectCode(text: string, highlighter?: Required<Detector> | null): Language | null {
+	return probeCode(text, highlighter) ?? null;
+}
+
+/** A catalog-only probe returns undefined when aliases or scoring require the full engine. */
+export function probeCode(text: string, highlighter?: Detector | null): Language | null | undefined {
 	const sample = text.slice(0, 10000).trim();
 	const language = (id: string): Language => ({ id, name: highlighter?.getLanguage(id)?.name ?? names[id] ?? id });
 	const fence = sample.match(/^(`{3,}|~{3,})([\w+-]*)[^\S\r\n]*\r?\n([\s\S]*?)\r?\n\1\s*$/);
@@ -65,7 +70,8 @@ export function detectCode(text: string, highlighter?: Detector | null): Languag
 		const id = fence[2]!.toLowerCase();
 		if (['text', 'plaintext', 'txt'].includes(id)) return null;
 		if (id && (highlighter?.getLanguage(id) || names[id])) return language(id);
-		return detectCode(fence[3]!, highlighter);
+		if (id && highlighter && !highlighter.highlightAuto) return undefined;
+		return probeCode(fence[3]!, highlighter);
 	}
 
 	if (sample.split('\n').some((line) => splitTerminalPrompt(line)?.[1].trim())) {
@@ -87,6 +93,7 @@ export function detectCode(text: string, highlighter?: Detector | null): Languag
 
 	// A language score alone also matches ordinary prose and contact lists.
 	if (!highlighter || !/(?:[{};]|=>|\b\w+\(|^\s*[\w.]+\s*=)/m.test(sample)) return null;
+	if (!highlighter.highlightAuto) return undefined;
 	const result = highlighter.highlightAuto(sample);
 	return result.language && result.relevance >= 5 ? language(result.language) : null;
 }

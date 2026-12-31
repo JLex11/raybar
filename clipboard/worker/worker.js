@@ -11,6 +11,7 @@ const input = new Gio.DataInputStream({ base_stream: new Unix.InputStream({ fd: 
 const output = new Unix.OutputStream({ fd: 1 });
 const encoder = new TextEncoder();
 let db = null;
+const catalog = { getLanguage: id => availableLanguages.find(language => language.id === id) };
 
 async function dispatch({ op, params }) {
 	switch (op) {
@@ -42,6 +43,9 @@ async function dispatch({ op, params }) {
 		case 'hljs.listLanguages':
 			return { languages: availableLanguages };
 		case 'hljs.detect': {
+			const { probeCode } = await import('./codeDetection.js');
+			const language = probeCode(params.code, catalog);
+			if (language !== undefined) return { language };
 			const { detectLanguage } = await import('./highlight.js');
 			return { language: await detectLanguage(params.code) };
 		}

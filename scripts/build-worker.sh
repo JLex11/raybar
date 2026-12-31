@@ -6,9 +6,9 @@ mkdir -p "$output"
 output="$(realpath "$output")"
 cd "$(dirname "${BASH_SOURCE[0]}")/../clipboard"
 
-bun build --target=browser --format=esm --outdir="$output" \
+bun build --target=browser --format=esm --entry-naming '[name].[ext]' --outdir="$output" \
     --external './emojiData.*' --external './kaomojiData.*' \
-    worker/highlight.ts worker/highlightLanguages.ts worker/search.ts \
+    worker/highlight.ts worker/highlightLanguages.ts worker/search.ts src/lib/common/codeDetection.ts \
     worker/emoji.ts worker/emojiData.ts worker/kaomojiData.ts
 
 shopt -s nullglob

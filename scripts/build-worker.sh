@@ -21,11 +21,13 @@ cp NOTICE "$output/NOTICE"
 
 case "${TEST_HIGHLIGHTER:-highlight}" in
     highlight) ;;
-    prism)
+    prism|prism-direct)
         bun worker/prism/build.ts "$output"
         cp node_modules/prismjs/LICENSE "$output/prism.LICENSE"
         mv "$output/highlight.js" "$output/classic.js"
-        bun build --target=browser --format=esm --outfile="$output/highlight.js" \
+        direct=false
+        if [[ "$TEST_HIGHLIGHTER" == prism-direct ]]; then direct=true; fi
+        bun build --target=browser --format=esm --define "PRISM_DIRECT=$direct" --outfile="$output/highlight.js" \
             --external './prism.*' --external './classic.*' worker/prism/preview.ts
         ;;
     *) echo "Unknown test highlighter" >&2; exit 1 ;;

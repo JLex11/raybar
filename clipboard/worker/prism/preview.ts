@@ -3,6 +3,9 @@ import { cachedHighlight, renderShell } from '../highlightCache.js';
 import { Colors, escapeMarkup, themeAttributes } from '../themeMap.js';
 import { Prism, components, dependencies, languages } from './prism.js';
 
+declare const PRISM_DIRECT: boolean;
+type Token = string | Token[] | { type: string; content: Token; alias?: string | string[] };
+
 const loaded = new Set<string>();
 function load(id: string) {
 	if (loaded.has(id) || id === 'plaintext') return;
@@ -34,13 +37,45 @@ const aliases = new Map(Object.entries({
 	'class-name': 'type', 'attr-name': 'attr', 'attr-value': 'string', char: 'string',
 	selector: 'selector-tag', 'template-string': 'string', inserted: 'addition',
 	deleted: 'deletion', italic: 'emphasis', bold: 'strong', url: 'link', prolog: 'meta',
+	'deleted-sign': 'deletion', 'deleted-arrow': 'deletion', 'inserted-sign': 'addition',
+	'inserted-arrow': 'addition', target: 'section', 'builtin-target': 'built_in', title: 'section',
 }));
 
 function attributes(type: string, light: boolean) {
 	return themeAttributes(light, aliases.get(type) ?? type);
 }
 
+function tokenize(code: string, language: string): Token[] {
+	// PHP templates and embedded JavaScript use these hooks to restore placeholders.
+	const env = { code, language, grammar: Prism.languages[language], tokens: [] as Token[] };
+	Prism.hooks.run('before-tokenize', env);
+	env.tokens = Prism.tokenize(env.code, env.grammar);
+	Prism.hooks.run('after-tokenize', env);
+	return env.tokens;
+}
+
+function pango(token: Token, light: boolean): string {
+	if (typeof token === 'string') return escapeMarkup(token);
+	if (Array.isArray(token)) {
+		let output = '';
+		for (const child of token) output += pango(child, light);
+		return output;
+	}
+	let content = token.content;
+	// Prism normally highlights fenced Markdown in an HTML-only wrap hook.
+	if (token.type === 'code-block' && token.alias && typeof content === 'string') {
+		const names = Array.isArray(token.alias) ? token.alias : [token.alias];
+		const id = names.find(name => name.startsWith('language-'))?.slice(9);
+		if (id && Object.hasOwn(Prism.languages, id) && typeof Prism.languages[id] === 'object')
+			content = tokenize(content, id);
+	}
+	const style = attributes(token.type, light);
+	const text = pango(content, light);
+	return style ? `<span ${style}>${text}</span>` : text;
+}
+
 function render(code: string, id: string, light: boolean) {
+	if (PRISM_DIRECT) return pango(tokenize(code, id), light);
 	const html = Prism.highlight(code, Prism.languages[id], id);
 	return html.replace(/<span class="token ([\w-]+)[^>]*>/g, (_tag: string, type: string) =>
 		`<span ${attributes(type, light)}>`);

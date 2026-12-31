@@ -1,6 +1,6 @@
 use rusqlite::{params, types::Value as SqlValue, Connection, OptionalExtension};
 use serde_json::{json, Value};
-use std::path::Path;
+use std::{os::unix::fs::OpenOptionsExt, path::Path};
 
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
@@ -47,8 +47,15 @@ fn entries(db: &Connection) -> Result<Value, String> {
 
 fn init(db: &mut Option<Connection>, params: &Value) -> Result<Value, String> {
     *db = None;
-    let path = params.get("path").and_then(Value::as_str);
+    let path = match params.get("path") {
+        Some(Value::String(path)) => Some(path.as_str()),
+        Some(Value::Null) | None => None,
+        _ => return Err("SQLite path must end in .db".into()),
+    };
     if let Some(path) = path {
+        if !path.ends_with(".db") {
+            return Err("SQLite path must end in .db".into());
+        }
         if let Some(parent) = Path::new(path)
             .parent()
             .filter(|p| !p.as_os_str().is_empty())
@@ -56,9 +63,7 @@ fn init(db: &mut Option<Connection>, params: &Value) -> Result<Value, String> {
             std::fs::create_dir_all(parent).map_err(err)?;
         }
     }
-    let conn = Connection::open(path.unwrap_or(":memory:")).map_err(err)?;
-    *db = Some(conn);
-    let conn = db.as_mut().unwrap();
+    let mut conn = Connection::open(path.unwrap_or(":memory:")).map_err(err)?;
     conn.execute_batch("PRAGMA busy_timeout = 5000;")
         .map_err(err)?;
     let count: i64 = conn
@@ -68,87 +73,118 @@ fn init(db: &mut Option<Connection>, params: &Value) -> Result<Value, String> {
             |r| r.get(0),
         )
         .map_err(err)?;
-    if count == 0 {
-        conn.execute_batch("PRAGMA auto_vacuum = INCREMENTAL;")
-            .map_err(err)?;
-    }
-    conn.execute_batch("CREATE TABLE IF NOT EXISTS clipboard_version (id integer PRIMARY KEY CHECK (id = 1), version integer);").map_err(err)?;
-    let version: i64 = conn
-        .query_row("SELECT version FROM clipboard_version LIMIT 1", [], |r| {
+    let has_version: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'clipboard_version')",
+        [], |r| r.get(0),
+    ).map_err(err)?;
+    let version_row: Option<Option<i64>> = if has_version {
+        conn.query_row("SELECT version FROM clipboard_version LIMIT 1", [], |r| {
             r.get(0)
         })
         .optional()
         .map_err(err)?
-        .unwrap_or(0);
-    conn.execute(
-        "INSERT OR IGNORE INTO clipboard_version (id, version) VALUES (1, 0)",
-        [],
-    )
-    .map_err(err)?;
+    } else {
+        None
+    };
+    let version = version_row.flatten().unwrap_or(0);
+    if version > 7 {
+        return Err(format!("Unsupported database version: {version}"));
+    }
     let backup = path.map(|p| format!("{p}.bak-gda"));
-    let already_backed_up = backup.as_ref().is_some_and(|p| Path::new(p).exists());
+    let pending = path.map(|p| format!("{p}.bak-gda.pending"));
+    let already_backed_up = backup.as_ref().is_some_and(|p| Path::new(p).exists())
+        && !pending.as_ref().is_some_and(|p| Path::new(p).exists());
     if version == 2 && !already_backed_up {
-        if let (Some(path), Some(backup)) = (path, backup.as_ref()) {
-            if Path::new(path).exists() {
-                std::fs::copy(path, backup).map_err(err)?;
+        if let (Some(backup), Some(pending)) = (backup.as_ref(), pending.as_ref()) {
+            if Path::new(pending).exists() && Path::new(backup).exists() {
+                std::fs::remove_file(backup).map_err(err)?;
             }
-        }
-    }
-    conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")
-        .map_err(err)?;
-    if version == 0 {
-        conn.execute_batch("CREATE TABLE IF NOT EXISTS clipboard (id integer NOT NULL UNIQUE PRIMARY KEY AUTOINCREMENT, type text NOT NULL, content text NOT NULL, pinned boolean NOT NULL, tag text, datetime timestamp NOT NULL, metadata text, UNIQUE (type, content));").map_err(err)?;
-    }
-    if version <= 1 {
-        let _ = conn.execute_batch("ALTER TABLE clipboard ADD COLUMN title text;");
-    }
-    if version <= 2 && !already_backed_up {
-        let rows = {
-            let mut stmt = conn
-                .prepare("SELECT id, type, content FROM clipboard WHERE instr(content, ?) > 0")
-                .map_err(err)?;
-            let result = stmt
-                .query_map(["\\\\"], |r| {
-                    Ok((
-                        r.get::<_, i64>(0)?,
-                        r.get::<_, String>(1)?,
-                        r.get::<_, String>(2)?,
-                    ))
-                })
-                .map_err(err)?
-                .collect::<rusqlite::Result<Vec<_>>>()
-                .map_err(err)?;
-            result
-        };
-        let tx = conn.transaction().map_err(err)?;
-        for (id, kind, content) in rows {
-            let unescaped = content.replace("\\\\", "\\");
-            let conflict: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM clipboard WHERE type = ? AND content = ? AND id != ?)", params![kind, unescaped, id], |r| r.get(0)).map_err(err)?;
-            if conflict {
-                tx.execute("DELETE FROM clipboard WHERE id = ?", [id])
+            if !Path::new(pending).exists() {
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .mode(0o600)
+                    .open(pending)
                     .map_err(err)?;
-            } else {
-                tx.execute(
-                    "UPDATE clipboard SET content = ? WHERE id = ?",
-                    params![unescaped, id],
-                )
-                .map_err(err)?;
+            }
+            conn.execute("VACUUM INTO ?", [backup]).map_err(err)?;
+        }
+    }
+    if count == 0 {
+        conn.execute_batch("PRAGMA auto_vacuum = INCREMENTAL;")
+            .map_err(err)?;
+    }
+    if version < 7 {
+        let tx = conn.transaction().map_err(err)?;
+        tx.execute_batch("CREATE TABLE IF NOT EXISTS clipboard_version (id integer PRIMARY KEY CHECK (id = 1), version integer);").map_err(err)?;
+        if version_row.is_none() {
+            tx.execute(
+                "INSERT OR IGNORE INTO clipboard_version (id, version) VALUES (1, 0)",
+                [],
+            )
+            .map_err(err)?;
+        }
+        if version == 0 {
+            tx.execute_batch("CREATE TABLE IF NOT EXISTS clipboard (id integer NOT NULL UNIQUE PRIMARY KEY AUTOINCREMENT, type text NOT NULL, content text NOT NULL, pinned boolean NOT NULL, tag text, datetime timestamp NOT NULL, metadata text, UNIQUE (type, content));").map_err(err)?;
+        }
+        if version <= 1 {
+            let has_title = {
+                let mut stmt = tx.prepare("PRAGMA table_info(clipboard)").map_err(err)?;
+                let fields = stmt
+                    .query_map([], |row| row.get::<_, String>(1))
+                    .map_err(err)?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+                    .map_err(err)?;
+                fields.iter().any(|name| name == "title")
+            };
+            if !has_title {
+                tx.execute_batch("ALTER TABLE clipboard ADD COLUMN title text;")
+                    .map_err(err)?;
             }
         }
-        tx.commit().map_err(err)?;
-    }
-    if version <= 3 && !(version <= 2 && already_backed_up) {
-        conn.execute_batch("CREATE VIRTUAL TABLE IF NOT EXISTS clipboard_fts USING fts5(content, title, metadata, content='clipboard', content_rowid='id', tokenize='trigram case_sensitive 0');
+        if version <= 2 && !already_backed_up {
+            let rows = {
+                let mut stmt = tx
+                    .prepare("SELECT id, type, content FROM clipboard WHERE instr(content, ?) > 0")
+                    .map_err(err)?;
+                let result = stmt
+                    .query_map(["\\\\"], |r| {
+                        Ok((
+                            r.get::<_, i64>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, String>(2)?,
+                        ))
+                    })
+                    .map_err(err)?
+                    .collect::<rusqlite::Result<Vec<_>>>()
+                    .map_err(err)?;
+                result
+            };
+            for (id, kind, content) in rows {
+                let unescaped = content.replace("\\\\", "\\");
+                let conflict: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM clipboard WHERE type = ? AND content = ? AND id != ?)", params![kind, unescaped, id], |r| r.get(0)).map_err(err)?;
+                if conflict {
+                    tx.execute("DELETE FROM clipboard WHERE id = ?", [id])
+                        .map_err(err)?;
+                } else {
+                    tx.execute(
+                        "UPDATE clipboard SET content = ? WHERE id = ?",
+                        params![unescaped, id],
+                    )
+                    .map_err(err)?;
+                }
+            }
+        }
+        if version <= 3 {
+            tx.execute_batch("CREATE VIRTUAL TABLE IF NOT EXISTS clipboard_fts USING fts5(content, title, metadata, content='clipboard', content_rowid='id', tokenize='trigram case_sensitive 0');
             CREATE TRIGGER IF NOT EXISTS clipboard_ai AFTER INSERT ON clipboard BEGIN INSERT INTO clipboard_fts(rowid, content, title, metadata) VALUES (new.id, new.content, COALESCE(new.title, ''), COALESCE(new.metadata, '')); END;
             CREATE TRIGGER IF NOT EXISTS clipboard_ad AFTER DELETE ON clipboard BEGIN INSERT INTO clipboard_fts(clipboard_fts, rowid, content, title, metadata) VALUES ('delete', old.id, old.content, COALESCE(old.title, ''), COALESCE(old.metadata, '')); END;
             CREATE TRIGGER IF NOT EXISTS clipboard_au AFTER UPDATE ON clipboard BEGIN INSERT INTO clipboard_fts(clipboard_fts, rowid, content, title, metadata) VALUES ('delete', old.id, old.content, COALESCE(old.title, ''), COALESCE(old.metadata, '')); INSERT INTO clipboard_fts(rowid, content, title, metadata) VALUES (new.id, new.content, COALESCE(new.title, ''), COALESCE(new.metadata, '')); END;
             INSERT INTO clipboard_fts(clipboard_fts) VALUES('rebuild');").map_err(err)?;
-    }
-    if version <= 4 && !(version <= 2 && already_backed_up) {
-        conn.execute_batch("CREATE TABLE IF NOT EXISTS emoji_usage (char text NOT NULL PRIMARY KEY, kind text NOT NULL, count integer NOT NULL DEFAULT 1, last_used integer NOT NULL); CREATE INDEX IF NOT EXISTS idx_emoji_usage_kind ON emoji_usage (kind, last_used DESC);").map_err(err)?;
-    }
-    if version < 7 {
-        let tx = conn.transaction().map_err(err)?;
+        }
+        if version <= 4 {
+            tx.execute_batch("CREATE TABLE IF NOT EXISTS emoji_usage (char text NOT NULL PRIMARY KEY, kind text NOT NULL, count integer NOT NULL DEFAULT 1, last_used integer NOT NULL); CREATE INDEX IF NOT EXISTS idx_emoji_usage_kind ON emoji_usage (kind, last_used DESC);").map_err(err)?;
+        }
         if version == 6 {
             tx.execute_batch("DROP TRIGGER IF EXISTS clipboard_ad_ocr; DROP TABLE IF EXISTS image_ocr_fts; DROP TABLE IF EXISTS image_ocr;").map_err(err)?;
         }
@@ -156,11 +192,18 @@ fn init(db: &mut Option<Connection>, params: &Value) -> Result<Value, String> {
             .map_err(err)?;
         tx.commit().map_err(err)?;
     }
-    if params["skipEntries"] == true {
-        Ok(json!({"entries":[]}))
-    } else {
-        entries(conn)
+    if let Some(pending) = pending.as_ref().filter(|p| Path::new(p).exists()) {
+        std::fs::remove_file(pending).map_err(err)?;
     }
+    conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")
+        .map_err(err)?;
+    let result = if params["skipEntries"] == true {
+        json!({"entries":[]})
+    } else {
+        entries(&conn)?
+    };
+    *db = Some(conn);
+    Ok(result)
 }
 
 fn conflict(db: &Connection, kind: &str, content: &str) -> Result<Option<i64>, String> {

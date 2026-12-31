@@ -20,7 +20,8 @@ if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
     mv "$runtime/worker" "$work/source"
     export TEST_SOURCE_WORKER="$work/source/worker.js"
     mkdir "$runtime/worker"
-    cp "$work/source/"*.LICENSE "$runtime/worker/"
+    cp "$work/source/"*.LICENSE "$work/source/NOTICE" "$runtime/worker/"
+    cp clipboard/native/workerCommand.js "$runtime/clipboard/lib/common/"
     export TEST_WORKER="$runtime/worker/spotlight-worker"
     install -m 755 clipboard/native/target/release/spotlight-worker "$TEST_WORKER"
     node scripts/test-worker.mjs "$TEST_WORKER"
@@ -57,4 +58,12 @@ if [[ "${TEST_MONITORS:-1}" == 2 ]]; then
         --automation-script "$PWD/scripts/test-clipboard-shell.js" 2>&1 | tee "$work/dual.log"
     grep -q 'Monitor test' "$work/dual.log"
     check_session "$work/dual.log"
+fi
+if [[ -n "${TEST_PACKAGE_DIR:-}" ]]; then
+    archive=spotlight@nin.zip
+    if [[ "${TEST_NATIVE:-0}" == 1 ]]; then
+        archive=spotlight-local-rust.zip
+    fi
+    mkdir -p "$TEST_PACKAGE_DIR"
+    cp "$work/spotlight.zip" "$TEST_PACKAGE_DIR/$archive"
 fi

@@ -2,6 +2,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
 import type { ClipboardHost } from '../common/host.js';
+import { workerCommand } from '../common/workerCommand.js';
 import type { Language } from '../database/database.js';
 import type { PickerMode, WorkerOp, WorkerRequestMap, WorkerResponse } from './workerProtocol.js';
 
@@ -12,13 +13,6 @@ interface PendingRequest {
 	resolve: (value: unknown) => void;
 	reject: (reason: Error) => void;
 	timeoutId: number;
-}
-
-function resolveWorker(ext: ClipboardHost): string[] | null {
-	const script = GLib.build_filenamev([ext.path, 'worker', 'worker.js']);
-	if (GLib.file_test(script, GLib.FileTest.IS_REGULAR)) return ['gjs', '-m', script];
-	const native = GLib.build_filenamev([ext.path, 'worker', 'spotlight-worker']);
-	return GLib.file_test(native, GLib.FileTest.IS_EXECUTABLE) ? [native] : null;
 }
 
 export class WorkerClient {
@@ -48,7 +42,7 @@ export class WorkerClient {
 	private _idleId = 0;
 
 	constructor(private ext: ClipboardHost) {
-		this._command = resolveWorker(ext);
+		this._command = workerCommand(ext.path);
 	}
 
 	get isAvailable(): boolean {

@@ -1,6 +1,5 @@
 import Adw from 'gi://Adw';
 import { DialogBase, presentDialog, setDialogChild } from '../dialogs.js';
-import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
@@ -10,8 +9,10 @@ import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/
 import Preferences from '../../../prefs.js';
 import { registerClass } from '../../common/gjs.js';
 import { Icon } from '../../common/icons.js';
+import { requiresGda } from '../../common/workerCommand.js';
 
 export async function checkGda(prefs: ExtensionPreferences): Promise<boolean> {
+	if (!requiresGda) return true;
 	try {
 		const Gda = (await import('gi://Gda')).default;
 
@@ -21,13 +22,6 @@ export async function checkGda(prefs: ExtensionPreferences): Promise<boolean> {
 		prefs.getLogger().error((err as Error).message);
 		return false;
 	}
-}
-
-export function hasNativeWorker(prefs: ExtensionPreferences): boolean {
-	const worker = GLib.build_filenamev([prefs.path, 'worker', 'worker.js']);
-	const native = GLib.build_filenamev([prefs.path, 'worker', 'spotlight-worker']);
-	return !GLib.file_test(worker, GLib.FileTest.IS_REGULAR) &&
-		GLib.file_test(native, GLib.FileTest.IS_EXECUTABLE);
 }
 
 async function checkGSound(): Promise<boolean> {
@@ -171,7 +165,6 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 			css_classes: ['flat'],
 		});
 
-		const nativeWorker = hasNativeWorker(prefs);
 		const gdaDialog = new GdaDialog();
 
 		const gsoundDialog = new GuideDialog(
@@ -209,7 +202,7 @@ export class DependenciesWarningButton extends Gtk.MenuButton {
 		checkGda(prefs)
 			.then((libgda) => {
 				this._libgda = libgda;
-				if (libgda || nativeWorker) this.deleteItem('libgda');
+				if (libgda) this.deleteItem('libgda');
 				this.notify('libgda');
 			})
 			.catch(() => prefs.getLogger().warn('Libgda check failed'));

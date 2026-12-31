@@ -12,7 +12,7 @@ import { getDataPath, getDefaultDatabaseFile } from '../../common/constants.js';
 import { registerClass } from '../../common/gjs.js';
 import { Icon } from '../../common/icons.js';
 import { ClipboardSettings, DatabaseBackend, bind_enum } from '../../common/settings.js';
-import { GdaDialog, checkGda, hasNativeWorker } from '../dependencies/dependencies.js';
+import { GdaDialog, checkGda } from '../dependencies/dependencies.js';
 import { makeResettable } from '../utils.js';
 
 Gio._promisify(Gtk.FileDialog.prototype, 'open', 'open_finish');
@@ -173,7 +173,7 @@ export class HistorySettings extends Adw.PreferencesGroup {
 
 		// Check gda
 		checkGda(this.prefs)
-			.then(gda => this.initializeDatabaseBackend(gda || hasNativeWorker(this.prefs)))
+			.then(gda => this.initializeDatabaseBackend(gda))
 			.catch(() => {});
 	}
 

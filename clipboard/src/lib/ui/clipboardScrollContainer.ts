@@ -44,6 +44,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 	private _renderLimit: number = INITIAL_RENDER_LIMIT;
 	private _targetRenderLimit: number = INITIAL_RENDER_LIMIT;
 	private _incrementalIdleId: number = 0;
+	private _viewportIdleId = 0;
 	private _searchSeq: number = 0;
 	private _pendingSearch: Promise<void> | null = null;
 	private _hasMore: boolean = false;
@@ -362,6 +363,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 				}
 
 				if (!item.visible) item.visible = true;
+				if (this._renderLimit <= INITIAL_RENDER_LIMIT) item.restoreContent();
 				item.setResultSnippet(this.getSnippetForEntry(entry));
 				item.setSelectionIndex(this._selectionIndexProvider?.(entry.id) ?? 0);
 				shown++;
@@ -374,6 +376,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 		this._hasMore = hasMore;
 		this.pruneHiddenActors(this.mapped ? MAX_CACHED_ACTORS : INITIAL_RENDER_LIMIT);
 		this.updateVisible();
+		this.queueViewportUpdate();
 
 		const totalCount = this._entries.length;
 		this.onResults?.(this.firstResult);
@@ -382,6 +385,40 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 			this._totalCount = totalCount;
 			this.emit('results-changed', matchedCount, totalCount);
 		}
+	}
+
+	public queueViewportUpdate(): void {
+		if (this._viewportIdleId || !this.mapped || this._renderLimit <= INITIAL_RENDER_LIMIT) return;
+		this._viewportIdleId = GLib.idle_add(GLib.PRIORITY_HIGH_IDLE, () => {
+			this._viewportIdleId = 0;
+			this.updateViewport();
+			return GLib.SOURCE_REMOVE;
+		});
+	}
+
+	private updateViewport(): void {
+		const { value, page_size: page } = this.vadjustment;
+		if (page <= 0 || this._renderLimit <= INITIAL_RENDER_LIMIT) return;
+		// Read the last allocation before changing children. Extra rows cover the next scroll frame.
+		const restore: ClipboardItem[] = [];
+		const release: [ClipboardItem, number][] = [];
+		for (const row of this._items.values()) {
+			if (!row.visible || !row.has_allocation()) continue;
+			const { y1, y2 } = row.get_allocation_box();
+			if (y2 < value - 2 * page || y1 > value + 3 * page) {
+				if (row.child && y2 > y1) release.push([row, y2 - y1]);
+			} else if (!row.child && y2 >= value - page && y1 <= value + 2 * page) {
+				restore.push(row);
+			}
+		}
+		for (const row of restore) row.restoreContent();
+		for (const [row, height] of release) row.releaseContent(height);
+	}
+
+	private cancelViewportUpdate(): void {
+		if (!this._viewportIdleId) return;
+		GLib.source_remove(this._viewportIdleId);
+		this._viewportIdleId = 0;
 	}
 
 	private cancelIncrementalLoad(): void {
@@ -745,6 +782,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 
 	override vfunc_unmap(): void {
 		super.vfunc_unmap();
+		this.cancelViewportUpdate();
 		this.cancelIncrementalLoad();
 		this._lastFocus = null;
 
@@ -757,6 +795,7 @@ export class ClipboardScrollContainer extends St.BoxLayout {
 
 	override destroy(): void {
 		this._searchSeq++;
+		this.cancelViewportUpdate();
 		this.cancelIncrementalLoad();
 		for (const entry of this._entries) {
 			entry.disconnectObject(this);

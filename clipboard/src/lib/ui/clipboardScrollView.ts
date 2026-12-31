@@ -55,6 +55,8 @@ export class ClipboardScrollView extends St.ScrollView {
 		this.set_child(this._scrollContainer);
 
 		this.vadjustment.connect('notify::value', () => this.onScrollChanged());
+		this.vadjustment.connect('notify::upper', () => this._scrollContainer.queueViewportUpdate());
+		this.vadjustment.connect('notify::page-size', () => this._scrollContainer.queueViewportUpdate());
 		this.ext.settings.connectObject('changed::show-scrollbar', this.updateScrollbar.bind(this), this);
 		this.updateScrollbar();
 	}
@@ -90,6 +92,7 @@ export class ClipboardScrollView extends St.ScrollView {
 
 	private onScrollChanged(): void {
 		if (!this.mapped) return;
+		this._scrollContainer.queueViewportUpdate();
 		this.maybeLoadMore();
 
 		if (!this._isScrolling) {

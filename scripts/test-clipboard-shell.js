@@ -420,6 +420,23 @@ export async function run() {
     row.entry.pinned = false;
     if (controls.pin.visible || controls.pin.checked)
         throw new Error('Unpinned row retained its pin');
+    rows.loadMore(50);
+    const adjustment = dialog._scrollView.vadjustment;
+    await waitFor(() => adjustment.upper > adjustment.page_size * 4, 'Missing scroll range');
+    const top = rows._items.get(examples[3].id);
+    const bottom = rows._items.get(older.at(-1).id);
+    const upper = adjustment.upper;
+    adjustment.value = upper - adjustment.page_size;
+    await waitFor(() => !top.child && bottom.child, 'Distant rows retained their content');
+    await sleep(100);
+    if (Math.abs(adjustment.upper - upper) > 1)
+        throw new Error('Releasing rows changed scroll geometry');
+    top.setSelectionIndex(3);
+    adjustment.value = 0;
+    await waitFor(() => top.child && !bottom.child, 'Scrolling back left the first page blank');
+    if (top._selectionBadge?.text !== '3')
+        throw new Error('Restoring a row lost its batch badge');
+    top.setSelectionIndex(0);
     for (const example of older)
         rows.removeEntry(example);
     for (const [index, example] of examples.entries()) {

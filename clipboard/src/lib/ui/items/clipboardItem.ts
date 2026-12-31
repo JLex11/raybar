@@ -35,16 +35,15 @@ export class ClipboardItem extends St.Button {
 	private _protectTagged: boolean = true;
 	private _middleClickAction: MiddleClickAction = MiddleClickAction.None;
 
-	protected readonly _wrapper: St.Widget;
-	private readonly _box: St.Widget;
+	private _selectionIndex = 0;
 	private _selectionBadge: St.Label | null = null;
-	private readonly _header: ClipboardItemHeader;
+	private _header: ClipboardItemHeader | null = null;
 
 	constructor(
 		protected ext: ClipboardService,
 		readonly entry: ClipboardEntry,
-		icon: Icon,
-		title: string,
+		private readonly rowIcon: Icon,
+		private readonly rowTitle: string,
 	) {
 		super({
 			style_class: `clipboard-item ${entry.type.toLowerCase()}-item`,
@@ -55,23 +54,51 @@ export class ClipboardItem extends St.Button {
 			can_focus: true,
 		});
 
-		this._wrapper = new St.Widget({
+		this.ext.settings.connectObject(
+			'changed::protect-pinned', this.updateProtection.bind(this),
+			'changed::protect-tagged', this.updateProtection.bind(this),
+			'changed::middle-click-action', this.updateMiddleClickAction.bind(this),
+			'changed::header-controls-visibility', this.updateHeader.bind(this),
+			this);
+		entry.connectObject('notify::content', () => this.updateSummary(), this);
+		this.connect('notify::hover', () => this._header?.setHovered(this.hover));
+		this.connect('key-focus-in', () => this.restoreContent());
+		this.updateMiddleClickAction();
+		this.restoreContent();
+	}
+
+	// Keep the focusable button in the list so navigation and preview references stay valid.
+	public releaseContent(height: number) {
+		const focus = global.stage.get_key_focus();
+		if (!this._header || this._header.isEditing || this.hover || (focus && this.contains(focus)) ||
+			this.has_style_pseudo_class('previewing')) return;
+		this.height = height;
+		this._header = null;
+		this._selectionBadge = null;
+		this.child?.destroy();
+	}
+
+	public restoreContent() {
+		if (this._header) return;
+		const entry = this.entry;
+		this.height = -1;
+		const wrapper = new St.Widget({
 			x_expand: true,
 			y_expand: true,
 			layout_manager: new Clutter.BinLayout(),
 		});
-		this.set_child(this._wrapper);
+		this.set_child(wrapper);
 
-		this._box = new St.Widget({
+		const box = new St.Widget({
 			style_class: 'clipboard-item-box',
 			x_expand: true,
 			y_expand: true,
 			layout_manager: new Clutter.BoxLayout({ orientation: Clutter.Orientation.VERTICAL }),
 		});
-		this._wrapper.add_child(this._box);
+		wrapper.add_child(box);
 
-		this._header = new ClipboardItemHeader(ext, icon, title);
-		this._box.add_child(this._header);
+		this._header = new ClipboardItemHeader(this.ext, this.rowIcon, this.rowTitle);
+		box.add_child(this._header);
 
 		// Bind properties
 		entry.bind_property(
@@ -89,14 +116,6 @@ export class ClipboardItem extends St.Button {
 			GObject.BindingFlags.BIDIRECTIONAL | GObject.BindingFlags.SYNC_CREATE,
 		);
 
-		// prettier-ignore
-		this.ext.settings.connectObject(
-			'changed::protect-pinned', this.updateProtection.bind(this),
-			'changed::protect-tagged', this.updateProtection.bind(this),
-			'changed::middle-click-action', this.updateMiddleClickAction.bind(this),
-			'changed::header-controls-visibility', this.updateHeader.bind(this),
-			this);
-
 		this.ext.shortcutsManager?.bind_property(
 			'shift',
 			this._header,
@@ -104,20 +123,21 @@ export class ClipboardItem extends St.Button {
 			GObject.BindingFlags.SYNC_CREATE,
 		);
 
-		entry.connectObject('notify::content', () => this.updateSummary(), this);
 		this.updateSummary();
 		this.updateProtection();
-		this.updateMiddleClickAction();
 		this.updateHeader();
+		this.setSelectionIndex(this._selectionIndex);
+		this._header.setHovered(this.hover);
 
 		// Connect signals
-		this.connect('notify::hover', () => this._header.setHovered(this.hover));
 		this._header.connect('delete', () => this.forceDelete());
 		this._header.connect('open-menu', () => this.emit('open-menu'));
 		this._header.connect('editing-finished', () => this.grab_key_focus());
 	}
 
 	public setSelectionIndex(index: number): void {
+		this._selectionIndex = index;
+		if (!this._header) return;
 		if (index > 0) {
 			if (!this._selectionBadge) {
 				this._selectionBadge = new St.Label({
@@ -127,13 +147,13 @@ export class ClipboardItem extends St.Button {
 					x_expand: true,
 					y_expand: true,
 				});
-				this._wrapper.add_child(this._selectionBadge);
+				this.child!.add_child(this._selectionBadge);
 			}
 			this._selectionBadge.text = String(index);
 			this._selectionBadge.visible = true;
 			this.add_style_class_name('batch-selected');
-		} else if (this._selectionBadge?.visible) {
-			this._selectionBadge.visible = false;
+		} else if (this.has_style_class_name('batch-selected')) {
+			if (this._selectionBadge) this._selectionBadge.visible = false;
 			this.remove_style_class_name('batch-selected');
 		}
 	}
@@ -145,6 +165,7 @@ export class ClipboardItem extends St.Button {
 	}
 
 	private updateSummary() {
+		if (!this._header) return;
 		let text = this._rowSnippet?.text ?? this.entry.content;
 		let thumbnail: Gio.Icon | undefined;
 		if (this.entry.type === ItemType.Image) {
@@ -161,6 +182,7 @@ export class ClipboardItem extends St.Button {
 	private updateProtection() {
 		this._protectPinned = this.ext.settings.get_boolean('protect-pinned');
 		this._protectTagged = this.ext.settings.get_boolean('protect-tagged');
+		if (!this._header) return;
 		this._header.protectPinned = this._protectPinned;
 		this._header.protectTagged = this._protectTagged;
 	}
@@ -175,6 +197,7 @@ export class ClipboardItem extends St.Button {
 	}
 
 	private updateHeader() {
+		if (!this._header) return;
 		this._header.headerVisible = true;
 		this._header.showTitle = true;
 		this._header.controlsVisibility = this.ext.settings.get_enum('header-controls-visibility');
@@ -195,7 +218,7 @@ export class ClipboardItem extends St.Button {
 	}
 
 	public activatePrimary(control: boolean, shift: boolean): void {
-		if (this._header.isEditing) return;
+		if (this._header?.isEditing) return;
 		if (control) this.emit('activate-ctrl');
 		else if (shift) this.emit('toggle-select');
 		else this.emit('activate');
@@ -203,7 +226,7 @@ export class ClipboardItem extends St.Button {
 
 	override vfunc_clicked(clicked_button: number): void {
 		// Don't activate while editing the title
-		if (this._header.isEditing) return;
+		if (this._header?.isEditing) return;
 
 		if (clicked_button === 1) {
 			const event = Clutter.get_current_event();
@@ -279,7 +302,7 @@ export class ClipboardItem extends St.Button {
 
 		// Edit Title
 		if (action === Shortcut.EditTitle) {
-			this._header.startEditing();
+			this._header?.startEditing();
 			return Clutter.EVENT_STOP;
 		}
 
